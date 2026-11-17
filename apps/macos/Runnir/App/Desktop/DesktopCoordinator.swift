@@ -499,6 +499,10 @@ final class DesktopCoordinator {
             message = Self.tooManyWindowsMessage
             revealNotice(self)
         } catch {
+            if codeReplacedOnDisk() {
+                showReplacedOnDisk()
+                return
+            }
             notice = Notice(text: "Runnir can't open \(workspace.name): it has no access to \(WorkspaceSwitcher.abbreviate(workspace.path)) anymore. Locate the folder to give access again; open windows stay as they are.",
                             locate: workspace.id)
             revealNotice(self)
@@ -1311,6 +1315,7 @@ extension DesktopCoordinator: McpDesktop {
         if openCount(workspace.id) == 0 {
             openRegistered(workspace)
             guard openCount(workspace.id) > 0 else {
+                if notice?.reopens == true { return .failure(McpRefusal(Self.replacedOnDiskRefusal)) }
                 return .failure(McpRefusal("Runnir could not open \(workspace.name): its folder needs access again. Choose Locate in Runnir, then try again."))
             }
         }
