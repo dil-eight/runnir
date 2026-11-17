@@ -977,6 +977,10 @@ struct RepositoryReaderTests {
         #expect(try reader.workflows().isEmpty)
     }
 
+    @Test func theRunningTestHostMatchesItsAppOnDisk() {
+        #expect(!RunningCode.replacedOnDisk(), "nothing replaced the test host while it runs")
+    }
+
     @Test func pinsRootWhenSelectedPathIsReplacedWithSymlink() throws {
         let root = try fixture()
         let external = try fixture()
