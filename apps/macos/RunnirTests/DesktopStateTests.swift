@@ -706,7 +706,7 @@ struct DesktopCoordinatorTests {
         let factory = TestWindowFactory()
         factory.failGrantOnCall = 1
         let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant,
-                                             makeWorkspaceWindow: factory.makeWindow)
+                                             makeWorkspaceWindow: factory.makeWindow, codeReplacedOnDisk: { false })
         var revealed = 0
         coordinator.revealNotice = { _ in revealed += 1 }
         await coordinator.loadSession()
@@ -798,6 +798,44 @@ struct DesktopCoordinatorTests {
         coordinator.register(selected: URL(fileURLWithPath: fixture.relocated.path, isDirectory: true))
         #expect(coordinator.message == DesktopCoordinator.notRepositoryMessage)
         #expect(revealed == 1)
+    }
+
+    @Test func openingAWorkspaceWhenRunnirWasReplacedOffersQuitAndReopenNotLocate() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let factory = TestWindowFactory()
+        factory.failGrantOnCall = 1
+        let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow,
+                                             codeReplacedOnDisk: { true })
+        var revealed = 0
+        coordinator.revealNotice = { _ in revealed += 1 }
+        await coordinator.loadSession()
+        coordinator.openRegistered(fixture.original)
+        #expect(coordinator.notice == DesktopCoordinator.Notice(text: DesktopCoordinator.replacedOnDiskMessage, reopens: true))
+        #expect(revealed == 1)
+        #expect(factory.windows.isEmpty)
+    }
+
+    @Test func anMcpClientIsToldToReopenAReplacedRunnir() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let provider = FakeProvider()
+        let hub = CoreHub(provider: provider)
+        hub.startMonitoring()
+        provider.ready()
+        _ = await eventually { hub.status == .ready(version: "fake") }
+        let factory = TestWindowFactory()
+        factory.failGrantOnCall = 1
+        let coordinator = DesktopCoordinator(store: fixture.store, core: hub, makeGrant: factory.makeGrant,
+                                             makeWorkspaceWindow: factory.makeWindow, codeReplacedOnDisk: { true })
+        coordinator.revealNotice = { _ in }
+        await coordinator.loadSession()
+        let result = await coordinator.mcpContext(for: fixture.original, front: false)
+        if case .failure(let refusal) = result {
+            #expect(refusal == McpRefusal(DesktopCoordinator.replacedOnDiskRefusal))
+        } else {
+            Issue.record("a replaced Runnir opened the workspace")
+        }
     }
 
     @Test func theRunsModeIsKeptPerWindow() async throws {
