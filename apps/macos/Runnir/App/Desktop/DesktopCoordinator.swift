@@ -26,16 +26,23 @@ extension WorkspaceWindowManaging {
     func saveUnsavedChanges() async -> Bool { true }
 }
 
+/// macOS refused a folder's bookmark, told apart from a folder Runnir
+/// cannot read (B51).
+private struct FolderBookmarkRefused: Error {
+    let reason: String
+}
+
 @MainActor
 @Observable
 final class DesktopCoordinator {
     private(set) var snapshot = DesktopSnapshot()
     private(set) var isLoading = true
-    /// What the Workspace Manager says, and the workspace whose folder it
-    /// offers to locate again.
+    /// What the Workspace Manager says, the workspace whose folder it offers
+    /// to locate again, and whether it offers Quit and Reopen (B51).
     struct Notice: Equatable {
         let text: String
         var locate: UUID?
+        var reopens = false
     }
     private(set) var notice: Notice?
     /// A change an MCP client asks for, waiting for Save in a workspace window.
@@ -150,6 +157,11 @@ final class DesktopCoordinator {
     @ObservationIgnored private var windows: [UUID: any WorkspaceWindowManaging] = [:]
     @ObservationIgnored private let makeGrant: (WorkspaceRecord) throws -> any RepositoryGranting
     @ObservationIgnored private let makeWorkspaceWindow: (WorkspaceWindowRecord, WorkspaceRecord, (any RepositoryGranting)?, DesktopCoordinator) -> any WorkspaceWindowManaging
+    /// The folder bookmark Import and Locate save; tests replace it.
+    @ObservationIgnored private let makeBookmark: (URL) throws -> Data
+    /// Whether the app on disk is no longer the code that runs (B51); tests
+    /// replace it.
+    @ObservationIgnored private let codeReplacedOnDisk: () -> Bool
     @ObservationIgnored private var geometryTask: Task<Void, Never>?
     @ObservationIgnored private var bootTask: Task<Void, Never>?
     @ObservationIgnored var terminationInProgress = false
@@ -218,7 +230,12 @@ final class DesktopCoordinator {
          makeGrant: @escaping (WorkspaceRecord) throws -> any RepositoryGranting = { try RepositoryGrant(record: $0) },
          makeWorkspaceWindow: @escaping (WorkspaceWindowRecord, WorkspaceRecord, (any RepositoryGranting)?, DesktopCoordinator) -> any WorkspaceWindowManaging = {
              WorkspaceWindowController(record: $0, workspace: $1, grant: $2, desktop: $3)
-         }) {
+         },
+         makeBookmark: @escaping (URL) throws -> Data = {
+             try $0.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+                                 includingResourceValuesForKeys: nil, relativeTo: nil)
+         },
+         codeReplacedOnDisk: @escaping () -> Bool = RunningCode.replacedOnDisk) {
         self.store = store
         self.core = core
         self.github = github
@@ -232,6 +249,8 @@ final class DesktopCoordinator {
         self.inbox = inbox
         self.makeGrant = makeGrant
         self.makeWorkspaceWindow = makeWorkspaceWindow
+        self.makeBookmark = makeBookmark
+        self.codeReplacedOnDisk = codeReplacedOnDisk
     }
 
     func loadSession() async {
@@ -380,24 +399,27 @@ final class DesktopCoordinator {
         register(selected: selected, relinkID: relinkID, reuseWindowID: reuseWindowID)
     }
 
-    /// Registers a chosen folder and opens it in a window. The open panel and the
-    /// debug import hook both end here.
-    private func register(selected: URL, relinkID: UUID? = nil, reuseWindowID: UUID? = nil) {
+    /// Registers a chosen folder and opens it in a window. The open panel, the
+    /// debug import hook and tests end here. A failure brings the Workspace
+    /// Manager forward with its message.
+    func register(selected: URL, relinkID: UUID? = nil, reuseWindowID: UUID? = nil) {
         // A new window would not fit: say so before saving a registration.
         if relinkID == nil, reuseWindowID == nil, snapshot.windows.count >= DesktopSnapshot.maxWindows {
             message = Self.tooManyWindowsMessage
+            revealNotice(self)
             return
         }
         let accessing = selected.startAccessingSecurityScopedResource()
         defer { if accessing { selected.stopAccessingSecurityScopedResource() } }
         do {
             let root = try RepositoryReader.canonicalRepository(selected)
-            let bookmark = try selected.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
-                                                      includingResourceValuesForKeys: nil, relativeTo: nil)
+            let bookmark: Data
+            do { bookmark = try makeBookmark(selected) } catch { throw FolderBookmarkRefused(reason: error.localizedDescription) }
             var candidate = snapshot
             if let conflicting = candidate.workspaces.first(where: { $0.path == root.path }),
                let relinkID, conflicting.id != relinkID {
                 message = "This folder is already registered as another workspace. Open that workspace instead."
+                revealNotice(self)
                 return
             }
             let identity = relinkID ?? candidate.workspaces.first(where: { $0.path == root.path })?.id ?? UUID()
@@ -414,11 +436,22 @@ final class DesktopCoordinator {
                 try open(record, reuseWindowID: reuseWindowID)
             }
         } catch RepositoryAccessError.notRepository {
-            message = "This folder is not a Git working tree. Choose a folder containing a .git marker."
+            message = Self.notRepositoryMessage
+            revealNotice(self)
         } catch DesktopStoreError.tooManyWindows {
             message = Self.tooManyWindowsMessage
+            revealNotice(self)
         } catch {
-            message = "The repository could not be opened. Check folder access or choose Locate to grant access again."
+            if codeReplacedOnDisk() {
+                showReplacedOnDisk()
+                return
+            }
+            if let refused = error as? FolderBookmarkRefused {
+                message = Self.bookmarkRefusedMessage(refused.reason)
+            } else {
+                message = Self.folderAccessMessage
+            }
+            revealNotice(self)
         }
     }
 
@@ -447,6 +480,18 @@ final class DesktopCoordinator {
 
     static let restoredFromBackupMessage = "The saved session could not be read. Workspaces were restored from a backup; windows were not reopened."
     static let tooManyWindowsMessage = "Runnir keeps at most \(DesktopSnapshot.maxWindows) windows open. Close a window to open another."
+    static let notRepositoryMessage = "This folder is not a Git working tree. Choose a folder containing a .git marker."
+    static let folderAccessMessage = "The repository could not be opened. Check folder access or choose Locate to grant access again."
+    static let replacedOnDiskMessage = "Runnir was replaced on disk while it was running, and macOS no longer lets this copy open folders. Quit Runnir and open it again."
+    static let replacedOnDiskRefusal = "Runnir was replaced on disk while it was running and cannot open folders until it is opened again. Quit and open Runnir, then try again."
+    static func bookmarkRefusedMessage(_ reason: String) -> String { "macOS did not let Runnir keep access to this folder: \(reason)" }
+
+    /// Runnir was replaced on disk while it runs (B51): the Manager says so
+    /// and offers Quit and Reopen instead of Locate.
+    private func showReplacedOnDisk() {
+        notice = Notice(text: Self.replacedOnDiskMessage, reopens: true)
+        revealNotice(self)
+    }
 
     func openRegistered(_ workspace: WorkspaceRecord, reuseWindowID: UUID? = nil) {
         do { try open(workspace, reuseWindowID: reuseWindowID) }

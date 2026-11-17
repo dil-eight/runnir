@@ -722,6 +722,84 @@ struct DesktopCoordinatorTests {
         #expect(coordinator.notice?.locate == nil, "another message drops the Locate button")
     }
 
+    /// A folder `register` accepts: the fixture's unregistered folder with a `.git` marker.
+    private func gitFolder(_ fixture: CoordinatorFixture, path: String? = nil) throws -> URL {
+        let folder = URL(fileURLWithPath: path ?? fixture.relocated.path, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent(".git"), withIntermediateDirectories: true)
+        return folder
+    }
+
+    @Test func importWhenRunnirWasReplacedOnDiskSaysSoAndOffersQuitAndReopen() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try gitFolder(fixture)
+        let factory = TestWindowFactory()
+        let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow,
+                                             makeBookmark: { _ in throw CocoaError(.fileReadNoPermission) },
+                                             codeReplacedOnDisk: { true })
+        var revealed = 0
+        coordinator.revealNotice = { _ in revealed += 1 }
+        await coordinator.loadSession()
+        coordinator.register(selected: folder)
+        #expect(coordinator.notice == DesktopCoordinator.Notice(text: DesktopCoordinator.replacedOnDiskMessage, reopens: true))
+        #expect(revealed == 1, "the Manager comes forward, so Locate in a workspace window shows the message too")
+        #expect(factory.windows.isEmpty)
+        #expect(try fixture.store.load().workspaces == [fixture.original], "nothing is registered")
+    }
+
+    @Test func aRefusedBookmarkIsToldApartFromAFolderWithoutAccess() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try gitFolder(fixture)
+        let refusal = CocoaError(.fileReadNoPermission)
+        let coordinator = DesktopCoordinator(store: fixture.store, makeBookmark: { _ in throw refusal },
+                                             codeReplacedOnDisk: { false })
+        var revealed = 0
+        coordinator.revealNotice = { _ in revealed += 1 }
+        await coordinator.loadSession()
+        coordinator.register(selected: folder)
+        #expect(coordinator.message == DesktopCoordinator.bookmarkRefusedMessage(refusal.localizedDescription))
+        #expect(coordinator.notice?.reopens == false)
+        #expect(revealed == 1)
+    }
+
+    @Test func aFolderRunnirCannotReadKeepsTheFolderAccessText() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let missing = URL(fileURLWithPath: fixture.relocated.path, isDirectory: true).appendingPathComponent("missing")
+        let coordinator = DesktopCoordinator(store: fixture.store, codeReplacedOnDisk: { false })
+        coordinator.revealNotice = { _ in }
+        await coordinator.loadSession()
+        coordinator.register(selected: missing)
+        #expect(coordinator.message == DesktopCoordinator.folderAccessMessage)
+    }
+
+    @Test func locateWhenRunnirWasReplacedKeepsTheSavedBookmark() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try gitFolder(fixture, path: fixture.original.path)
+        let coordinator = DesktopCoordinator(store: fixture.store, makeBookmark: { _ in throw CocoaError(.fileReadNoPermission) },
+                                             codeReplacedOnDisk: { true })
+        coordinator.revealNotice = { _ in }
+        await coordinator.loadSession()
+        coordinator.register(selected: folder, relinkID: fixture.original.id)
+        #expect(coordinator.notice?.reopens == true)
+        #expect(coordinator.notice?.locate == nil)
+        #expect(try fixture.store.load().workspaces == [fixture.original], "the saved bookmark stays")
+    }
+
+    @Test func aFolderWithoutGitSaysSoEvenWhenRunnirWasReplaced() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let coordinator = DesktopCoordinator(store: fixture.store, codeReplacedOnDisk: { true })
+        var revealed = 0
+        coordinator.revealNotice = { _ in revealed += 1 }
+        await coordinator.loadSession()
+        coordinator.register(selected: URL(fileURLWithPath: fixture.relocated.path, isDirectory: true))
+        #expect(coordinator.message == DesktopCoordinator.notRepositoryMessage)
+        #expect(revealed == 1)
+    }
+
     @Test func theRunsModeIsKeptPerWindow() async throws {
         let fixture = try CoordinatorFixture()
         defer { fixture.remove() }
