@@ -186,6 +186,12 @@ final class DesktopCoordinator {
     /// that did not open is seen from the switcher or the menu bar too;
     /// tests replace it.
     @ObservationIgnored var revealNotice: @MainActor (DesktopCoordinator) -> Void = { $0.showManager() }
+    /// Quits Runnir as ⌘Q does; tests replace it.
+    @ObservationIgnored var quitApp: @MainActor () -> Void = { NSApp.terminate(nil) }
+    /// Opens Runnir again once this process has ended; tests replace it.
+    @ObservationIgnored var relaunchAfterExit: @MainActor () -> Void = { _ = try? AppRelaunch.afterExit(bundleURL: Bundle.main.bundleURL) }
+    /// Quit and Reopen was chosen and quitting was not cancelled.
+    @ObservationIgnored private(set) var reopensAfterQuit = false
     let accountState = AppState()
     /// The app's connection to the single Core process; nil in tests that do not need it.
     let core: CoreHub?
@@ -923,6 +929,27 @@ final class DesktopCoordinator {
         }
     }
 
+    /// Quit and Reopen (B51): quits as ⌘Q does, asking first about unsaved
+    /// edits and local runs, and opens Runnir again once quitting goes ahead.
+    func quitAndReopen() {
+        reopensAfterQuit = true
+        quitApp()
+    }
+
+    /// Quitting was cancelled: Runnir stays open and a later quit does not
+    /// reopen it.
+    func quitWasCancelled() {
+        reopensAfterQuit = false
+    }
+
+    /// Runnir is quitting: after Quit and Reopen, the app at the same path
+    /// opens once this process has ended.
+    func reopenAfterQuitIfAsked() {
+        guard reopensAfterQuit else { return }
+        reopensAfterQuit = false
+        relaunchAfterExit()
+    }
+
     private func commit(_ candidate: DesktopSnapshot) throws {
         guard !isLoading, !persistenceBlocked, let store else { throw DesktopStoreError.ioFailure }
         try store.save(candidate)
@@ -1267,6 +1294,7 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         core.terminateImmediately()
         desktop.updates?.finishOnQuit()
+        desktop.reopenAfterQuitIfAsked()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -1290,6 +1318,7 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
     /// click.
     private func quitCancelled() -> NSApplication.TerminateReply {
         desktop.updates?.quitCancelled()
+        desktop.quitWasCancelled()
         return .terminateCancel
     }
 }

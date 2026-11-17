@@ -838,6 +838,29 @@ struct DesktopCoordinatorTests {
         }
     }
 
+    @Test func quitAndReopenOpensRunnirAgainOnlyOnceQuittingGoesAhead() {
+        let coordinator = DesktopCoordinator()
+        var quits = 0
+        var relaunches = 0
+        coordinator.quitApp = { quits += 1 }
+        coordinator.relaunchAfterExit = { relaunches += 1 }
+
+        coordinator.reopenAfterQuitIfAsked()
+        #expect(relaunches == 0, "a plain quit does not reopen")
+
+        coordinator.quitAndReopen()
+        #expect(quits == 1)
+        coordinator.quitWasCancelled()
+        coordinator.reopenAfterQuitIfAsked()
+        #expect(relaunches == 0, "a cancelled quit does not reopen at a later quit")
+
+        coordinator.quitAndReopen()
+        coordinator.reopenAfterQuitIfAsked()
+        #expect(quits == 2 && relaunches == 1)
+        coordinator.reopenAfterQuitIfAsked()
+        #expect(relaunches == 1, "it reopens once")
+    }
+
     @Test func theRunsModeIsKeptPerWindow() async throws {
         let fixture = try CoordinatorFixture()
         defer { fixture.remove() }

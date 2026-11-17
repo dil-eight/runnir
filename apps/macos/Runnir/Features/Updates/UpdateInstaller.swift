@@ -73,6 +73,19 @@ enum UpdateSignature {
     }
 }
 
+/// Opens the app again once this process has ended: after Update (B50) and
+/// after Quit and Reopen (B51).
+enum AppRelaunch {
+    static func afterExit(bundleURL: URL) throws {
+        let wait = Process()
+        wait.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // Waits for this process to end, then opens the app at the same path.
+        wait.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$2\"",
+                          "runnir-relaunch", String(ProcessInfo.processInfo.processIdentifier), bundleURL.path]
+        try wait.run()
+    }
+}
+
 /// Installs updates into the running app's bundle.
 struct BundleUpdateInstaller: UpdateInstalling {
     let bundleURL: URL
@@ -138,12 +151,7 @@ struct BundleUpdateInstaller: UpdateInstalling {
     }
 
     func relaunchAfterExit() throws {
-        let wait = Process()
-        wait.executableURL = URL(fileURLWithPath: "/bin/sh")
-        // Waits for this process to end, then opens the app at the same path.
-        wait.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$2\"",
-                          "runnir-relaunch", String(ProcessInfo.processInfo.processIdentifier), bundleURL.path]
-        try wait.run()
+        try AppRelaunch.afterExit(bundleURL: bundleURL)
     }
 
     func discard(_ url: URL) {

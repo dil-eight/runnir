@@ -193,6 +193,10 @@ struct WorkspaceManagerView: View {
                     if desktop.persistenceBlocked {
                         Button("Back Up and Reset...") { Task { await desktop.resetUnreadableSession() } }
                     } else {
+                        if notice.reopens {
+                            Button("Quit and Reopen") { desktop.quitAndReopen() }
+                                .help("Quit Runnir and open the copy now on disk")
+                        }
                         if let workspaceID = notice.locate {
                             Button("Locate...") { desktop.importRepository(relinkID: workspaceID) }
                                 .help("Choose the workspace's folder again to give Runnir access to it")
