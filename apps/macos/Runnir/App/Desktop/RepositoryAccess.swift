@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Darwin
+import Security
 
 /// SHA-256 of a file's bytes, as the Core compares them before saving.
 enum WorkflowDigest {
@@ -17,6 +18,21 @@ enum RepositoryAccessError: Error {
     case notFound
     case outsideRepository
     case tooLarge
+}
+
+/// Whether this process still runs the app on disk (B51). macOS refuses
+/// folder bookmarks to a process whose app was replaced while it runs: a
+/// rebuild into the folder Runnir Dev runs from, or a new copy in
+/// Applications.
+enum RunningCode {
+    /// True when the app on disk is no longer the code this process runs.
+    /// A deleted app, an unsigned build or any other failure counts as not
+    /// replaced.
+    static func replacedOnDisk() -> Bool {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return false }
+        return SecCodeCheckValidity(code, [], nil) == errSecCSStaticCodeChanged
+    }
 }
 
 struct LocalWorkflowFile: Identifiable, Equatable, Sendable {
