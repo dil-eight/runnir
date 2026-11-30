@@ -194,6 +194,14 @@ jobs:
       - name: Package app
         run: ditto -c -k --sequesterRsrc --keepParent "$APP" "build/export/Runnir-${GITHUB_REF_NAME}.zip"
 
+      - name: Disk image
+        # The download for people, from the stapled app: signed, notarized and
+        # stapled itself. The zip stays the file the app's updates read.
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: scripts/make-dmg.sh "$APP" "build/export/Runnir-${GITHUB_REF_NAME}.dmg"
+
       - name: Publish draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -205,6 +213,7 @@ jobs:
 
           gh release create "${GITHUB_REF_NAME}" \
             "build/export/Runnir-${GITHUB_REF_NAME}.zip" \
+            "build/export/Runnir-${GITHUB_REF_NAME}.dmg" \
             build/export/runnir-* \
             --draft \
             ${prerelease_flag} \
