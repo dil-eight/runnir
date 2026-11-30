@@ -152,7 +152,13 @@ jobs:
           rm -f "$RUNNER_TEMP/developer-id.p12"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
           echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  $RUNNER_TEMP/DeveloperIDG2CA.cer" | shasum -a 256 -c - > /dev/null
-          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain"
+          # The .p12 may already carry this intermediate; that is not a failure.
+          if ! imported=$(security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain" 2>&1); then
+            case "$imported" in
+              *"already exists"*) ;;
+              *) echo "$imported"; exit 1 ;;
+            esac
+          fi
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
           set -- "$keychain"
           while IFS= read -r existing; do set -- "$@" "$existing"; done < "$RUNNER_TEMP/keychains.txt"
