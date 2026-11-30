@@ -159,6 +159,10 @@ check "notarize: missing file" 1 "$tmp/missing.zip does not exist" \
     env NOTARY_PROFILE=profile "$here/notarize.sh" "$tmp/missing.zip"
 check "staple: not an app" 1 "$tmp is not an app bundle" \
     "$here/staple-app.sh" "$tmp"
+check "dmg: not an app" 1 "$tmp is not an app bundle" \
+    "$here/make-dmg.sh" "$tmp" "$tmp/Runnir.dmg"
+check "dmg: not a .dmg path" 1 "$tmp/Runnir.zip is not a .dmg path" \
+    "$here/make-dmg.sh" "$tmp/Fake.app" "$tmp/Runnir.zip"
 
 # sign-dev-build.sh: it skips what it should not sign, and checks the
 # identity before signing.
