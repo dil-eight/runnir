@@ -1,4 +1,4 @@
-// Draws the background of the disk image window: a dark surface, an arrow
+// Draws the background of the disk image window: a steel-grey surface (Finder draws the icon labels black in every theme), an arrow
 // from the app to the Applications shortcut and a line saying what to do.
 // The window is 660 x 400 points; the PNG has 2x the pixels at 144 dpi.
 //
@@ -27,7 +27,7 @@ func color(_ hex: UInt32) -> NSColor {
             blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
 }
 
-NSGradient(starting: color(0x26262B), ending: color(0x18181B))!
+NSGradient(starting: color(0x7C7C89), ending: color(0x686874))!
     .draw(in: NSRect(x: 0, y: 0, width: width, height: height), angle: 270)
 
 // The arrow between the two icons, which sit at x 170 and x 490, y 190 from the top.
@@ -41,13 +41,13 @@ arrow.line(to: NSPoint(x: 398, y: arrowY))
 arrow.move(to: NSPoint(x: 376, y: arrowY + 20))
 arrow.line(to: NSPoint(x: 398, y: arrowY))
 arrow.line(to: NSPoint(x: 376, y: arrowY - 20))
-color(0x8E8E96).setStroke()
+color(0xF2F2F6).setStroke()
 arrow.stroke()
 
 let text = "Drag Runnir to Applications" as NSString
 let attributes: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 15, weight: .medium),
-    .foregroundColor: color(0xB4B4BC),
+    .foregroundColor: color(0xF2F2F6),
 ]
 let size = text.size(withAttributes: attributes)
 text.draw(at: NSPoint(x: (CGFloat(width) - size.width) / 2, y: 52), withAttributes: attributes)
