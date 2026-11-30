@@ -1,6 +1,6 @@
 # Runnir Replaced On Disk While It Runs (B51)
 
-Status: design approved on 2026-11-17 on branch dilbarov/b51-replaced-app; not built yet. Backlog: B51 in the [MVP checklist](../../product/mvp-implementation-checklist.md) (F6 hardening). No new screen: a message in the Workspace Manager with a Quit and Reopen button, and a refusal text for MCP clients.
+Status: design approved on 2026-11-17; built (B51). Backlog: B51 in the [MVP checklist](../../product/mvp-implementation-checklist.md) (F6 hardening). No new screen: a message in the Workspace Manager with a Quit and Reopen button, and a refusal text for MCP clients.
 
 ## Problem
 
