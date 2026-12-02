@@ -62,7 +62,8 @@ git commit -m "Localization: spec and plan for eight languages"
 **Files:**
 - Create: `apps/macos/Runnir/Resources/Localizable.xcstrings`
 - Create: `apps/macos/RunnirTests/LocalizationCatalogTests.swift`
-- Modify: `apps/macos/Runnir.xcodeproj/project.pbxproj` (lines 199, 352, 426, 437 and the PBXBuildFile section near line 39)
+- Create: `scripts/localization/extract.sh`
+- Modify: `apps/macos/Runnir.xcodeproj/project.pbxproj` (build files, file references, the Runnir and test groups, `knownRegions`, both build phases)
 
 **Interfaces:**
 - Produces: `LocalizationCatalog` (test-only helper type in `LocalizationCatalogTests.swift`) with `static let languages: [String]`, `static func load() throws -> LocalizationCatalog`, `var keys: [Entry]`. Later tasks add tests to the same file.
@@ -152,20 +153,22 @@ Expected: FAIL (the catalog file is missing; `knownRegions` lacks the languages)
 
 In `project.pbxproj`:
 
+The test file is listed explicitly too. IDs below are unique in this project (`L00000000000000000000002` is taken by another file).
+
 1. In the PBXBuildFile section (after the line with `T00000000000000000000001`):
 
 ```
-		L00000000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = L00000000000000000000002 /* Localizable.xcstrings */; };
+		LC0000000000000000000A01 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = LC0000000000000000000A02 /* Localizable.xcstrings */; };
 ```
 
 2. In the PBXFileReference section (after the line with `T00000000000000000000002 /* Assets.xcassets */`):
 
 ```
-		L00000000000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Resources/Localizable.xcstrings; sourceTree = "<group>"; };
+		LC0000000000000000000A02 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Resources/Localizable.xcstrings; sourceTree = "<group>"; };
 ```
 
-3. In the `Runnir` group (`A00000000000000000050001`) add `L00000000000000000000002` to `children`, after `T00000000000000000000002`.
-4. In the Runnir target's Resources phase (`A00000000000000000080001`) add `L00000000000000000000001` to `files`.
+3. In the `Runnir` group (`A00000000000000000050001`) add `LC0000000000000000000A02` to `children`, after `T00000000000000000000002`.
+4. In the Runnir target's Resources phase (`A00000000000000000080001`) add `LC0000000000000000000A01` to `files`.
 5. Replace `knownRegions = (en, Base);` with:
 
 ```
@@ -176,18 +179,19 @@ In `project.pbxproj`:
 
 - [ ] **Step 5: Verify extraction writes keys into the catalog**
 
-Temporarily add `Text("L10N-PROBE")` to any view body, then run `$BUILD build`.
-Expected: `git diff apps/macos/Runnir/Resources/Localizable.xcstrings` shows a `"L10N-PROBE"` entry with `"extractionState" : "extracted_from_code"`.
+`xcodebuild` compiles the catalog but never writes keys into it (only the Xcode IDE does). The build leaves `.stringsdata` files, and `xcstringstool sync` merges them into the catalog, which is what the IDE does. `scripts/localization/extract.sh` wraps it (create it from this listing, `chmod +x`):
 
-If the entry does not appear (xcodebuild left the file alone), extract with the exporter instead and use it wherever this plan says "build to extract":
-
-```bash
-$BUILD -exportLocalizations -localizationPath build/l10n-export -exportLanguage en
+```sh
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+derived="${1:-build/derived-l10n}"
+data="$derived/Build/Intermediates.noindex/Runnir.build/Debug/Runnir.build/Objects-normal/arm64"
+[ -d "$data" ] || { echo "no build in $derived: build the Runnir scheme first" >&2; exit 1; }
+xcrun xcstringstool sync apps/macos/Runnir/Resources/Localizable.xcstrings --stringsdata "$data"/*.stringsdata
 ```
 
-and merge the exported keys with `swift scripts/localization/catalog.swift` (Task 2 adds an `import-xcloc` fallback only if this happens; tell the user before adding it).
-
-Remove the probe afterwards: `git checkout` the view file and the catalog.
+Wherever this plan says "build to extract", run `$BUILD build` and then `scripts/localization/extract.sh`. Checked: with the existing code this adds about 620 keys. After checking, put the empty skeleton from Step 3 back so this commit stays small; Task 4 extracts for real.
 
 - [ ] **Step 6: Run the tests to verify they pass**
 
