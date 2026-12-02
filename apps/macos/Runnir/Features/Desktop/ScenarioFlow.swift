@@ -107,15 +107,15 @@ final class ScenarioFlowModel {
         let target = scenario.target
         let (title, detail): (String, String) = switch scenario.kind {
         case .push where flow.pullRequestBase.isEmpty:
-            ("Nothing runs on a push to \(target)",
-             "No workflow reacts to a push to this branch, and the branch has no open pull request whose checks a push would run again.")
+            (String(localized: "Nothing runs on a push to \(target)"),
+             String(localized: "No workflow reacts to a push to this branch, and the branch has no open pull request whose checks a push would run again."))
         case .push:
-            ("Nothing runs on a push to \(target)",
-             "No workflow reacts to a push to this branch or to the update of its pull request into \(flow.pullRequestBase).")
-        case .pullRequest: ("Nothing runs on a pull request into \(target)", "No workflow reacts to a pull request into \(target).")
-        case .merge: ("Nothing runs on a merge into \(target)", "No workflow reacts to a push to \(target).")
-        case .tag: ("Nothing runs when a tag \(target) is pushed", "No workflow reacts to pushing this tag.")
-        case .manual, .schedule: ("Nothing runs in this scenario", "No workflow reacts to it.")
+            (String(localized: "Nothing runs on a push to \(target)"),
+             String(localized: "No workflow reacts to a push to this branch or to the update of its pull request into \(flow.pullRequestBase)."))
+        case .pullRequest: (String(localized: "Nothing runs on a pull request into \(target)"), String(localized: "No workflow reacts to a pull request into \(target)."))
+        case .merge: (String(localized: "Nothing runs on a merge into \(target)"), String(localized: "No workflow reacts to a push to \(target)."))
+        case .tag: (String(localized: "Nothing runs when a tag \(target) is pushed"), String(localized: "No workflow reacts to pushing this tag."))
+        case .manual, .schedule: (String(localized: "Nothing runs in this scenario"), String(localized: "No workflow reacts to it."))
         }
         return (title, flow.skipped.isEmpty ? detail : detail + " Why each workflow stays out is under Not in this scenario.")
     }

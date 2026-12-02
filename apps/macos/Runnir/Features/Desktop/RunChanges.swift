@@ -91,8 +91,8 @@ enum RunPresentation {
     /// for a commit, whose header already says it.
     static func sectionTitle(_ section: CoreRunChangeSection) -> String? {
         switch section.kind {
-        case .afterMerge: "After merge · \(section.branch) · \(shortSHA(section.headSHA))"
-        case .latestCommit: "On the PR · \(shortSHA(section.headSHA)) (latest)"
+        case .afterMerge: String(localized: "After merge · \(section.branch) · \(shortSHA(section.headSHA))")
+        case .latestCommit: String(localized: "On the PR · \(shortSHA(section.headSHA)) (latest)")
         case .commit: nil
         }
     }
@@ -122,7 +122,7 @@ enum RunPresentation {
 
     /// "Pull request #142 Add retry to deploy · merged".
     static func pullRequestLine(_ pullRequest: CoreChangePullRequest) -> String {
-        var line = "Pull request #\(pullRequest.number)"
+        var line = String(localized: "Pull request #\(String(pullRequest.number))")
         if !pullRequest.title.isEmpty { line += " \(pullRequest.title)" }
         if let state = stateLabel(pullRequest) { line += " · \(state)" }
         return line
@@ -137,7 +137,7 @@ enum RunPresentation {
     static func rowHelp(_ run: CoreWorkflowRun, pullRequest: CoreChangePullRequest?) -> String {
         var lines: [String] = []
         if let pullRequest {
-            lines.append(pullRequest.title.isEmpty ? "Pull request #\(pullRequest.number)" : "Pull request #\(pullRequest.number) \(pullRequest.title)")
+            lines.append(pullRequest.title.isEmpty ? String(localized: "Pull request #\(String(pullRequest.number))") : String(localized: "Pull request #\(String(pullRequest.number)) \(pullRequest.title)"))
         }
         lines.append(commitLine(run))
         if let runnir = runnirHelp(run) { lines.append(runnir) }
@@ -152,14 +152,14 @@ enum RunPresentation {
     /// The "other branch" tag's tip on the Overview, whose pipeline is the
     /// checked-out branch's.
     static func otherBranchTip(_ run: CoreWorkflowRun, current: String) -> (title: String, detail: String) {
-        ("On \(run.branch)", "Recent runs lists every branch; the pipeline above shows \(current).")
+        (String(localized: "On \(run.branch)"), String(localized: "Recent runs lists every branch; the pipeline above shows \(current)."))
     }
 
     /// The "outdated" label's help.
     static func outdatedHelp(_ run: CoreWorkflowRun, newer: CoreWorkflowRun?) -> String {
         let pull = run.link.pullRequest.map { " of #\($0)" } ?? ""
         let started = newer.map { " started \($0.name) #\($0.runNumber)" } ?? " started a newer run"
-        return "A newer commit\(pull)\(started). Cancel this run to save runner time."
+        return String(localized: "A newer commit\(pull)\(started). Cancel this run to save runner time.")
     }
 
     /// "3 runs of CI on older commits kept running after a newer push (about 18 min)."
@@ -190,7 +190,7 @@ extension RunPresentation {
     static let fromRunnirLabel = "From Runnir"
     /// The words before the detail line of a run Runnir started.
     static let fromRunnir = "\(fromRunnirLabel) \u{00B7} "
-    static let onlyThisMacKnows = "Only this Mac knows: GitHub keeps no mark on runs, so other Macs and github.com do not show it."
+    static let onlyThisMacKnows = String(localized: "Only this Mac knows: GitHub keeps no mark on runs, so other Macs and github.com do not show it.")
 
     /// The words beside the attempt in the inspector: how Runnir started the
     /// run's latest attempt, or the newest earlier attempt it started; nil
@@ -215,14 +215,14 @@ extension RunPresentation {
         formatter.unitsStyle = .abbreviated
         formatter.dateTimeStyle = .named
         var sentences = starts.map { start in
-            "Attempt \(start.attempt) \(start.kind.sentence) from Runnir on this Mac, \(formatter.localizedString(for: start.sentAt, relativeTo: now))."
+            String(localized: "Attempt \(start.attempt) \(start.kind.sentence) from Runnir on this Mac, \(formatter.localizedString(for: start.sentAt, relativeTo: now)).")
         }
         let started = Set(starts.map(\.attempt))
         let others = (1...max(run.runAttempt, 1)).filter { !started.contains($0) }
         if let last = others.last {
             sentences.append(others.count == 1
-                ? "Attempt \(last) was not started from this Mac."
-                : "Attempts \(others.dropLast().map(String.init).joined(separator: ", ")) and \(last) were not started from this Mac.")
+                ? String(localized: "Attempt \(last) was not started from this Mac.")
+                : String(localized: "Attempts \(others.dropLast().map(String.init).joined(separator: "), String(localized: ")) and \(last) were not started from this Mac."))
         }
         return sentences.joined(separator: " ") + "\n" + onlyThisMacKnows
     }

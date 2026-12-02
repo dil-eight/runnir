@@ -315,7 +315,7 @@ final class LocalRunModel {
                     self.failedReads = 0
                     self.readProblem = nil
                 } catch CoreServiceError.notFound {
-                    self.lostMessage = "Runnir Core stopped during this run, so its result is unknown. Runnir does not resume runs."
+                    self.lostMessage = String(localized: "Runnir Core stopped during this run, so its result is unknown. Runnir does not resume runs.")
                 } catch {
                     // The Core is restarting or busy; try again, and say so
                     // when it lasts.
@@ -337,7 +337,7 @@ final class LocalRunModel {
         case CoreServiceError.remote(_, let message) where !message.isEmpty: message
         default: CoreHub.describe(error)
         }
-        return "Runnir can't read this run from Runnir Core, so what is shown may be out of date. Still trying. Reason: \(reason)"
+        return String(localized: "Runnir can't read this run from Runnir Core, so what is shown may be out of date. Still trying. Reason: \(reason)")
     }
 
     func stopFollowing() {
@@ -353,7 +353,7 @@ final class LocalRunModel {
         stopError = nil
         if !(await hub.cancelExecution(executionID: executionID)) {
             stopRequested = false
-            stopError = "The stop request did not reach Runnir Core. Try again."
+            stopError = String(localized: "The stop request did not reach Runnir Core. Try again.")
         }
     }
 }
@@ -446,7 +446,7 @@ final class LocalRunReviewModel {
     }
 
     var saveEnteredTitle: String {
-        environment.map { "Save entered values to \($0)" } ?? "Save entered values to this workspace"
+        environment.map { String(localized: "Save entered values to \($0)") } ?? String(localized: "Save entered values to this workspace")
     }
 
     /// The plan's names: secrets, then variables.
@@ -463,7 +463,7 @@ final class LocalRunReviewModel {
 
     var accessSummary: String {
         let keys = runKeys
-        if keys.isEmpty { return "None read by the ticked jobs. GitHub token and host environment are not passed" }
+        if keys.isEmpty { return String(localized: "None read by the ticked jobs. GitHub token and host environment are not passed") }
         let empty = missing.count
         return "\(keys.count - empty) passed, \(empty) empty. Workflow steps can read these values and send them over the network"
     }

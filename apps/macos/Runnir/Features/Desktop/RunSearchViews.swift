@@ -21,19 +21,19 @@ struct DeepSearchFooter: View {
         VStack(alignment: .leading, spacing: 6) {
             switch model.deep {
             case .idle:
-                Button { model.searchGitHub() } label: { Label("Not found? Search GitHub\u{2026}", systemImage: "network") }
+                Button { model.searchGitHub() } label: { Label(String(localized: "Not found? Search GitHub\u{2026}"), systemImage: String(localized: "network")) }
                     .buttonStyle(.link).pointerStyle(.link).disabled(!githubReady)
                     .help(githubReady ? "Read older runs from GitHub for this search; what it reads is kept in the search index"
                          : "Searching GitHub needs a signed-in account that can read this repository")
             case .running:
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Searching GitHub\u{2026} \(model.runsRead.formatted()) runs read").foregroundStyle(RunnirTheme.secondaryForeground)
+                    Text(String(localized: "Searching GitHub\u{2026} \(model.runsRead.formatted()) runs read")).foregroundStyle(RunnirTheme.secondaryForeground)
                     Spacer(minLength: 4)
                     Button("Cancel") { model.cancelDeep() }.buttonStyle(.link).pointerStyle(.link)
                 }
             case .more:
-                Text("Looked through \(model.runsRead.formatted()) runs\(lookedBack). Narrow the search with branch:, author: or after:, or search deeper.")
+                Text(String(localized: "Looked through \(model.runsRead.formatted()) runs\(lookedBack). Narrow the search with branch:, author: or after:, or search deeper."))
                     .foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
                 Button("Search deeper") { model.searchDeeper() }.buttonStyle(DesignButtonStyle())
             case .done:
@@ -41,7 +41,7 @@ struct DeepSearchFooter: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Search again") { model.searchGitHub() }.buttonStyle(.link).pointerStyle(.link)
             case .rateLimited(let until):
-                Label("GitHub search is paused: the rate limit is used up\(resetText(until)). Saved runs and the search index still work.",
+                Label(String(localized: "GitHub search is paused: the rate limit is used up\(resetText(until)). Saved runs and the search index still work."),
                       systemImage: "clock")
                     .foregroundStyle(RunnirTheme.warning).fixedSize(horizontal: false, vertical: true)
             case .failed:
@@ -61,7 +61,7 @@ struct DeepSearchFooter: View {
 
     private var foundText: String {
         let count = model.githubRuns.count
-        return count == 0 ? "None matched." : "\(count) matched."
+        return count == 0 ? String(localized: "None matched.") : String(localized: "\(count) matched.")
     }
 
     private func resetText(_ date: Date?) -> String {

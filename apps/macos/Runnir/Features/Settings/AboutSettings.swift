@@ -100,7 +100,7 @@ struct AboutSettingsSection: View {
                 let groups = catalog.groups(matching: query)
                 if groups.isEmpty {
                     VStack(spacing: 4) {
-                        Text("No component matches “\(query.trimmingCharacters(in: .whitespaces))”.")
+                        Text(String(localized: "No component matches “\(query.trimmingCharacters(in: .whitespaces))”."))
                         Text("Search by a name, such as grpc, or a license, such as MIT.")
                             .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                     }
@@ -147,7 +147,7 @@ struct AboutSettingsSection: View {
                     Text("Runnir is licensed under the Apache License 2.0.")
                     if let runnirLicense {
                         Button("View License") {
-                            showLicense?(SettingsLicenseText(title: "Apache License 2.0", subtitle: "The license of Runnir", text: runnirLicense))
+                            showLicense?(SettingsLicenseText(title: String(localized: "Apache License 2.0"), subtitle: String(localized: "The license of Runnir"), text: runnirLicense))
                         }
                         .buttonStyle(.link)
                         .pointerStyle(.link)
@@ -158,8 +158,8 @@ struct AboutSettingsSection: View {
                 HStack(spacing: 14) {
                     link("Website", AboutLink.website)
                     link("GitHub", ProjectLink.url)
-                    link("Privacy Policy", AboutLink.privacy)
-                    link("Terms of Use", AboutLink.terms)
+                    link(String(localized: "Privacy Policy"), AboutLink.privacy)
+                    link(String(localized: "Terms of Use"), AboutLink.terms)
                 }
                 .font(.system(size: 12))
             }

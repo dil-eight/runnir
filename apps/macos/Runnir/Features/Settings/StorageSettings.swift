@@ -46,7 +46,7 @@ final class StorageSettingsModel {
         var out = registered.map { StorageRow(id: $0.id, name: $0.name, detail: $0.path, storage: byID[$0.id], isRegistered: true) }
         let known = Set(registered.map(\.id))
         for storage in usage?.workspaces ?? [] where !known.contains(storage.workspaceID) && storage.state != .absent {
-            out.append(StorageRow(id: storage.workspaceID, name: "Removed workspace", detail: storage.workspaceID.uuidString,
+            out.append(StorageRow(id: storage.workspaceID, name: String(localized: "Removed workspace"), detail: storage.workspaceID.uuidString,
                                   storage: storage, isRegistered: false))
         }
         rows = out
@@ -89,7 +89,7 @@ final class StorageSettingsModel {
 
     /// "12 saved runs · 1 local run · 3 MB", or why nothing is saved.
     static func summary(_ storage: CoreWorkspaceStorage?) -> String {
-        guard let storage, storage.state != .absent else { return "Nothing saved on this Mac" }
+        guard let storage, storage.state != .absent else { return String(localized: "Nothing saved on this Mac") }
         var parts = ["\(storage.cachedRuns) saved \(storage.cachedRuns == 1 ? "run" : "runs")",
                      "\(storage.localRuns) local \(storage.localRuns == 1 ? "run" : "runs")"]
         if storage.logBytes > 0 { parts.append("logs " + ByteCountFormatter.string(fromByteCount: Int64(storage.logBytes), countStyle: .file)) }
@@ -141,7 +141,7 @@ struct StorageSettingsSection: View {
                                 Button("Show Recovery Copies") {
                                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path, isDirectory: true)])
                                 }
-                                Button("Delete Recovery Copies\u{2026}") { confirm(.deleteRecoveryCopies(row)) }
+                                Button(String(localized: "Delete Recovery Copies\u{2026}")) { confirm(.deleteRecoveryCopies(row)) }
                             }
                             .controlSize(.small).padding(.top, 2)
                         }
@@ -170,7 +170,7 @@ struct StorageSettingsSection: View {
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
                 Spacer()
-                Button("Clear Search Index\u{2026}") { confirm(.clearIndex) }.disabled(model.indexedRuns == 0)
+                Button(String(localized: "Clear Search Index\u{2026}")) { confirm(.clearIndex) }.disabled(model.indexedRuns == 0)
             }
             Text("The index keeps what Runnir has read of a repository's runs, so a search still finds runs that GitHub deleted or that fell out of the saved runs. Clearing the cache keeps it.")
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)

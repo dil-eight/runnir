@@ -107,11 +107,11 @@ struct WorkspaceValuesView: View {
     /// What the set shown is for.
     private var scope: String {
         guard let environment = model.environment else {
-            return model.environments.isEmpty ? "Values for local runs, kept in Keychain on this Mac."
-                : "Every job gets these values, unless its environment sets its own. Kept in Keychain on this Mac."
+            return model.environments.isEmpty ? String(localized: "Values for local runs, kept in Keychain on this Mac.")
+                : String(localized: "Every job gets these values, unless its environment sets its own. Kept in Keychain on this Mac.")
         }
         if model.staleEnvironments.contains(environment) {
-            return "No workflow deploys to \(environment) any more. Its saved values stay until you forget them."
+            return String(localized: "No workflow deploys to \(environment) any more. Its saved values stay until you forget them.")
         }
         switch (model.namedByJobs.contains(environment), model.pickedByExpression) {
         case (true, true):
@@ -121,7 +121,7 @@ struct WorkspaceValuesView: View {
             return "Jobs whose environment an expression picks get these values when you run them with \(environment)'s. "
                 + "A name left empty here gets the Repository's value, as on GitHub."
         default:
-            return "Jobs with environment: \(environment) get these values. A name left empty here gets the Repository's value, as on GitHub."
+            return String(localized: "Jobs with environment: \(environment) get these values. A name left empty here gets the Repository's value, as on GitHub.")
         }
     }
 
@@ -219,7 +219,7 @@ struct WorkspaceValuesView: View {
 
     private func chooseFile() {
         let panel = NSOpenPanel()
-        panel.message = "Choose a .env file to fill values from. Nothing is saved until you press Save."
+        panel.message = String(localized: "Choose a .env file to fill values from. Nothing is saved until you press Save.")
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.showsHiddenFiles = true
@@ -288,7 +288,7 @@ private struct WorkspaceValueRow: View {
     @ViewBuilder private func field(key: LocalRunValueKey, missing: Bool, edited: Bool) -> some View {
         let binding = Binding(get: { model.text(for: key) }, set: { model.setText($0, for: key) })
         let concealed = key.kind == .secret && model.shown[key] == nil
-        let placeholder = concealed && row.saved ? "••••••••••••" : row.inherited && !row.saved ? "The Repository's value" : "Value"
+        let placeholder = concealed && row.saved ? "••••••••••••" : row.inherited && !row.saved ? String(localized: "The Repository's value") : String(localized: "Value")
         ValueField(placeholder: placeholder, text: binding, secure: concealed,
                    border: missing ? RunnirTheme.warning : edited ? RunnirTheme.primary : nil) {
             if key.kind == .secret && row.saved && !edited {
@@ -322,13 +322,13 @@ private struct WorkspaceValueRow: View {
     }
 
     private func caption(missing: Bool, edited: Bool, forgotten: Bool) -> String {
-        if forgotten { return "Forgotten when you press Save" }
-        if model.refused.contains(row.key) { return "Keychain refused access" }
+        if forgotten { return String(localized: "Forgotten when you press Save") }
+        if model.refused.contains(row.key) { return String(localized: "Keychain refused access") }
         if unused { return "not used by any workflow" }
         let readers = row.workflows.joined(separator: ", ")
-        if edited { return "Edited · \(readers)" }
-        if missing { return "Missing · \(readers)" }
-        if row.inherited && !row.saved { return "From the Repository · \(readers)" }
+        if edited { return String(localized: "Edited · \(readers)") }
+        if missing { return String(localized: "Missing · \(readers)") }
+        if row.inherited && !row.saved { return String(localized: "From the Repository · \(readers)") }
         if !row.overriddenBy.isEmpty {
             let own = row.overriddenBy.count == 1 ? "sets its own" : "set their own"
             return "\(readers) · \(ListFormatter.localizedString(byJoining: row.overriddenBy)) \(own)"

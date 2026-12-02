@@ -358,7 +358,7 @@ struct WorkspaceRunsView: View {
             }
             // On a row of its own: a branch name such as dilbarov/docs-after-b33-b34 is long.
             Toggle(isOn: $onlyCurrentBranch) {
-                Text(session.branch.isEmpty ? "Current branch" : session.branch).lineLimit(1).truncationMode(.middle)
+                Text(session.branch.isEmpty ? String(localized: "Current branch") : session.branch).lineLimit(1).truncationMode(.middle)
             }
             .toggleStyle(.checkbox).pointerStyle(.link).disabled(session.branch.isEmpty)
             .help(session.branch.isEmpty ? "Only the runs of the branch checked out here" : "Only the runs of \(session.branch)")
@@ -413,11 +413,11 @@ struct WorkspaceRunsView: View {
                 .clickable().onTapGesture { selectedRunID = run.id }
         }
         if !indexed.isEmpty {
-            RunGroupHeader(title: "IN THE SEARCH INDEX \u{00B7} \(indexed.count)")
+            RunGroupHeader(title: String(localized: "IN THE SEARCH INDEX \u{00B7} \(indexed.count)"))
             ForEach(indexed) { run in extraRow(run) }
         }
         if !github.isEmpty {
-            RunGroupHeader(title: "FOUND ON GITHUB \u{00B7} \(github.count)")
+            RunGroupHeader(title: String(localized: "FOUND ON GITHUB \u{00B7} \(github.count)"))
             ForEach(github) { run in extraRow(run) }
         }
         if searching {
@@ -440,7 +440,7 @@ struct WorkspaceRunsView: View {
     private var searchingLine: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            Text("Searching the saved runs\u{2026}")
+            Text(String(localized: "Searching the saved runs\u{2026}"))
         }
         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).padding(12)
     }
@@ -460,7 +460,7 @@ struct WorkspaceRunsView: View {
     @ViewBuilder private var changeBlocks: some View {
         let changes = RunPresentation.changes(session.changes, runs: runsByID, branch: branch, matching: matchingIDs, filter: filter)
         searchState(found: changes.count, noun: "changes",
-                    summary: "Showing \(changes.count) of \(session.changes.count) changes" + (session.historyComplete ? "" : ". Older runs are on GitHub."))
+                    summary: String(localized: "Showing \(changes.count) of \(session.changes.count) changes") + (session.historyComplete ? "" : String(localized: ". Older runs are on GitHub.")))
         ForEach(changes) { change in
             RunChangeBlock(change: change, runs: runsByID, selectedRunID: selectedRunID, expanded: $expanded,
                            hints: hints.filter { hint in change.pullRequest.map { hint.pullRequests.contains($0.number) } ?? false },

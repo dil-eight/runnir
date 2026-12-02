@@ -271,7 +271,7 @@ final class DesktopCoordinator {
         } catch {
             guard !terminationInProgress else { return }
             persistenceBlocked = true
-            message = "Local session could not be read. Your repository files have not been changed."
+            message = String(localized: "Local session could not be read. Your repository files have not been changed.")
         }
         isLoading = false
     }
@@ -282,7 +282,7 @@ final class DesktopCoordinator {
         let handler = McpRequestHandler(desktop: self)
         mcpHandler = handler
         core?.mcpRequestHandler = { [weak handler] request in
-            await handler?.answer(request) ?? .refusal("Runnir is closing.")
+            await handler?.answer(request) ?? .refusal(String(localized: "Runnir is closing."))
         }
         core?.mcpWithdrawHandler = { [weak handler] id in handler?.withdraw(id) }
         splash = makeWindow(size: NSSize(width: 480, height: 280), title: "Runnir", borderless: true)
@@ -394,8 +394,8 @@ final class DesktopCoordinator {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = relinkID == nil ? "Import Repository" : "Locate Repository"
-        panel.message = "Choose a local Git working tree. Runnir changes a workflow file in it only when you save that file."
+        panel.prompt = relinkID == nil ? String(localized: "Import Repository") : String(localized: "Locate Repository")
+        panel.message = String(localized: "Choose a local Git working tree. Runnir changes a workflow file in it only when you save that file.")
         // Locating starts in the folder Runnir knew: Locate Repository then
         // chooses it as it is.
         if let relinkID, let workspace = snapshot.workspaces.first(where: { $0.id == relinkID }) {
@@ -424,7 +424,7 @@ final class DesktopCoordinator {
             var candidate = snapshot
             if let conflicting = candidate.workspaces.first(where: { $0.path == root.path }),
                let relinkID, conflicting.id != relinkID {
-                message = "This folder is already registered as another workspace. Open that workspace instead."
+                message = String(localized: "This folder is already registered as another workspace. Open that workspace instead.")
                 revealNotice(self)
                 return
             }
@@ -484,13 +484,13 @@ final class DesktopCoordinator {
         }
     }
 
-    static let restoredFromBackupMessage = "The saved session could not be read. Workspaces were restored from a backup; windows were not reopened."
-    static let tooManyWindowsMessage = "Runnir keeps at most \(DesktopSnapshot.maxWindows) windows open. Close a window to open another."
-    static let notRepositoryMessage = "This folder is not a Git working tree. Choose a folder containing a .git marker."
-    static let folderAccessMessage = "The repository could not be opened. Check folder access or choose Locate to grant access again."
-    static let replacedOnDiskMessage = "Runnir was replaced on disk while it was running, and macOS no longer lets this copy open folders. Quit Runnir and open it again."
+    static let restoredFromBackupMessage = String(localized: "The saved session could not be read. Workspaces were restored from a backup; windows were not reopened.")
+    static let tooManyWindowsMessage = String(localized: "Runnir keeps at most \(DesktopSnapshot.maxWindows) windows open. Close a window to open another.")
+    static let notRepositoryMessage = String(localized: "This folder is not a Git working tree. Choose a folder containing a .git marker.")
+    static let folderAccessMessage = String(localized: "The repository could not be opened. Check folder access or choose Locate to grant access again.")
+    static let replacedOnDiskMessage = String(localized: "Runnir was replaced on disk while it was running, and macOS no longer lets this copy open folders. Quit Runnir and open it again.")
     static let replacedOnDiskRefusal = "Runnir was replaced on disk while it was running and cannot open folders until it is opened again. Quit and open Runnir, then try again."
-    static func bookmarkRefusedMessage(_ reason: String) -> String { "macOS did not let Runnir keep access to this folder: \(reason)" }
+    static func bookmarkRefusedMessage(_ reason: String) -> String { String(localized: "macOS did not let Runnir keep access to this folder: \(reason)") }
 
     /// Runnir was replaced on disk while it runs (B51): the Manager says so
     /// and offers Quit and Reopen instead of Locate.
@@ -509,7 +509,7 @@ final class DesktopCoordinator {
                 showReplacedOnDisk()
                 return
             }
-            notice = Notice(text: "Runnir can't open \(workspace.name): it has no access to \(WorkspaceSwitcher.abbreviate(workspace.path)) anymore. Locate the folder to give access again; open windows stay as they are.",
+            notice = Notice(text: String(localized: "Runnir can't open \(workspace.name): it has no access to \(WorkspaceSwitcher.abbreviate(workspace.path)) anymore. Locate the folder to give access again; open windows stay as they are."),
                             locate: workspace.id)
             revealNotice(self)
         }
@@ -639,7 +639,7 @@ final class DesktopCoordinator {
                 }
             }
         }
-        catch { message = "Registration could not be removed. Repository files were not changed." }
+        catch { message = String(localized: "Registration could not be removed. Repository files were not changed.") }
     }
 
     /// The registered workspace whose origin is this repository, by its
@@ -764,7 +764,7 @@ final class DesktopCoordinator {
         var candidate = snapshot
         candidate.windows[index].section = section
         do { try commit(candidate); windows[windowID]?.record.section = section }
-        catch { message = "Window navigation could not be saved." }
+        catch { message = String(localized: "Window navigation could not be saved.") }
     }
 
     func selectRunsMode(_ mode: RunsMode, windowID: UUID) {
@@ -772,7 +772,7 @@ final class DesktopCoordinator {
         var candidate = snapshot
         candidate.windows[index].runsMode = mode
         do { try commit(candidate); windows[windowID]?.record.runsMode = mode }
-        catch { message = "Window navigation could not be saved." }
+        catch { message = String(localized: "Window navigation could not be saved.") }
     }
 
     /// Whether the window closes now. One with unsaved edits or the local
@@ -795,7 +795,7 @@ final class DesktopCoordinator {
         candidate.closeWindow(id)
         do { try commit(candidate); return true }
         catch {
-            tell("The window could not be removed from the saved session. It will stay open so you can retry.", in: id)
+            tell(String(localized: "The window could not be removed from the saved session. It will stay open so you can retry."), in: id)
             return false
         }
     }
@@ -849,7 +849,7 @@ final class DesktopCoordinator {
         geometryTask = Task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            do { try saveGeometry() } catch { message = "Window positions could not be saved." }
+            do { try saveGeometry() } catch { message = String(localized: "Window positions could not be saved.") }
         }
     }
 
@@ -924,7 +924,7 @@ final class DesktopCoordinator {
             terminationInProgress = true
             return true
         } catch {
-            tell("The current session could not be saved. Quit was cancelled; retry after checking available storage.", in: frontWorkspaceWindowID)
+            tell(String(localized: "The current session could not be saved. Quit was cancelled; retry after checking available storage."), in: frontWorkspaceWindowID)
             return false
         }
     }
@@ -969,7 +969,7 @@ final class DesktopCoordinator {
             snapshot = DesktopSnapshot()
             persistenceBlocked = false
             message = nil
-        } catch { message = "The backup/reset failed. The original session has been preserved." }
+        } catch { message = String(localized: "The backup/reset failed. The original session has been preserved.") }
     }
 
     /// The dialog a window shows the questions of; nil is the Workspace
@@ -1340,7 +1340,7 @@ extension DesktopCoordinator: McpDesktop {
 
     func mcpContext(for workspace: WorkspaceRecord, front: Bool) async -> Result<McpWorkspaceContext, McpRefusal> {
         guard let core else { return .failure(McpRefusal("Runnir Core is not running.")) }
-        guard !isLoading else { return .failure(McpRefusal("Runnir is still starting. Try again in a moment.")) }
+        guard !isLoading else { return .failure(McpRefusal(String(localized: "Runnir is still starting. Try again in a moment."))) }
         if openCount(workspace.id) == 0 {
             openRegistered(workspace)
             guard openCount(workspace.id) > 0 else {
@@ -1349,7 +1349,7 @@ extension DesktopCoordinator: McpDesktop {
             }
         }
         guard let windowID = windows.first(where: { $0.value.record.workspaceID == workspace.id })?.key else {
-            return .failure(McpRefusal("Runnir could not open \(workspace.name)."))
+            return .failure(McpRefusal(String(localized: "Runnir could not open \(workspace.name).")))
         }
         if front {
             NSApp.activate()
@@ -1363,14 +1363,14 @@ extension DesktopCoordinator: McpDesktop {
                     return .success(McpWorkspaceContext(windowID: windowID, workflows: session.workflows,
                                                         repositoryID: session.coreID ?? "", branch: session.branch))
                 case .failed(let reason):
-                    return .failure(McpRefusal("Runnir could not read \(workspace.name): \(reason)"))
+                    return .failure(McpRefusal(String(localized: "Runnir could not read \(workspace.name): \(reason)")))
                 default:
                     break
                 }
             }
             try? await Task.sleep(for: .milliseconds(100))
         }
-        return .failure(McpRefusal("Runnir did not finish reading \(workspace.name) in time. Try again."))
+        return .failure(McpRefusal(String(localized: "Runnir did not finish reading \(workspace.name) in time. Try again.")))
     }
 
     func mcpEnvironments(for workspaceID: UUID) async -> [String]? {

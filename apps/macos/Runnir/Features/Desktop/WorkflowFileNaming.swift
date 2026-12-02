@@ -92,7 +92,7 @@ struct WorkflowFileNameSheet: View {
                     .font(.system(size: 11).monospaced()).foregroundStyle(RunnirTheme.secondaryForeground)
                     .lineLimit(1).truncationMode(.middle)
             }
-            if let message = error ?? (taken ? "A file with that name already exists in .github/workflows." : nil) {
+            if let message = error ?? (taken ? String(localized: "A file with that name already exists in .github/workflows.") : nil) {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.warning).fixedSize(horizontal: false, vertical: true)
             }
@@ -113,17 +113,17 @@ struct WorkflowFileNameSheet: View {
 
     private var title: String {
         switch request {
-        case .create: "New Workflow File"
-        case .rename(let file): "Rename \(file.name)"
+        case .create: String(localized: "New Workflow File")
+        case .rename(let file): String(localized: "Rename \(file.name)")
         }
     }
 
     private var detail: String {
         switch request {
         case .create:
-            "Adds a file to .github/workflows with one job you can run by hand, on GitHub after you push it or here with Run Locally. Nothing is committed."
+            String(localized: "Adds a file to .github/workflows with one job you can run by hand, on GitHub after you push it or here with Run Locally. Nothing is committed.")
         case .rename:
-            "Renames the file in .github/workflows. Its star moves and its presets are copied to the new name; GitHub keeps the old name until the change reaches the default branch. Nothing is committed."
+            String(localized: "Renames the file in .github/workflows. Its star moves and its presets are copied to the new name; GitHub keeps the old name until the change reaches the default branch. Nothing is committed.")
         }
     }
 

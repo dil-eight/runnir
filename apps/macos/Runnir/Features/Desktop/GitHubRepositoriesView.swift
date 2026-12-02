@@ -70,7 +70,7 @@ final class RepositoryFavorites {
             names = try store.load()
         } catch {
             readable = false
-            problem = "Starred repositories could not be read, so stars are off for now. The file was left as it is."
+            problem = String(localized: "Starred repositories could not be read, so stars are off for now. The file was left as it is.")
         }
     }
 
@@ -89,13 +89,13 @@ final class RepositoryFavorites {
             candidate.remove(at: index)
         } else {
             guard candidate.count < FileRepositoryFavoritesStore.maxRepositories else {
-                problem = "At most \(FileRepositoryFavoritesStore.maxRepositories) repositories can be starred."
+                problem = String(localized: "At most \(FileRepositoryFavoritesStore.maxRepositories) repositories can be starred.")
                 return false
             }
             candidate.append(key)
         }
         guard let store, readable else {
-            problem = problem ?? "Stars are not available."
+            problem = problem ?? String(localized: "Stars are not available.")
             return false
         }
         do {
@@ -104,7 +104,7 @@ final class RepositoryFavorites {
             problem = nil
             return true
         } catch {
-            problem = "The star could not be saved. Check available storage and try again."
+            problem = String(localized: "The star could not be saved. Check available storage and try again.")
             return false
         }
     }

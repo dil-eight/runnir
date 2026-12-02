@@ -326,11 +326,11 @@ enum CoreConcurrencyRefusal: Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .alreadyPresent: "This workflow already has a concurrency setting, so nothing was added."
-        case .noJobs: "This workflow has no jobs key, so there is nowhere to add the block."
-        case .notBlockMapping: "Runnir adds the block only to a workflow written as a plain YAML mapping. Add it by hand."
-        case .parseError: "This workflow can't be read as YAML. Fix it first, then try again."
-        case .tooLarge: "This workflow file is larger than 1 MiB."
+        case .alreadyPresent: String(localized: "This workflow already has a concurrency setting, so nothing was added.")
+        case .noJobs: String(localized: "This workflow has no jobs key, so there is nowhere to add the block.")
+        case .notBlockMapping: String(localized: "Runnir adds the block only to a workflow written as a plain YAML mapping. Add it by hand.")
+        case .parseError: String(localized: "This workflow can't be read as YAML. Fix it first, then try again.")
+        case .tooLarge: String(localized: "This workflow file is larger than 1 MiB.")
         }
     }
 }

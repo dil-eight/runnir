@@ -79,7 +79,7 @@ struct ToolsSettingsSection: View {
             }
         }
         ToolReadinessRow(title: "Docker CLI", state: readiness.dockerCLI.state, detail: LocalRunText.tool(readiness.dockerCLI)) { EmptyView() }
-        ToolReadinessRow(title: "Container engine", state: readiness.engine.state, detail: LocalRunText.engine(readiness.engine)) {
+        ToolReadinessRow(title: String(localized: "Container engine"), state: readiness.engine.state, detail: LocalRunText.engine(readiness.engine)) {
             EngineSetupButton(engine: readiness.engine) { Task { await model.check(refresh: true) } }
                 .buttonStyle(DesignButtonStyle(compact: true))
         }

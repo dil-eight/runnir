@@ -135,6 +135,12 @@
         }
       }
     },
+    "%@ changed on disk after you opened it, so your changes were not saved." : {
+
+    },
+    "%@ changed on disk. Your edits are still here and have not been saved." : {
+
+    },
     "%@ could not be reached" : {
 
     },
@@ -411,6 +417,9 @@
     "A container is not a security sandbox" : {
 
     },
+    "A local run of this workspace is in progress" : {
+
+    },
     "A new name for this preset." : {
 
     },
@@ -510,6 +519,9 @@
     "Approve the deployment to %@?" : {
 
     },
+    "Artifacts" : {
+
+    },
     "Ask GitHub to cancel this run" : {
 
     },
@@ -552,6 +564,9 @@
     "Betas of the next version before its release. Turned off, Runnir waits for the next release." : {
 
     },
+    "Branch and workflows reported by Runnir Core" : {
+
+    },
     "Branch or tag" : {
 
     },
@@ -559,6 +574,9 @@
 
     },
     "By change" : {
+
+    },
+    "COMPATIBILITY" : {
 
     },
     "CPUs, memory and timeout for this workspace's local runs" : {
@@ -612,6 +630,9 @@
     "Check where the Runnir Desktop app is installed and what it may reach. The list shows what was read last." : {
 
     },
+    "Checking access to %@..." : {
+
+    },
     "Checking the job before cancelling..." : {
 
     },
@@ -649,6 +670,12 @@
 
     },
     "Choose a local Git working tree. You can connect GitHub later." : {
+
+    },
+    "Choose a repository" : {
+
+    },
+    "Choose a run to see its jobs, steps and logs." : {
 
     },
     "Choose the workspace's folder again to give Runnir access to it" : {
@@ -875,6 +902,9 @@
     "Describe the problem there without repository names, code, logs or secrets. Security problems go through SECURITY.md, not a public issue." : {
 
     },
+    "Diagnostics  %lld" : {
+
+    },
     "Disabled" : {
 
     },
@@ -915,6 +945,9 @@
 
     },
     "Draft" : {
+
+    },
+    "ENGINE AND TOOLS" : {
 
     },
     "Earlier runs" : {
@@ -966,6 +999,12 @@
 
     },
     "Files are created by Runnir Core, which has not opened this repository yet" : {
+
+    },
+    "Files are renamed by Runnir Core, which has not opened this repository yet" : {
+
+    },
+    "Files are saved by Runnir Core, which has not opened this repository yet" : {
 
     },
     "Fill the whole section" : {
@@ -1058,6 +1097,9 @@
     "GitHub is limiting requests. Try again later." : {
 
     },
+    "GitHub is not available" : {
+
+    },
     "GitHub is rate-limiting requests. Showing runs from" : {
 
     },
@@ -1086,6 +1128,9 @@
 
     },
     "GitHub sign-in is not available." : {
+
+    },
+    "GitHub workflows and runs appear here once the Core has opened this repository." : {
 
     },
     "GitHub.com" : {
@@ -1172,6 +1217,9 @@
     "Its saved activity and local run history are deleted from this Mac. Nothing in any repository changes." : {
 
     },
+    "Its workflows, their latest runs and recent runs appear here." : {
+
+    },
     "Job Logs" : {
 
     },
@@ -1242,6 +1290,12 @@
 
     },
     "Local runs" : {
+
+    },
+    "Local runs can be reviewed once the Core has opened this repository." : {
+
+    },
+    "Local runs start in Runnir Core, which has not opened this repository yet" : {
 
     },
     "Local · %@" : {
@@ -1320,6 +1374,9 @@
     "More re-run choices" : {
 
     },
+    "NOT IN THIS SCENARIO" : {
+
+    },
     "Name" : {
 
     },
@@ -1366,6 +1423,9 @@
     "No GitHub token injected" : {
 
     },
+    "No YAML files in .github/workflows." : {
+
+    },
     "No active workflows on GitHub for this repository." : {
 
     },
@@ -1381,6 +1441,9 @@
     "No output for this job." : {
 
     },
+    "No problems found by %@." : {
+
+    },
     "No recent run" : {
 
     },
@@ -1390,19 +1453,46 @@
     "No repository files are changed when you import." : {
 
     },
+    "No runs available" : {
+
+    },
     "No runs on this branch." : {
+
+    },
+    "No runs yet" : {
 
     },
     "No runs yet." : {
 
     },
+    "No unsaved changes" : {
+
+    },
+    "No workflow has run on GitHub for this repository." : {
+
+    },
     "No workflow in this workspace reads secrets or variables" : {
+
+    },
+    "No workflow selected" : {
+
+    },
+    "No workflows" : {
+
+    },
+    "No workflows on GitHub" : {
 
     },
     "No workspaces yet. Import a repository to start." : {
 
     },
     "Not Now" : {
+
+    },
+    "Not checked yet." : {
+
+    },
+    "Not checked: %@." : {
 
     },
     "Not connected" : {
@@ -1454,6 +1544,9 @@
 
     },
     "OK" : {
+
+    },
+    "OTHER JOBS" : {
 
     },
     "Older runs are on GitHub." : {
@@ -1573,15 +1666,8 @@
     "Open this run on GitHub" : {
 
     },
-    "Open · %lld %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open · %1$lld %2$@"
-          }
-        }
-      }
+    "Open · %lld windows" : {
+
     },
     "Opens Terminal with brew install act; it runs when you press Return there. Then press Recheck." : {
 
@@ -1601,7 +1687,13 @@
     "Output is bounded: showing the last %@ lines. Earlier output was discarded." : {
 
     },
+    "Overview" : {
+
+    },
     "Owner" : {
+
+    },
+    "PIPELINE PREVIEW" : {
 
     },
     "Passed" : {
@@ -1620,6 +1712,9 @@
 
     },
     "Press the keys, or Escape to keep the current shortcut" : {
+
+    },
+    "Preview unavailable" : {
 
     },
     "Previous match" : {
@@ -1646,10 +1741,16 @@
     "Quit Runnir and stop the local run?" : {
 
     },
+    "RECENT RUNS" : {
+
+    },
     "RECENT WORKSPACES" : {
 
     },
     "RUN BY HAND" : {
+
+    },
+    "RUN MANUALLY" : {
 
     },
     "Random, made when you chose usage analytics. Give it with a request to delete your data." : {
@@ -1725,6 +1826,9 @@
     "Reading repositories..." : {
 
     },
+    "Reading the repository..." : {
+
+    },
     "Reading workflows..." : {
 
     },
@@ -1788,6 +1892,9 @@
     "Rename Preset" : {
 
     },
+    "Rename this workflow file; unsaved edits stay in the editor" : {
+
+    },
     "Replace the file on disk with your version" : {
 
     },
@@ -1795,6 +1902,12 @@
 
     },
     "Report a Bug" : {
+
+    },
+    "Report a Bug..." : {
+
+    },
+    "Repositories" : {
 
     },
     "Repository" : {
@@ -1843,6 +1956,9 @@
 
     },
     "Review on GitHub..." : {
+
+    },
+    "Review what a push, a pull request or another scenario starts, then run it with act (beta)" : {
 
     },
     "Review..." : {
@@ -1935,7 +2051,19 @@
     "Runnir %@" : {
 
     },
+    "Runnir Core could not add the block. Try again once it is ready." : {
+
+    },
     "Runnir Core did not answer, so the search could not run. The list is not narrowed by it." : {
+
+    },
+    "Runnir Core is not ready" : {
+
+    },
+    "Runnir Core is not ready. Files are created by the Core." : {
+
+    },
+    "Runnir Core is not ready. Files are renamed by the Core." : {
 
     },
     "Runnir Core is not ready. Try again in a moment." : {
@@ -1948,6 +2076,15 @@
 
     },
     "Runnir Core is not running." : {
+
+    },
+    "Runnir Core is not running. %@" : {
+
+    },
+    "Runnir Core or the GitHub account is not set up in this build." : {
+
+    },
+    "Runnir Core stopped or stopped responding. Workflow data may be out of date." : {
 
     },
     "Runnir Desktop can't read Actions here yet: an owner has not accepted its permissions, or your account lacks access." : {
@@ -2049,6 +2186,9 @@
     "Runnir signs in with a one-time code that you confirm on github.com. Runnir never sees your password, and the authorization is stored only in your Keychain." : {
 
     },
+    "Runs" : {
+
+    },
     "Runs after a merge and runs from forks are not linked to their pull requests." : {
 
     },
@@ -2076,6 +2216,21 @@
     "Runs that GitHub no longer has, or that the saved runs dropped, can no longer be found by search. Saved activity and everything else stay." : {
 
     },
+    "SAVED" : {
+
+    },
+    "SAVED, NOT USED BY ANY WORKFLOW" : {
+
+    },
+    "SECRETS" : {
+
+    },
+    "SECRETS AND VARIABLES" : {
+
+    },
+    "STATUS" : {
+
+    },
     "Save" : {
 
     },
@@ -2086,6 +2241,9 @@
 
     },
     "Save as New Preset..." : {
+
+    },
+    "Save this workflow file and check it again" : {
 
     },
     "Save values for local runs?" : {
@@ -2188,7 +2346,13 @@
     "Secrets" : {
 
     },
+    "Secrets and Variables" : {
+
+    },
     "Select a job to read its log" : {
+
+    },
+    "Select a run" : {
 
     },
     "Settings" : {
@@ -2495,6 +2659,9 @@
     "The event act gets for this workflow" : {
 
     },
+    "The file changed while the block was prepared, so it was not added. Try again." : {
+
+    },
     "The file has a problem: %@" : {
 
     },
@@ -2528,6 +2695,15 @@
     "Third-party software" : {
 
     },
+    "This file is read-only" : {
+
+    },
+    "This file is read-only. Change its permissions to edit it here." : {
+
+    },
+    "This file was not part of the last check. Validate again." : {
+
+    },
     "This job has not started" : {
 
     },
@@ -2549,6 +2725,9 @@
     "This window" : {
 
     },
+    "This workflow file is read-only, so the concurrency block can't be added." : {
+
+    },
     "This workflow has no jobs." : {
 
     },
@@ -2561,7 +2740,13 @@
     "This workflow is not on GitHub yet" : {
 
     },
+    "This workflow is unreadable, outside the repository, or exceeds the 512 KiB editor limit." : {
+
+    },
     "This workflow takes no inputs." : {
+
+    },
+    "This working tree has no GitHub remote." : {
 
     },
     "This working tree has no origin on GitHub, so it has no workflows or runs on GitHub." : {
@@ -2656,10 +2841,16 @@
     "Use installed act" : {
 
     },
+    "VARIABLES" : {
+
+    },
     "Validate" : {
 
     },
     "Validating..." : {
+
+    },
+    "Validation runs in Runnir Core once it has opened this repository." : {
 
     },
     "Validation runs in Runnir Core, which has not opened this repository yet" : {
@@ -2687,7 +2878,28 @@
     "View License" : {
 
     },
+    "WHAT THIS RUN CAN ACCESS" : {
+
+    },
+    "WORKFLOWS" : {
+
+    },
+    "WORKFLOWS AND JOBS" : {
+
+    },
+    "Wait for the file to open" : {
+
+    },
+    "Wait for the save to finish" : {
+
+    },
+    "Wait until the file has loaded and saved, then rename it." : {
+
+    },
     "Waiting for GitHub to store the log" : {
+
+    },
+    "Waiting for Runnir Core" : {
 
     },
     "Waiting for approval (GitHub asked Runnir to check less often)..." : {
@@ -2742,6 +2954,30 @@
 
     },
     "Workflow" : {
+
+    },
+    "Workflow analysis is not implemented yet." : {
+
+    },
+    "Workflow files could not be read. Check access and keep files inside this repository." : {
+
+    },
+    "Workflow files in .github/workflows of this working tree appear here." : {
+
+    },
+    "Workflows" : {
+
+    },
+    "Workflows appear here after they are pushed to GitHub. Local files are in the Workspace section." : {
+
+    },
+    "Workflows can be started once the Core has opened this repository." : {
+
+    },
+    "Working tree" : {
+
+    },
+    "Workspace" : {
 
     },
     "Workspace %@" : {

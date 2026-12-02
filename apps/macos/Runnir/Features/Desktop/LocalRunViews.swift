@@ -7,7 +7,7 @@ import SwiftUI
 /// way, and some jobs that pass on GitHub fail here (ADR 0006 lists the known
 /// cases). The badge marks the local run surfaces.
 struct BetaBadge: View {
-    static let help = "Local runs are in beta: act runs a workflow close to GitHub but not the same way, so a job can fail here and pass on GitHub. Check a failure on GitHub before changing the workflow for it."
+    static let help = String(localized: "Local runs are in beta: act runs a workflow close to GitHub but not the same way, so a job can fail here and pass on GitHub. Check a failure on GitHub before changing the workflow for it.")
 
     var body: some View {
         Text("Beta")
@@ -185,11 +185,11 @@ struct ToolStateIcon: View {
 
     private var label: String {
         switch state {
-        case .found: untested ? "Found, not verified" : "Found"
+        case .found: untested ? String(localized: "Found, not verified") : String(localized: "Found")
         case .missing: "Missing"
         case .stopped: "Stopped"
-        case .unsupported: "Not supported"
-        case .failed: "Check failed"
+        case .unsupported: String(localized: "Not supported")
+        case .failed: String(localized: "Check failed")
         case .unknown: "Not in use"
         }
     }
@@ -486,7 +486,7 @@ struct LocalRunSheet: View {
                         Button("Recheck", action: recheck)
                     }
                     DesignDivider()
-                    ToolReadinessRow(title: "Container engine", state: readiness.engine.state, detail: LocalRunText.engine(readiness.engine), large: true) {
+                    ToolReadinessRow(title: String(localized: "Container engine"), state: readiness.engine.state, detail: LocalRunText.engine(readiness.engine), large: true) {
                         EngineSetupButton(engine: readiness.engine, recheck: recheck)
                     }
                     DesignDivider()
@@ -527,11 +527,11 @@ struct LocalRunSheet: View {
     private func compatibilityRows(_ plan: CoreLocalRunPlan) -> [CompatibilityRow] {
         var rows: [CompatibilityRow] = []
         for blocker in plan.blockers {
-            rows.append(CompatibilityRow(symbol: "xmark.octagon", tint: RunnirTheme.destructive, title: "Cannot start", detail: blocker))
+            rows.append(CompatibilityRow(symbol: String(localized: "xmark.octagon"), tint: RunnirTheme.destructive, title: String(localized: "Cannot start"), detail: blocker))
         }
         if let engine = model.prepared?.readiness.engine, engine.state != .found || !engine.local {
-            rows.append(CompatibilityRow(symbol: "info.circle", tint: RunnirTheme.secondaryForeground, title: "Static validation",
-                                         detail: "Still works without an engine.", verdict: "No engine needed"))
+            rows.append(CompatibilityRow(symbol: String(localized: "info.circle"), tint: RunnirTheme.secondaryForeground, title: String(localized: "Static validation"),
+                                         detail: String(localized: "Still works without an engine."), verdict: String(localized: "No engine needed")))
         }
         for lane in plan.selectedLanes {
             for job in lane.jobs where job.selected && job.support == .unknown {
@@ -541,7 +541,7 @@ struct LocalRunSheet: View {
         }
         for image in plan.images where !image.present {
             rows.append(CompatibilityRow(symbol: "arrow.down.circle", tint: RunnirTheme.warning, title: "Image",
-                                         detail: image.reference, verdict: "Download needed"))
+                                         detail: image.reference, verdict: String(localized: "Download needed")))
         }
         for note in plan.notes {
             rows.append(CompatibilityRow(symbol: "info.circle", tint: RunnirTheme.secondaryForeground, title: "Note", detail: note))
@@ -553,8 +553,8 @@ struct LocalRunSheet: View {
         if let plan = model.prepared?.plan {
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(title: "WHAT THIS RUN CAN ACCESS", large: true)
-                accessRow("folder", "Workspace", "Copy of \(LocalRunText.abbreviated(repositoryPath)) made by actions/checkout, with uncommitted changes and without .gitignore'd files; not mounted live")
-                accessRow("globe", "Network", "On (bridge network): downloads images and actions; workflow steps may send data")
+                accessRow(String(localized: "folder"), String(localized: "Workspace"), String(localized: "Copy of \(LocalRunText.abbreviated(repositoryPath)) made by actions/checkout, with uncommitted changes and without .gitignore'd files; not mounted live"))
+                accessRow(String(localized: "globe"), String(localized: "Network"), String(localized: "On (bridge network): downloads images and actions; workflow steps may send data"))
                 accessRow(model.runKeys.isEmpty ? "key.slash" : "key", "Secrets", model.accessSummary)
                 limitsRow(plan)
                 if !model.hostJobs.isEmpty {
@@ -643,13 +643,13 @@ struct LocalRunSheet: View {
     private func valueRow(_ key: LocalRunValueKey) -> some View {
         let missing = model.missing.contains(key)
         let entered = !(model.entered[key] ?? "").isEmpty
-        let caption = model.refused.contains(key) ? "Keychain refused access · empty in this run"
-            : entered ? "Entered for this run" : missing ? "Missing · empty in this run"
-            : model.environment.map { model.fromEnvironment.contains(key) ? "Saved for \($0)" : "Saved for the Repository" }
-            ?? (key.kind == .secret ? "Saved secret" : "Saved variable")
+        let caption = model.refused.contains(key) ? String(localized: "Keychain refused access · empty in this run")
+            : entered ? String(localized: "Entered for this run") : missing ? String(localized: "Missing · empty in this run")
+            : model.environment.map { model.fromEnvironment.contains(key) ? String(localized: "Saved for \($0)") : String(localized: "Saved for the Repository") }
+            ?? (key.kind == .secret ? String(localized: "Saved secret") : String(localized: "Saved variable"))
         let binding = Binding(get: { model.entered[key] ?? "" }, set: { model.entered[key] = $0 })
         let placeholder = model.saved.contains(key) && !model.refused.contains(key)
-            ? (key.kind == .secret ? "••••••••••••" : "Saved value") : "Value for this run"
+            ? (key.kind == .secret ? "••••••••••••" : String(localized: "Saved value")) : String(localized: "Value for this run")
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(key.name).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
@@ -772,7 +772,7 @@ struct LocalRunView: View {
                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(RunnirTheme.secondaryForeground)
             Text("No GitHub token injected")
             if let client = run.startedBy {
-                Label("Started by \(McpClientName.display(client))", systemImage: "terminal")
+                Label(String(localized: "Started by \(McpClientName.display(client))"), systemImage: String(localized: "terminal"))
                     .help("An agent started this run through Runnir's MCP server")
             }
             Spacer()
@@ -784,11 +784,11 @@ struct LocalRunView: View {
     }
 
     private func timing(now: Date) -> String {
-        guard let started = run.startedAt else { return run.isFinished ? "" : "Waiting to start" }
+        guard let started = run.startedAt else { return run.isFinished ? "" : String(localized: "Waiting to start") }
         if let finished = run.finishedAt {
-            return "Finished · took \(LocalRunText.elapsed(from: started, to: finished))"
+            return String(localized: "Finished · took \(LocalRunText.elapsed(from: started, to: finished))")
         }
-        return "Started \(LocalRunText.elapsed(from: started, to: now)) ago"
+        return String(localized: "Started \(LocalRunText.elapsed(from: started, to: now)) ago")
     }
 
     @ViewBuilder private var banners: some View {
@@ -880,7 +880,7 @@ struct LocalRunView: View {
             }.padding(.horizontal, 16).frame(height: 40)
             DesignDivider()
             if run.visibleDiscarded {
-                Label("Output is bounded: showing the last \(LocalRunModel.maxLines.formatted()) lines. Earlier output was discarded.", systemImage: "info.circle")
+                Label(String(localized: "Output is bounded: showing the last \(LocalRunModel.maxLines.formatted()) lines. Earlier output was discarded."), systemImage: String(localized: "info.circle"))
                     .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
                     .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 26, alignment: .leading).background(RunnirTheme.surface)
             }
@@ -935,8 +935,8 @@ struct LocalRunView: View {
             case .succeeded: return ("Succeeded", RunnirTheme.success)
             case .cancelled: return ("Cancelled", RunnirTheme.secondaryForeground)
             default:
-                if run.plan.selectedLanes.count > 1, let failure = run.failure { return ("Failed · \(failure)", RunnirTheme.destructive) }
-                return (run.exitCode.map { "Failed · exit code \($0)" } ?? "Failed", RunnirTheme.destructive)
+                if run.plan.selectedLanes.count > 1, let failure = run.failure { return (String(localized: "Failed · \(failure)"), RunnirTheme.destructive) }
+                return (run.exitCode.map { String(localized: "Failed · exit code \($0)") } ?? String(localized: "Failed"), RunnirTheme.destructive)
             }
         }
     }
@@ -1045,7 +1045,7 @@ struct LocalJobIcon: View {
         case .failed: "Failed"
         case .cancelled: "Cancelled"
         case .skipped: "Skipped"
-        case .unsupported: "Not supported locally"
+        case .unsupported: String(localized: "Not supported locally")
         case .notRun: "Did not run"
         case .unknown: "Unknown"
         }
@@ -1152,12 +1152,12 @@ struct LocalRunLimitsPanel: View {
         HStack(spacing: 12) {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(RunnirTheme.secondaryForeground).frame(width: 70, alignment: .leading)
             HStack(spacing: 0) {
-                stepButton("minus", enabled: canLess, label: "Less \(title.lowercased())") { step(-1) }
+                stepButton(String(localized: "minus"), enabled: canLess, label: String(localized: "Less \(title.lowercased())")) { step(-1) }
                 Rectangle().fill(RunnirTheme.border).frame(width: 1)
                 Text(value).font(.system(size: 13, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(atCeiling ? RunnirTheme.warning : RunnirTheme.foreground).frame(width: 82)
                 Rectangle().fill(RunnirTheme.border).frame(width: 1)
-                stepButton("plus", enabled: canMore, label: "More \(title.lowercased())") { step(1) }
+                stepButton(String(localized: "plus"), enabled: canMore, label: String(localized: "More \(title.lowercased())")) { step(1) }
             }
             .frame(height: 30)
             .background(RunnirTheme.background, in: RoundedRectangle(cornerRadius: 6))
@@ -1246,9 +1246,9 @@ struct LocalRunLaneRow: View {
     private var detail: String {
         if !lane.parseError.isEmpty { return lane.parseError }
         switch lane.kind {
-        case .outside: return lane.skipped.isEmpty ? "Not started in this scenario" : "Not started in this scenario: \(lane.skipped)"
-        case .manual: return "Started by hand on GitHub"
-        case .chained: return [afterTitle.map { "After \($0) succeeds" }, lane.why.isEmpty ? nil : lane.why].compactMap { $0 }.joined(separator: " · ")
+        case .outside: return lane.skipped.isEmpty ? String(localized: "Not started in this scenario") : String(localized: "Not started in this scenario: \(lane.skipped)")
+        case .manual: return String(localized: "Started by hand on GitHub")
+        case .chained: return [afterTitle.map { String(localized: "After \($0) succeeds") }, lane.why.isEmpty ? nil : lane.why].compactMap { $0 }.joined(separator: " · ")
         case .direct: return lane.why
         }
     }

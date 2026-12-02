@@ -60,15 +60,15 @@ enum UpdateSignature {
     static func check(_ app: URL, against signer: Signer) throws {
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else {
-            throw UpdateError.refused("The downloaded app has no code signature.")
+            throw UpdateError.refused(String(localized: "The downloaded app has no code signature."))
         }
         var compiled: SecRequirement?
         guard SecRequirementCreateWithString(requirement(for: signer) as CFString, [], &compiled) == errSecSuccess else {
-            throw UpdateError.refused("Runnir could not build the signature check.")
+            throw UpdateError.refused(String(localized: "Runnir could not build the signature check."))
         }
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
         guard SecStaticCodeCheckValidity(code, flags, compiled) == errSecSuccess else {
-            throw UpdateError.refused("The downloaded app is not signed and notarized by Runnir's developer.")
+            throw UpdateError.refused(String(localized: "The downloaded app is not signed and notarized by Runnir's developer."))
         }
     }
 }
@@ -110,11 +110,11 @@ struct BundleUpdateInstaller: UpdateInstalling {
         } catch {
             discard(staging)
             if (error as? URLError)?.code == .cancelled { throw CancellationError() }
-            throw UpdateError.download("The download of \(release.version) was interrupted.")
+            throw UpdateError.download(String(localized: "The download of \(release.version) was interrupted."))
         }
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             discard(staging)
-            throw UpdateError.download("GitHub did not send the download of \(release.version).")
+            throw UpdateError.download(String(localized: "GitHub did not send the download of \(release.version)."))
         }
         let zip = staging.appending(path: "Runnir-\(release.tag).zip")
         try FileManager.default.moveItem(at: file, to: zip)
@@ -129,15 +129,15 @@ struct BundleUpdateInstaller: UpdateInstalling {
         ditto.arguments = ["-x", "-k", zip.path, folder.path]
         try ditto.run()
         await Task.detached { ditto.waitUntilExit() }.value
-        guard ditto.terminationStatus == 0 else { throw UpdateError.install("The download of \(release.version) could not be unpacked.") }
+        guard ditto.terminationStatus == 0 else { throw UpdateError.install(String(localized: "The download of \(release.version) could not be unpacked.")) }
         let apps = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))?
             .filter { $0.pathExtension == "app" } ?? []
-        guard apps.count == 1, let app = apps.first else { throw UpdateError.install("The download of \(release.version) does not hold one app.") }
-        guard let signer else { throw UpdateError.refused("This copy of Runnir is not signed, so it cannot check an update.") }
+        guard apps.count == 1, let app = apps.first else { throw UpdateError.install(String(localized: "The download of \(release.version) does not hold one app.")) }
+        guard let signer else { throw UpdateError.refused(String(localized: "This copy of Runnir is not signed, so it cannot check an update.")) }
         try UpdateSignature.check(app, against: signer)
         let version = Bundle(url: app)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         guard version.flatMap(UpdateVersion.init) == release.version else {
-            throw UpdateError.refused("The downloaded app is not version \(release.version).")
+            throw UpdateError.refused(String(localized: "The downloaded app is not version \(release.version)."))
         }
         return app
     }
@@ -146,7 +146,7 @@ struct BundleUpdateInstaller: UpdateInstalling {
         do {
             _ = try FileManager.default.replaceItemAt(bundleURL, withItemAt: app)
         } catch {
-            throw UpdateError.install("Runnir could not replace itself: \(error.localizedDescription)")
+            throw UpdateError.install(String(localized: "Runnir could not replace itself: \(error.localizedDescription)"))
         }
     }
 

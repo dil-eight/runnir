@@ -240,9 +240,9 @@ enum LogFilter {
         let hidden = selected > shown || truncated
         guard hidden else { return nil }
         if let step {
-            return truncated ? "Last \(shown) lines · \(step)" : "Last \(shown) of \(selected.formatted()) lines · \(step)"
+            return truncated ? String(localized: "Last \(shown) lines · \(step)") : String(localized: "Last \(shown) of \(selected.formatted()) lines · \(step)")
         }
-        return "Last \(shown) of \(Int(lastNumber).formatted()) lines"
+        return String(localized: "Last \(shown) of \(Int(lastNumber).formatted()) lines")
     }
 
     /// End-of-group markers carry no text and are hidden.
@@ -373,7 +373,7 @@ struct RunInspectorView: View {
     private var toolbar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
-                Text("Run #\(String(run.runNumber)) · \(run.name)").foregroundStyle(RunnirTheme.foreground)
+                Text(String(localized: "Run #\(String(run.runNumber)) · \(run.name)")).foregroundStyle(RunnirTheme.foreground)
                 if run.title != run.name {
                     Text(" / \(run.title)").foregroundStyle(RunnirTheme.secondaryForeground)
                 }
@@ -446,9 +446,9 @@ struct RunInspectorView: View {
             }
             Spacer(minLength: 8)
             if run.outcome.isActive {
-                Text("Live · updating every \(Int(CoreHub.activeSyncInterval.components.seconds)) s").foregroundStyle(RunnirTheme.mutedForeground)
+                Text(String(localized: "Live · updating every \(Int(CoreHub.activeSyncInterval.components.seconds)) s")).foregroundStyle(RunnirTheme.mutedForeground)
             } else if let updated = run.updatedAt {
-                Text("Updated \(updated.formatted(.relative(presentation: .named)))").foregroundStyle(RunnirTheme.mutedForeground)
+                Text(String(localized: "Updated \(updated.formatted(.relative(presentation: .named)))")).foregroundStyle(RunnirTheme.mutedForeground)
             }
         }
         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).lineLimit(1)
@@ -640,20 +640,20 @@ struct JobLogView: View {
         case nil:
             HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Loading log...").font(.system(size: 12)) }
         case .some(let log) where log.access != .ok:
-            placeholder("exclamationmark.triangle", "The log could not be loaded", RunActionModel.describeRead(log.access))
+            placeholder(String(localized: "exclamationmark.triangle"), String(localized: "The log could not be loaded"), RunActionModel.describeRead(log.access))
         case .some(let log) where log.availability == .notReady && job.outcome.isActive:
-            placeholder("hourglass", "The log appears when this job finishes",
-                        "GitHub serves a job's log once the job has completed. The step list on the left updates while it runs; Open on GitHub shows the live output.")
+            placeholder(String(localized: "hourglass"), String(localized: "The log appears when this job finishes"),
+                        String(localized: "GitHub serves a job's log once the job has completed. The step list on the left updates while it runs; Open on GitHub shows the live output."))
         case .some(let log) where log.availability == .notReady:
-            placeholder("hourglass", "The log is not ready yet",
-                        "The job has just finished and GitHub is still storing its log. Runnir checks again every few seconds.")
+            placeholder(String(localized: "hourglass"), String(localized: "The log is not ready yet"),
+                        String(localized: "The job has just finished and GitHub is still storing its log. Runnir checks again every few seconds."))
         case .some(let log) where log.availability == .expired:
-            placeholder("clock.arrow.circlepath", "Logs for this job have expired",
-                        "GitHub keeps logs for a limited time. The job result and step list are still available.")
+            placeholder(String(localized: "clock.arrow.circlepath"), String(localized: "Logs for this job have expired"),
+                        String(localized: "GitHub keeps logs for a limited time. The job result and step list are still available."))
         case .some:
             if visible.isEmpty {
-                placeholder("text.alignleft", step == nil ? "This job wrote no output" : "No output from this step",
-                            step == nil ? "" : "Lines are matched to steps by time, so a step's output can appear under a neighbouring step.",
+                placeholder(String(localized: "text.alignleft"), step == nil ? String(localized: "This job wrote no output") : String(localized: "No output from this step"),
+                            step == nil ? "" : String(localized: "Lines are matched to steps by time, so a step's output can appear under a neighbouring step."),
                             showAll: step != nil)
             } else {
                 lines
@@ -709,7 +709,7 @@ struct JobLogView: View {
         let lines = earlier == 1 ? "1 earlier line" : "\(earlier.formatted()) earlier lines"
         return step == nil || log?.truncated != true
             ? "\(lines) · the whole log opens in \(LogEditor.name)"
-            : "Earlier lines · the whole log opens in \(LogEditor.name)"
+            : String(localized: "Earlier lines · the whole log opens in \(LogEditor.name)")
     }
 
     /// Asks the Core for the whole log as a file and opens it in the editor.
@@ -724,9 +724,9 @@ struct JobLogView: View {
             case let saved where saved.access != .ok:
                 saveProblem = RunActionModel.describeRead(saved.access)
             case let saved where saved.availability == .expired:
-                saveProblem = "GitHub no longer has this log."
+                saveProblem = String(localized: "GitHub no longer has this log.")
             case let saved:
-                if let file = saved.file { LogEditor.open(file) } else { saveProblem = "The log could not be saved." }
+                if let file = saved.file { LogEditor.open(file) } else { saveProblem = String(localized: "The log could not be saved.") }
             }
         }
     }
@@ -781,7 +781,7 @@ struct JobLogView: View {
         case .some(let log):
             if let scope = LogFilter.scope(shown: visible.count, selected: selectedCount, lastNumber: log.lines.last?.number ?? 0,
                                            truncated: log.truncated, step: stepName) {
-                Label(log.stoppedEarly ? "Very large log · \(scope)" : scope, systemImage: "scissors")
+                Label(log.stoppedEarly ? String(localized: "Very large log · \(scope)") : scope, systemImage: String(localized: "scissors"))
             } else {
                 let scope = stepName.map { "\(visible.count) of \(totalLines) lines · \($0)" } ?? "\(totalLines) lines"
                 Label("Log complete · \(scope)", systemImage: "checkmark.circle")

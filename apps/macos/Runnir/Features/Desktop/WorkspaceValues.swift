@@ -70,7 +70,7 @@ final class WorkspaceValuesModel {
         do {
             saved = try await store.keys(workspaceID: workspaceID)
         } catch {
-            self.error = "Keychain did not list the saved values. \(error.localizedDescription)"
+            self.error = String(localized: "Keychain did not list the saved values. \(error.localizedDescription)")
             return
         }
         self.workflows = workflows
@@ -269,7 +269,7 @@ final class WorkspaceValuesModel {
             }
             for key in removals.sorted() { try await store.remove(workspaceID: workspaceID, key: key) }
         } catch {
-            self.error = "Keychain did not save the changes. \(error.localizedDescription)"
+            self.error = String(localized: "Keychain did not save the changes. \(error.localizedDescription)")
             return false
         }
         let written = edits
@@ -313,8 +313,8 @@ final class WorkspaceValuesModel {
             parts.append("\(encrypted) \(encrypted == 1 ? "value is" : "values are") encrypted by dotenvx and \(encrypted == 1 ? "was" : "were") not imported.")
         }
         let lines = file.problems.map { String($0.line) }
-        if lines.count == 1 { parts.append("Line \(lines[0]) could not be read.") }
-        if lines.count > 1 { parts.append("Lines \(ListFormatter.localizedString(byJoining: lines)) could not be read.") }
+        if lines.count == 1 { parts.append(String(localized: "Line \(lines[0]) could not be read.")) }
+        if lines.count > 1 { parts.append(String(localized: "Lines \(ListFormatter.localizedString(byJoining: lines)) could not be read.")) }
         importSummary = parts.joined(separator: " ")
     }
 

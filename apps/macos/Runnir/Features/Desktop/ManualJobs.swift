@@ -27,8 +27,8 @@ enum ManualJobStart: Equatable {
 
     func buttonHelp(jobName: String) -> String {
         switch self {
-        case .approve: "Approve the deployment so \(jobName) runs"
-        case .dispatch(_, let ref, _): "Start \(jobName) on \(ref)"
+        case .approve: String(localized: "Approve the deployment so \(jobName) runs")
+        case .dispatch(_, let ref, _): String(localized: "Start \(jobName) on \(ref)")
         }
     }
 
@@ -57,19 +57,19 @@ enum ManualJobRunner {
             switch await confirmOwner("start \u{201C}\(workflowName)\u{201D} on \(ref)") {
             case .confirmed: break
             case .declined: return nil
-            case .unavailable(let reason): return "Not started: manual runs are set to be confirmed with Touch ID, but this Mac can't ask. \(reason)"
+            case .unavailable(let reason): return String(localized: "Not started: manual runs are set to be confirmed with Touch ID, but this Mac can't ask. \(reason)")
             }
             let prepared = await hub.prepareDispatch(workspaceID: workspaceID, workflowID: workflowID, ref: ref, inputs: inputs)
-            if prepared.access != .ok { return "Not started. " + DispatchFormModel.describe(prepared.access) }
-            if !prepared.problems.isEmpty { return "Not started: " + prepared.problems.joined(separator: " ") }
-            guard let dispatchID = prepared.dispatchID else { return "Not started." }
+            if prepared.access != .ok { return String(localized: "Not started. ") + DispatchFormModel.describe(prepared.access) }
+            if !prepared.problems.isEmpty { return String(localized: "Not started: ") + prepared.problems.joined(separator: " ") }
+            guard let dispatchID = prepared.dispatchID else { return String(localized: "Not started.") }
             let known = await hub.knownRunIDs(.workspace(workspaceID))
             guard let result = await hub.confirmDispatch(workspaceID: workspaceID, dispatchID: dispatchID) else {
                 // A call that timed out may have reached GitHub.
                 return "Runnir could not confirm that \(workflowName) started: the confirmation expired or Runnir Core did not answer. "
                     + "Check Runs before trying again."
             }
-            if let rejection = result.rejection { return "GitHub refused to start \(workflowName): \(rejection)" }
+            if let rejection = result.rejection { return String(localized: "GitHub refused to start \(workflowName): \(rejection)") }
             guard result.access == .ok, let dispatchedAt = result.dispatchedAt else {
                 return DispatchFormModel.describe(result.access) + " \(workflowName) may not have started; check Runs before trying again."
             }
@@ -87,7 +87,7 @@ enum ManualJobRunner {
             let prepared = await hub.prepareRunAction(workspaceID: workspaceID, runID: runID, action: .approveDeployments)
             if prepared.access != .ok { return RunActionModel.describe(prepared.access) }
             if !prepared.problems.isEmpty { return prepared.problems.joined(separator: " ") }
-            guard let actionID = prepared.actionID else { return "Not approved." }
+            guard let actionID = prepared.actionID else { return String(localized: "Not approved.") }
             let environments = ListFormatter.localizedString(byJoining: prepared.environments)
             guard await ask("Approve the deployment to \(environments)?",
                       "Run #\(runNumber) of \(workflowName) waits for it; \(jobName) and the jobs after it go on.", "Approve") else { return nil }
@@ -95,10 +95,10 @@ enum ManualJobRunner {
                 return "Runnir could not confirm the approval: the confirmation expired or Runnir Core did not answer. "
                     + "Check run #\(runNumber) before trying again."
             }
-            if let rejection = result.rejection { return "GitHub refused the approval: \(rejection)" }
+            if let rejection = result.rejection { return String(localized: "GitHub refused the approval: \(rejection)") }
             if result.access != .ok { return RunActionModel.describe(result.access) }
             await hub.loadGitHubActivity(workspaceID: workspaceID)
-            return "Approved the deployment to \(environments); run #\(runNumber) goes on."
+            return String(localized: "Approved the deployment to \(environments); run #\(String(runNumber)) goes on.")
         }
     }
 

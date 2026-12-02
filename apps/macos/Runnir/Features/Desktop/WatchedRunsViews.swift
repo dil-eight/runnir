@@ -169,17 +169,17 @@ struct WatchedRunsList: View {
     }
 
     private var reading: some View {
-        ListProgress(text: "Reading runs...").padding(.horizontal, inset).padding(.vertical, 12)
+        ListProgress(text: String(localized: "Reading runs...")).padding(.horizontal, inset).padding(.vertical, 12)
     }
 
     private var nothingListed: some View {
-        ListEmptyState(symbol: "checkmark.circle", tint: RunnirTheme.success, title: "No failed or running runs",
+        ListEmptyState(symbol: String(localized: "checkmark.circle"), tint: RunnirTheme.success, title: String(localized: "No failed or running runs"),
                        detail: WatchedRunText.scope(workspaces: model.scope.workspaces, starred: model.scope.starred), inset: inset)
     }
 
     private var nothingToWatch: some View {
-        ListEmptyState(symbol: "star", tint: RunnirTheme.secondaryForeground, title: "Nothing to watch yet",
-                       detail: "Star repositories in the Workspace Manager's GitHub tab, or link a workspace to its GitHub repository, to see your failed and running runs here.",
+        ListEmptyState(symbol: String(localized: "star"), tint: RunnirTheme.secondaryForeground, title: String(localized: "Nothing to watch yet"),
+                       detail: String(localized: "Star repositories in the Workspace Manager's GitHub tab, or link a workspace to its GitHub repository, to see your failed and running runs here."),
                        inset: inset) {
             Button("Open Workspace Manager") { desktop.showManager() }
                 .buttonStyle(DesignButtonStyle()).padding(.top, 4)

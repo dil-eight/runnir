@@ -31,7 +31,7 @@ enum OwnerConfirmation: Equatable {
         let context = LAContext()
         var problem: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem) else {
-            return .unavailable(problem?.localizedDescription ?? "Touch ID and the password are not available.")
+            return .unavailable(problem?.localizedDescription ?? String(localized: "Touch ID and the password are not available."))
         }
         do {
             return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) ? .confirmed : .declined
@@ -173,7 +173,7 @@ final class DispatchFormModel {
         apply(DispatchHistory.preset(from: record, workspaceID: workspaceID), noun: "earlier dispatch")
         // An earlier dispatch is not a preset: there is nothing to update or rename.
         appliedPresetID = nil
-        var note = "Values from the dispatch sent \(record.sentAt.formatted(date: .abbreviated, time: .shortened))."
+        var note = String(localized: "Values from the dispatch sent \(record.sentAt.formatted(date: .abbreviated, time: .shortened)).")
         if let leftOut = DispatchHistory.leftOut(record) { note += " \(leftOut)." }
         historyNote = note
     }
@@ -181,11 +181,11 @@ final class DispatchFormModel {
     /// Forgets every earlier dispatch of this repository, not only this workflow's.
     func clearHistory() async {
         guard let workspaceID, await hub.clearDispatchHistory(workspaceID: workspaceID) else {
-            historyNote = "The history could not be cleared."
+            historyNote = String(localized: "The history could not be cleared.")
             return
         }
         history = []
-        historyNote = "History cleared."
+        historyNote = String(localized: "History cleared.")
     }
 
     func select(workflowID: Int64) {
@@ -312,7 +312,7 @@ final class DispatchFormModel {
             return
         }
         if !preset.ref.isEmpty, preset.ref != ref {
-            presetNotes.append("The \(noun)'s branch \(preset.ref) no longer exists on GitHub; \(ref) is kept.")
+            presetNotes.append(String(localized: "The \(noun)'s branch \(preset.ref) no longer exists on GitHub; \(ref) is kept."))
         }
         if let definition, !isLoadingDefinition, definition.access == .ok, definition.parseError == nil {
             overlay(preset, inputs: definition.inputs)
@@ -332,7 +332,7 @@ final class DispatchFormModel {
             if DispatchPreset.looksSecret(input) {
                 // GitHub logs dispatch inputs; presets on this Mac never hold
                 // such values, a file in the repository might.
-                presetNotes.append("Not applied because it looks secret: \(name).")
+                presetNotes.append(String(localized: "Not applied because it looks secret: \(name)."))
                 continue
             }
             switch input.kind {
@@ -460,18 +460,18 @@ final class DispatchFormModel {
             // Back to the review; nothing was sent.
             return
         case .unavailable(let reason):
-            step = .failed("Manual runs are set to be confirmed with Touch ID, but this Mac can't ask: \(reason) Nothing was sent. Turn the setting off in Settings › Runs, or set up Touch ID.")
+            step = .failed(String(localized: "Manual runs are set to be confirmed with Touch ID, but this Mac can't ask: \(reason) Nothing was sent. Turn the setting off in Settings › Runs, or set up Touch ID."))
             return
         }
         guard case .review = step else { return }
         step = .sending
         let known = await hub.knownRunIDs(target)
         guard let result = await hub.confirmDispatch(target: target, dispatchID: dispatchID) else {
-            step = .failed("This confirmation expired or was already used, so nothing was sent. Review the run again.")
+            step = .failed(String(localized: "This confirmation expired or was already used, so nothing was sent. Review the run again."))
             return
         }
         if let rejection = result.rejection {
-            step = .failed("GitHub refused to start the workflow: \(rejection)")
+            step = .failed(String(localized: "GitHub refused to start the workflow: \(rejection)"))
             return
         }
         guard result.access == .ok, let dispatchedAt = result.dispatchedAt else {
@@ -520,11 +520,11 @@ final class DispatchFormModel {
         switch access {
         case .ok: ""
         case .noRemote: "This working tree has no GitHub remote."
-        case .signedOut: "Connect GitHub to run workflows."
-        case .tokenRejected: "GitHub no longer accepts the saved sign-in. Sign in again to run workflows."
-        case .notVisible: "Runnir can't see this repository or the workflow on that ref."
-        case .permissionMissing: "GitHub did not allow starting this workflow: Runnir Desktop or your account lacks a permission."
-        case .rateLimited: "GitHub is limiting requests. Try again in a moment."
+        case .signedOut: String(localized: "Connect GitHub to run workflows.")
+        case .tokenRejected: String(localized: "GitHub no longer accepts the saved sign-in. Sign in again to run workflows.")
+        case .notVisible: String(localized: "Runnir can't see this repository or the workflow on that ref.")
+        case .permissionMissing: String(localized: "GitHub did not allow starting this workflow: Runnir Desktop or your account lacks a permission.")
+        case .rateLimited: String(localized: "GitHub is limiting requests. Try again in a moment.")
         case .unavailable: "GitHub could not be reached."
         }
     }
@@ -581,7 +581,7 @@ struct RunWorkflowSheet: View {
     private var presetFootnote: String {
         let leftOut = model.inputsLeftOutOfPresets
         guard !leftOut.isEmpty else {
-            return "Presets stay on this Mac. Inputs that look like secrets are never saved; do not put secrets in other inputs."
+            return String(localized: "Presets stay on this Mac. Inputs that look like secrets are never saved; do not put secrets in other inputs.")
         }
         return "Presets stay on this Mac. Not saved because they look secret: \(leftOut.joined(separator: ", "))."
     }
@@ -656,7 +656,7 @@ struct RunWorkflowSheet: View {
                     DropdownMenu {
                         ForEach(model.history.prefix(15)) { record in
                             DropdownItem(verbatim: DispatchHistory.menuTitle(record)) { model.applyHistory(record) }
-                                .help(DispatchHistory.leftOut(record) ?? "Fills the form with these values; nothing is sent")
+                                .help(DispatchHistory.leftOut(record) ?? String(localized: "Fills the form with these values; nothing is sent"))
                         }
                         if !model.history.isEmpty {
                             DropdownDivider()
@@ -692,7 +692,7 @@ struct RunWorkflowSheet: View {
 
     private var presetTitle: String {
         guard let applied = model.appliedPreset else {
-            return model.availablePresets.isEmpty && model.repositoryPresets.isEmpty ? "No presets" : "Choose a preset"
+            return model.availablePresets.isEmpty && model.repositoryPresets.isEmpty ? String(localized: "No presets") : String(localized: "Choose a preset")
         }
         return model.presetIsModified ? "\(applied.name) · modified" : applied.name
     }
@@ -704,9 +704,9 @@ struct RunWorkflowSheet: View {
         case .review(let prepared):
             review(prepared)
         case .sending:
-            progress("Sending the request to GitHub...")
+            progress(String(localized: "Sending the request to GitHub..."))
         case .waitingForRun:
-            progress("GitHub accepted the request. Waiting for the run to start...")
+            progress(String(localized: "GitHub accepted the request. Waiting for the run to start..."))
         case .found(let run):
             VStack(alignment: .leading, spacing: 12) {
                 Label("Run #\(run.runNumber) started", systemImage: "checkmark.circle").foregroundStyle(RunnirTheme.success)
@@ -741,7 +741,7 @@ struct RunWorkflowSheet: View {
                     Text(DispatchFormModel.describe(refs.access)).foregroundStyle(RunnirTheme.warning)
                 }
             } else {
-                progress("Loading branches...")
+                progress(String(localized: "Loading branches..."))
             }
             presetControl
             historyControl
@@ -759,7 +759,7 @@ struct RunWorkflowSheet: View {
 
     @ViewBuilder private var definitionSection: some View {
         if model.isLoadingDefinition {
-            progress("Reading the workflow on \(model.ref)...")
+            progress(String(localized: "Reading the workflow on \(model.ref)..."))
         } else if let definition = model.definition {
             if definition.access != .ok {
                 Text(DispatchFormModel.describe(definition.access)).foregroundStyle(RunnirTheme.warning)
@@ -808,14 +808,14 @@ struct RunWorkflowSheet: View {
             LabeledContent("Branch or tag", value: model.ref)
             let inputs = model.inputsToSend.sorted { $0.key < $1.key }
             if inputs.isEmpty {
-                LabeledContent("Inputs", value: "Workflow defaults")
+                LabeledContent(String(localized: "Inputs"), value: String(localized: "Workflow defaults"))
             } else {
                 ForEach(inputs, id: \.key) { name, value in LabeledContent(name, value: value) }
             }
             Text("GitHub runs the version of this workflow on \(model.ref), not your local copy. Running starts it on GitHub's runners; it is not undone by closing Runnir.")
                 .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
             if let expires = prepared.expiresAt {
-                Text("This review is valid until \(expires.formatted(date: .omitted, time: .shortened)).")
+                Text(String(localized: "This review is valid until \(expires.formatted(date: .omitted, time: .shortened))."))
                     .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
             }
         }.font(.system(size: 13))

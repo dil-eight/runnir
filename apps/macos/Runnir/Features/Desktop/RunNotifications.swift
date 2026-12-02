@@ -23,11 +23,11 @@ struct RunNotification: Equatable, Sendable {
         case .failed:
             let failed = pr.ciFailed == 1 ? "1 of \(pr.ciRuns) checks failed" : "\(pr.ciFailed) of \(pr.ciRuns) checks failed"
             return RunNotification(id: "pr:\(pr.id):failed", kind: .pullRequestChecks, succeeded: false,
-                                   title: "Checks failed · \(name)", body: "\(pr.title) — \(failed).", url: pr.ciURL ?? pr.htmlURL)
+                                   title: String(localized: "Checks failed · \(name)"), body: String(localized: "\(pr.title) — \(failed)."), url: pr.ciURL ?? pr.htmlURL)
         case .passed:
             let passed = pr.ciRuns == 1 ? "the check passed" : "all \(pr.ciRuns) checks passed"
             return RunNotification(id: "pr:\(pr.id):passed", kind: .pullRequestChecks, succeeded: true,
-                                   title: "Checks passed · \(name)", body: "\(pr.title) — \(passed).", url: pr.htmlURL)
+                                   title: String(localized: "Checks passed · \(name)"), body: String(localized: "\(pr.title) — \(passed)."), url: pr.htmlURL)
         default:
             return nil
         }
@@ -49,13 +49,13 @@ struct RunNotification: Equatable, Sendable {
         case .succeeded:
             let body = duration.map { "\(what) finished in \($0)." } ?? "\(what) finished."
             return RunNotification(id: "local:\(run.executionID)", kind: .localRun, succeeded: true,
-                                   title: "Local run passed · \(workspaceName)", body: body, workspaceID: run.workspaceID)
+                                   title: String(localized: "Local run passed · \(workspaceName)"), body: body, workspaceID: run.workspaceID)
         case .failed:
             var body = duration.map { "\(what) stopped after \($0)" } ?? "\(what) failed"
             let failed = lanes.count > 1 ? run.failure : nil
             body += failed.map { ": \($0)." } ?? run.exitCode.map { ": the job exited with code \($0)." } ?? "."
             return RunNotification(id: "local:\(run.executionID)", kind: .localRun, succeeded: false,
-                                   title: "Local run failed · \(workspaceName)", body: body, workspaceID: run.workspaceID)
+                                   title: String(localized: "Local run failed · \(workspaceName)"), body: body, workspaceID: run.workspaceID)
         default:
             return nil
         }

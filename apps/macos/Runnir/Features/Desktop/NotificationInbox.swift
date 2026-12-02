@@ -265,7 +265,7 @@ struct NotificationList: View {
             }
             DesignDivider()
             Button { openSettings() } label: {
-                Text("Notification Settings\u{2026}").font(.system(size: 12)).foregroundStyle(RunnirTheme.primary)
+                Text(String(localized: "Notification Settings\u{2026}")).font(.system(size: 12)).foregroundStyle(RunnirTheme.primary)
             }
             .buttonStyle(.hit).padding(.horizontal, 14).padding(.vertical, 10)
         }

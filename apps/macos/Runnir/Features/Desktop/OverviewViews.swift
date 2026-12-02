@@ -49,10 +49,10 @@ enum PipelineLayout {
     /// run, and the jobs it needs.
     static func hint(for job: CoreJob, matched: [CoreRunJob], readFailed: Bool, now: Date, start: ManualJobStart? = nil) -> String {
         var lines: [String] = []
-        let byHand = "Runs only when started by hand" + (job.manualInputs.isEmpty ? "" : " with \(ManualJobStart.describe(job.manualInputs))")
+        let byHand = String(localized: "Runs only when started by hand") + (job.manualInputs.isEmpty ? "" : String(localized: " with \(ManualJobStart.describe(job.manualInputs))"))
         switch start {
         case .approve:
-            lines.append("Waiting for your approval to deploy · ▶ approves it")
+            lines.append(String(localized: "Waiting for your approval to deploy · ▶ approves it"))
         case .dispatch(_, let ref, _):
             lines.append("\(byHand) · ▶ starts it on \(ref)")
         case nil:
@@ -61,7 +61,7 @@ enum PipelineLayout {
         if let outcome = outcome(matched) {
             switch outcome {
             case .skipped:
-                lines.append("Skipped in the latest run: its condition was not met, or a job it needs did not succeed")
+                lines.append(String(localized: "Skipped in the latest run: its condition was not met, or a job it needs did not succeed"))
             case .queued:
                 lines.append("Queued")
             default:
@@ -69,9 +69,9 @@ enum PipelineLayout {
                 lines.append(outcome.label + time)
             }
         } else if readFailed {
-            lines.append("Status unknown: the latest run's jobs could not be read from GitHub")
+            lines.append(String(localized: "Status unknown: the latest run's jobs could not be read from GitHub"))
         } else {
-            lines.append("Not in the latest run")
+            lines.append(String(localized: "Not in the latest run"))
         }
         if !job.needs.isEmpty { lines.append("Needs \(job.needs.joined(separator: ", "))") }
         return lines.joined(separator: "\n")
@@ -230,7 +230,7 @@ struct WorkspaceOverview: View {
                 GitHubAccessNotice(help: blocker, style: .note, github: github).padding(.vertical, 6)
             }
             if !shared.isEmpty {
-                presetGroup("IN THIS REPOSITORY", symbol: "folder.badge.gearshape", source: ".runnir/launches")
+                presetGroup(String(localized: "IN THIS REPOSITORY"), symbol: String(localized: "folder.badge.gearshape"), source: String(localized: ".runnir/launches"))
                 ForEach(shared) { row in
                     sharedRow(row, available: available)
                     DesignDivider()
@@ -292,7 +292,7 @@ struct WorkspaceOverview: View {
         case .problem(let preset):
             problemRow(title: preset.fileName, detail: preset.problem ?? "")
         case .unreadable(let reason):
-            problemRow(title: ".runnir/launches", detail: "Repository presets could not be read. \(reason)")
+            problemRow(title: String(localized: ".runnir/launches"), detail: String(localized: "Repository presets could not be read. \(reason)"))
         }
     }
 

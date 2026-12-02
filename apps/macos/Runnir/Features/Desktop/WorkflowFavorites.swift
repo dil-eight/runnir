@@ -73,7 +73,7 @@ final class WorkflowFavorites {
             workspaces = try store.load()
         } catch {
             readable = false
-            problem = "Saved favorites could not be read, so favorites are off for now. The file was left as it is."
+            problem = String(localized: "Saved favorites could not be read, so favorites are off for now. The file was left as it is.")
         }
     }
 
@@ -105,7 +105,7 @@ final class WorkflowFavorites {
     @discardableResult
     func toggle(_ path: String, workspaceID: UUID) -> Bool {
         guard Self.canFavorite(path) else {
-            problem = "Only workflow files in .github/workflows can be favorites."
+            problem = String(localized: "Only workflow files in .github/workflows can be favorites.")
             return false
         }
         var candidate = workspaces
@@ -115,7 +115,7 @@ final class WorkflowFavorites {
                 if candidate[index].paths.isEmpty { candidate.remove(at: index) }
             } else {
                 guard candidate[index].paths.count < Self.perWorkspaceLimit else {
-                    problem = "A workspace can have at most \(Self.perWorkspaceLimit) favorite workflows."
+                    problem = String(localized: "A workspace can have at most \(Self.perWorkspaceLimit) favorite workflows.")
                     return false
                 }
                 candidate[index].paths.append(path)
@@ -146,7 +146,7 @@ final class WorkflowFavorites {
     @discardableResult
     private func commit(_ candidate: [FavoriteWorkflows]) -> Bool {
         guard let store, readable else {
-            problem = problem ?? "Favorites are not available."
+            problem = problem ?? String(localized: "Favorites are not available.")
             return false
         }
         do {
@@ -155,7 +155,7 @@ final class WorkflowFavorites {
             problem = nil
             return true
         } catch {
-            problem = "The favorite could not be saved. Check available storage and try again."
+            problem = String(localized: "The favorite could not be saved. Check available storage and try again.")
             return false
         }
     }
