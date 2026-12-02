@@ -148,3 +148,35 @@ extension LocalizationCatalog.Entry {
         #expect(problems.isEmpty, "\(problems.count) problems, first: \(problems.prefix(10))")
     }
 }
+
+@Suite struct LocalizationRuntimeTests {
+    /// A plain key with no placeholder, so its translation can be compared with itself.
+    private func sampleKey() throws -> String {
+        try #require(try LocalizationCatalog.load().keys.first { $0.isTranslatable && !$0.key.contains("%") && $0.key.count > 3 }?.key)
+    }
+
+    @Test func theAppBundleHasEveryLanguage() {
+        for language in LocalizationCatalog.languages {
+            #expect(Bundle.main.localizations.contains(language), "the app bundle lacks \(language)")
+        }
+    }
+
+    @Test func aKeyResolvesInEveryLanguageBundle() throws {
+        let key = try sampleKey()
+        for language in LocalizationCatalog.languages {
+            let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"), "no \(language).lproj")
+            let bundle = try #require(Bundle(path: path))
+            #expect(bundle.localizedString(forKey: key, value: "MISSING", table: nil) != "MISSING", "\(language) lacks \(key)")
+        }
+    }
+
+    @Test func nearbyRegionsLandOnOurLanguages() {
+        let ours = Bundle.main.localizations
+        let cases = [("fr-FR", "fr-CA"), ("fr-CA", "fr-CA"), ("es-MX", "es-419"), ("es-AR", "es-419"),
+                     ("nb-NO", "nb"), ("no", "nb"), ("de-AT", "de"), ("sv-FI", "sv"), ("is-IS", "is"), ("ru-RU", "ru")]
+        for (preferred, expected) in cases {
+            let picked = Bundle.preferredLocalizations(from: ours, forPreferences: [preferred]).first
+            #expect(picked == expected, "\(preferred) picks \(picked ?? "nothing"), expected \(expected)")
+        }
+    }
+}
