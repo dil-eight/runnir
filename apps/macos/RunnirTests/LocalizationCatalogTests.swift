@@ -72,3 +72,79 @@ extension LocalizedStringResource {
     /// The text in the language the tests run in (English: see `-testLanguage en`).
     var text: String { String(localized: self) }
 }
+
+extension LocalizationCatalog.Entry {
+    /// `%@`, `%lld`, `%1$@`… reduced to the conversion letter, sorted.
+    static func placeholders(_ text: String) -> [String] {
+        let pattern = try! NSRegularExpression(pattern: "%(\\d+\\$)?(l{0,2}|h{0,2})([@dif])")
+        let range = NSRange(text.startIndex..., in: text)
+        return pattern.matches(in: text, range: range)
+            .map { String(text[Range($0.range(at: 3), in: text)!]) }.sorted()
+    }
+
+    /// The texts of a language: one plain string, or one text per plural form.
+    /// A plural on one argument of several (`substitutions`) counts as plural forms.
+    func texts(_ language: String) -> (forms: [String: String], plain: String?)? {
+        guard let localization = localization(language) else { return nil }
+        func translated(_ unit: Any?) -> String? {
+            let unit = (unit as? [String: Any])?["stringUnit"] as? [String: Any] ?? unit as? [String: Any]
+            return unit?["state"] as? String == "translated" ? unit?["value"] as? String : nil
+        }
+        func forms(_ variations: Any?) -> [String: String]? {
+            guard let plural = (variations as? [String: Any])?["plural"] as? [String: Any] else { return nil }
+            var forms: [String: String] = [:]
+            for (form, value) in plural { if let text = translated(value) { forms[form] = text } }
+            return forms
+        }
+        if let substitutions = localization["substitutions"] as? [String: Any],
+           let first = substitutions.values.first as? [String: Any], let forms = forms(first["variations"]) {
+            return (forms, nil)
+        }
+        if let text = translated(localization["stringUnit"]) { return ([:], text) }
+        if let forms = forms(localization["variations"]) { return (forms, nil) }
+        return nil
+    }
+}
+
+@Suite struct LocalizationCompletenessTests {
+    private static let pluralForms: [String: Set<String>] = ["ru": ["one", "few", "many", "other"]]
+
+    @Test func everyKeyIsTranslatedInEveryLanguage() throws {
+        let catalog = try LocalizationCatalog.load()
+        var problems: [String] = []
+        for entry in catalog.keys where entry.isTranslatable {
+            for language in LocalizationCatalog.languages {
+                guard let texts = entry.texts(language) else { problems.append("\(language): \(entry.key)"); continue }
+                if let plain = texts.plain, plain.isEmpty { problems.append("\(language): empty \(entry.key)") }
+                if texts.plain == nil {
+                    let needed = Self.pluralForms[language] ?? ["one", "other"]
+                    let missing = needed.subtracting(texts.forms.filter { !$0.value.isEmpty }.keys)
+                    if !missing.isEmpty { problems.append("\(language): \(entry.key) lacks \(missing.sorted())") }
+                }
+            }
+        }
+        #expect(problems.isEmpty, "\(problems.count) problems, first: \(problems.prefix(10))")
+    }
+
+    @Test func placeholdersSurviveTranslation() throws {
+        let catalog = try LocalizationCatalog.load()
+        var problems: [String] = []
+        for entry in catalog.keys where entry.isTranslatable {
+            let source = Set(LocalizationCatalog.Entry.placeholders(entry.key))
+            for language in LocalizationCatalog.languages {
+                guard let texts = entry.texts(language) else { continue }
+                // A plain text keeps exactly the key's placeholders, unless the key has plural variations
+                // of its own in English, where the argument may sit in a form.
+                if let plain = texts.plain, entry.localization("en") == nil,
+                   LocalizationCatalog.Entry.placeholders(plain) != LocalizationCatalog.Entry.placeholders(entry.key) {
+                    problems.append("\(language): \(entry.key)")
+                }
+                // A plural form may leave the number out ("Один запуск"), but may not invent a placeholder.
+                for (form, text) in texts.forms where !Set(LocalizationCatalog.Entry.placeholders(text)).isSubset(of: source) {
+                    problems.append("\(language)/\(form): \(entry.key)")
+                }
+            }
+        }
+        #expect(problems.isEmpty, "\(problems.count) problems, first: \(problems.prefix(10))")
+    }
+}
