@@ -211,7 +211,7 @@ struct StorageSettingsSection: View {
         }
     }
 
-    private func title(for confirmation: Confirmation) -> String {
+    private func title(for confirmation: Confirmation) -> LocalizedStringResource {
         switch confirmation {
         case .clear(let row): "Clear the cache of \(row.name)?"
         case .clearAll: "Clear every workspace's cache?"
@@ -222,7 +222,7 @@ struct StorageSettingsSection: View {
         }
     }
 
-    private func message(for confirmation: Confirmation) -> String {
+    private func message(for confirmation: Confirmation) -> LocalizedStringResource {
         switch confirmation {
         case .clear, .clearAll: "Saved runs, jobs, workflows and kept logs are deleted and download again. Local run history, presets, favorites and your sign-in stay."
         case .delete: "Its saved activity and local run history are deleted from this Mac. Nothing in any repository changes."

@@ -130,8 +130,9 @@ final class ScenarioFlowModel {
 
     /// Scenarios grouped as the picker lists them.
     static func groups(_ scenarios: [CoreScenario]) -> [(title: String, scenarios: [CoreScenario])] {
-        let order: [(CoreScenario.Kind, String)] = [(.pullRequest, "Pull request"), (.push, "Push"), (.merge, "Merge into"),
-                                                    (.tag, "Tag"), (.manual, "Manual"), (.schedule, "Schedule")]
+        let order: [(CoreScenario.Kind, String)] = [(.pullRequest, String(localized: "Pull request")), (.push, String(localized: "Push")),
+                                                    (.merge, String(localized: "Merge into")), (.tag, String(localized: "Tag")),
+                                                    (.manual, String(localized: "Manual")), (.schedule, String(localized: "Schedule"))]
         return order.compactMap { kind, title in
             let items = scenarios.filter { $0.kind == kind }
             return items.isEmpty ? nil : (title, items)

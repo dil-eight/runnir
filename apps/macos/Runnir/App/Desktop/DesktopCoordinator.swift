@@ -1003,7 +1003,7 @@ final class DesktopCoordinator {
 
     /// Says that the session could not be saved, without waiting for OK.
     private func tell(_ text: String, in windowID: UUID?) {
-        let question = DialogAsker.Question(title: "Could not save session", message: text,
+        let question = DialogAsker.Question(title: "Could not save session", message: LocalizedStringResource(verbatim: text),
                                             choices: [DialogChoice(title: "OK", kind: .action)], cancel: 0)
         Task { _ = await ask(question, in: windowID) }
     }

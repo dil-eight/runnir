@@ -197,7 +197,7 @@ struct WorkspaceValuesView: View {
                 DropdownNote("No .env files in this repository.")
             case .listed(let files):
                 ForEach(files, id: \.path) { file in
-                    DropdownItem(file.path, systemImage: "doc.text", detail: file.ignored ? "ignored by Git" : nil, monospaced: true) {
+                    DropdownItem(verbatim: file.path, systemImage: "doc.text", detail: file.ignored ? "ignored by Git" : nil, monospaced: true) {
                         importFile(URL(fileURLWithPath: session.path).appending(path: file.path, directoryHint: .notDirectory))
                     }
                 }

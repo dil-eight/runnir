@@ -42,16 +42,18 @@ enum ManualJobStart: Equatable {
 @MainActor
 enum ManualJobRunner {
     /// Asks the question of a confirmation; true to go on.
-    typealias Ask = @MainActor (_ title: String, _ detail: String, _ button: String) async -> Bool
+    typealias Ask = @MainActor (_ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ button: LocalizedStringResource) async -> Bool
 
     static func start(_ start: ManualJobStart, jobName: String, workflowName: String, workspaceID: UUID, hub: CoreHub,
                       ask: Ask,
                       confirmOwner: @MainActor (String) async -> OwnerConfirmation = { await OwnerConfirmation.ifEnabled(reason: $0) }) async -> String? {
         switch start {
         case .dispatch(let workflowID, let ref, let inputs):
-            let with = inputs.isEmpty ? "" : " with \(ManualJobStart.describe(inputs))"
-            guard await ask("Run \(workflowName) on \(ref)?",
-                      "\(jobName) runs in a new run of \(workflowName)\(with). Other inputs keep their defaults.", "Run") else { return nil }
+            let values = ManualJobStart.describe(inputs)
+            let detail: LocalizedStringResource = inputs.isEmpty
+                ? "\(jobName) runs in a new run of \(workflowName). Other inputs keep their defaults."
+                : "\(jobName) runs in a new run of \(workflowName) with \(values). Other inputs keep their defaults."
+            guard await ask("Run \(workflowName) on \(ref)?", detail, "Run") else { return nil }
             switch await confirmOwner("start \u{201C}\(workflowName)\u{201D} on \(ref)") {
             case .confirmed: break
             case .declined: return nil
@@ -74,9 +76,13 @@ enum ManualJobRunner {
             // The ▶ waits for the new run, so it is not pressed twice for one deployment.
             if let run = await hub.locateDispatchedRun(workspaceID: workspaceID, workflowID: workflowID, ref: ref, dispatchedAt: dispatchedAt,
                                                        knownRunIDs: known, reportedRunID: result.runID) {
-                return "Started \(workflowName) on \(ref)\(with): run #\(run.runNumber)."
+                return inputs.isEmpty
+                    ? String(localized: "Started \(workflowName) on \(ref): run #\(run.runNumber).")
+                    : String(localized: "Started \(workflowName) on \(ref) with \(values): run #\(run.runNumber).")
             }
-            return "Started \(workflowName) on \(ref)\(with). The run has not shown up yet; check Runs before starting it again."
+            return inputs.isEmpty
+                ? String(localized: "Started \(workflowName) on \(ref). The run has not shown up yet; check Runs before starting it again.")
+                : String(localized: "Started \(workflowName) on \(ref) with \(values). The run has not shown up yet; check Runs before starting it again.")
         case .approve(let runID, let runNumber):
             let prepared = await hub.prepareRunAction(workspaceID: workspaceID, runID: runID, action: .approveDeployments)
             if prepared.access != .ok { return RunActionModel.describe(prepared.access) }
@@ -97,7 +103,7 @@ enum ManualJobRunner {
     }
 
     /// Asks in Runnir's own dialog: Cancel, then the action, which Return takes.
-    static func ask(_ asker: DialogAsker, _ title: String, _ detail: String, _ button: String) async -> Bool {
+    static func ask(_ asker: DialogAsker, _ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ button: LocalizedStringResource) async -> Bool {
         await asker.ask(DialogAsker.Question(title: title, message: detail,
                                              choices: [DialogChoice(title: "Cancel"), DialogChoice(title: button, kind: .action)], cancel: 0)) == 1
     }

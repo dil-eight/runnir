@@ -31,17 +31,17 @@ struct GitHubAccessHelpTests {
         let pending = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .run,
                                                  details: details(canPush: true, installation: installation(missing: ["actions: write"])))
         #expect(pending?.fix == .reviewPermissions(settings))
-        #expect(pending?.title == "Runnir Desktop needs new permissions on o")
-        #expect(pending?.message.contains("Actions (write)") == true && pending?.message.contains("An owner of o") == true)
+        #expect(pending?.title.text == "Runnir Desktop needs new permissions on o")
+        #expect(((pending.map { String(localized: $0.message) } ?? "")).contains("Actions (write)") == true && ((pending.map { String(localized: $0.message) } ?? "")).contains("An owner of o") == true)
 
         // On a personal account the user is the owner.
         let personal = GitHubAccessHelp.pendingPermissions(installation(missing: ["actions: write"], type: "User"))
-        #expect(personal.message.contains("o reviews and accepts them on GitHub."))
+        #expect(String(localized: personal.message).contains("o reviews and accepts them on GitHub."))
 
         // No write access for the user.
         let readOnly = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .change, details: details(canPush: false))
         #expect(readOnly?.fix == .askForWriteAccess)
-        #expect(readOnly?.title == "You can't cancel or re-run runs in o/r")
+        #expect(readOnly?.title.text == "You can't cancel or re-run runs in o/r")
 
         // Nothing known: check the app's permissions.
         let unknown = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .read, details: nil)
@@ -60,7 +60,7 @@ struct GitHubAccessHelpTests {
         #expect(GitHubAccessHelp.blocker(for: .run, repository: "o/r", details: contents) == nil)
         // A suspended installation blocks everything.
         let suspended = details(canPush: true, installation: installation(suspended: true))
-        #expect(GitHubAccessHelp.blocker(for: .read, repository: "o/r", details: suspended)?.title == "Runnir Desktop is suspended on o")
+        #expect(GitHubAccessHelp.blocker(for: .read, repository: "o/r", details: suspended)?.title.text == "Runnir Desktop is suspended on o")
         // An unknown repository blocks nothing yet.
         #expect(GitHubAccessHelp.blocker(for: .run, repository: "o/r", details: nil) == nil)
         #expect(GitHubAccessHelp.permissionName("actions: write") == "Actions (write)")
@@ -69,15 +69,15 @@ struct GitHubAccessHelpTests {
     @Test func aPersonalTokenIsFixedInItsSettings() {
         let fine = GitHubAccessHelp.forAccess(.notVisible, repository: "o/r", purpose: .read, credential: .fineGrained)
         #expect(fine?.fix == .editToken(GitHubTokenAdvice.fineGrainedSettingsURL))
-        #expect(fine?.message.contains("Add o/r to the token's repository access") == true)
+        #expect(((fine.map { String(localized: $0.message) } ?? "")).contains("Add o/r to the token's repository access") == true)
         #expect(fine?.fix.buttonTitle == "Edit Token on GitHub...")
 
         let classic = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .run, details: details(canPush: true), credential: .classic)
         #expect(classic?.fix == .editToken(GitHubTokenAdvice.classicSettingsURL))
-        #expect(classic?.message.contains("repo scope") == true)
+        #expect(((classic.map { String(localized: $0.message) } ?? "")).contains("repo scope") == true)
 
         let actions = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .change, details: details(canPush: true), credential: .fineGrained)
-        #expect(actions?.message.contains("Actions: Read and write") == true)
+        #expect(((actions.map { String(localized: $0.message) } ?? "")).contains("Actions: Read and write") == true)
 
         // The user's own rights are still the user's own.
         #expect(GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .run, details: details(canPush: false),
@@ -117,7 +117,7 @@ struct GitHubAccessHelpTests {
         await form.load()
         await form.review()
         #expect(form.accessHelp?.fix == .askForWriteAccess)
-        #expect(form.accessHelp?.title == "You can't start workflows in o/r")
+        #expect(form.accessHelp?.title.text == "You can't start workflows in o/r")
     }
 
     @Test func aRunChangeTheUserCannotMakeIsNotAsked() async {
@@ -144,7 +144,7 @@ struct GitHubAccessHelpTests {
 
     @Test func unreadablePullRequestsSayWhatToFix() {
         let token = GitHubAccessHelp.pullRequestsUnreadable(repository: "o/r", details: nil, credential: .fineGrained, server: nil)
-        #expect(token.message.contains("Pull requests: Read-only"))
+        #expect(String(localized: token.message).contains("Pull requests: Read-only"))
         if case .editToken = token.fix {} else { Issue.record("fix = \(token.fix)") }
         let installation = CoreGitHubInstallation(id: 1, account: "o", accountType: "Organization", repositorySelection: "all",
                                                   htmlURL: URL(string: "https://github.com/organizations/o/settings/installations/1"),
@@ -153,7 +153,7 @@ struct GitHubAccessHelpTests {
                                            canPush: true, installation: installation)
         let pending = GitHubAccessHelp.pullRequestsUnreadable(repository: "o/r", details: details, credential: .appUser, server: nil)
         #expect(pending.title == "Pull requests can't be read")
-        #expect(pending.message.contains("An owner of o accepts it on GitHub"))
+        #expect(String(localized: pending.message).contains("An owner of o accepts it on GitHub"))
         #expect(pending.fix == .reviewPermissions(URL(string: "https://github.com/organizations/o/settings/installations/1")!))
         #expect(GitHubAccessHelp.permissionName("pull_requests: read") == "Pull requests (read)")
     }
@@ -165,20 +165,20 @@ struct EnterpriseAccessHelpTests {
 
     @Test func enterpriseNoticesNameTheServer() {
         let signedOut = GitHubAccessHelp.forAccess(.signedOut, repository: "org/app", purpose: .read, credential: nil, server: company)
-        #expect(signedOut?.title == "Sign in to github.company.com" && signedOut?.fix == .openSettings)
+        #expect(signedOut?.title.text == "Sign in to github.company.com" && signedOut?.fix == .openSettings)
         let rejected = GitHubAccessHelp.forAccess(.tokenRejected, repository: "org/app", purpose: .read, credential: .classic, server: company)
-        #expect(rejected?.fix == .openSettings && rejected?.message.contains("github.company.com") == true)
+        #expect(rejected?.fix == .openSettings && ((rejected.map { String(localized: $0.message) } ?? "")).contains("github.company.com") == true)
         let hidden = GitHubAccessHelp.forAccess(.notVisible, repository: "org/app", purpose: .read, credential: .fineGrained, server: company)
         #expect(hidden?.fix == .editToken(URL(string: "https://github.company.com/settings/personal-access-tokens")!))
         let down = GitHubAccessHelp.forAccess(.unavailable, repository: "org/app", purpose: .read, credential: .classic, server: company)
-        #expect(down?.title == "github.company.com could not be reached")
+        #expect(down?.title.text == "github.company.com could not be reached")
         // github.com keeps its own wording and fixes.
         #expect(GitHubAccessHelp.forAccess(.signedOut, repository: "o/r", purpose: .read)?.fix == .connect)
     }
 
     @Test func anOriginOnAnUnknownHostSuggestsAddingTheServer() {
         let unknown = GitHubAccessHelp.noRemote(originHost: "ghe.example")
-        #expect(unknown.fix == .openSettings && unknown.message.contains("ghe.example"))
+        #expect(unknown.fix == .openSettings && String(localized: unknown.message).contains("ghe.example"))
         #expect(GitHubAccessHelp.forAccess(.noRemote, repository: nil, purpose: .read, originHost: "ghe.example") == unknown)
         #expect(GitHubAccessHelp.noRemote(originHost: nil).fix == .none)
         #expect(GitHubAccessHelp.noRemote(originHost: "github.com").fix == .none)

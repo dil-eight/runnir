@@ -419,9 +419,9 @@ struct ScenarioPicker: View {
             DropdownList(minWidth: 260) {
                 ForEach(Array(ScenarioFlowModel.groups(scenarios).enumerated()), id: \.element.title) { index, group in
                     if index > 0 { DropdownDivider() }
-                    DropdownHeader(group.title)
+                    DropdownHeader(verbatim: group.title)
                     ForEach(group.scenarios, id: \.self) { scenario in
-                        DropdownItem(scenario.title, checked: scenario == selected) {
+                        DropdownItem(verbatim: scenario.title, checked: scenario == selected) {
                             if scenario != selected { choose(scenario) }
                         }
                     }

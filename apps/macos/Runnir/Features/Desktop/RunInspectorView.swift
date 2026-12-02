@@ -109,11 +109,11 @@ final class RunActionModel {
         guard let actionID = prepared.actionID else { return }
         phase = .sending(action)
         guard let result = await hub.confirmRunAction(workspaceID: workspaceID, actionID: actionID) else {
-            phase = .failed("The confirmation expired or the Core was not reachable. Nothing was sent; try again.")
+            phase = .failed(String(localized: "The confirmation expired or the Core was not reachable. Nothing was sent; try again."))
             return
         }
         if let rejection = result.rejection {
-            phase = .failed("GitHub refused: \(rejection)")
+            phase = .failed(String(localized: "GitHub refused: \(rejection)"))
             return
         }
         guard result.acceptedAt != nil else {
@@ -128,7 +128,7 @@ final class RunActionModel {
             let changed = await hub.followRunChange(workspaceID: workspaceID, from: before, action: action)
             guard let self, !Task.isCancelled, case .requested = self.phase else { return }
             self.phase = changed == nil
-                ? .notice("GitHub accepted the request, but the run has not changed yet. Reload runs in a moment.")
+                ? .notice(String(localized: "GitHub accepted the request, but the run has not changed yet. Reload runs in a moment."))
                 : .idle
         }
     }
@@ -143,9 +143,19 @@ final class RunActionModel {
 
     var statusText: String? {
         switch phase {
-        case .preparing(let action): "Checking the \(Self.isJob(action) ? "job" : "run") before \(action == .cancel ? "cancelling" : "re-running")..."
-        case .sending(let action): action == .cancel ? "Asking GitHub to cancel..." : (Self.isJob(action) ? "Asking GitHub to re-run the job..." : "Asking GitHub to re-run...")
-        case .requested(let action): action == .cancel ? "Cancel requested. GitHub is stopping the run." : "Re-run requested. GitHub is starting a new attempt."
+        case .preparing(let action):
+            switch (Self.isJob(action), action == .cancel) {
+            case (true, true): String(localized: "Checking the job before cancelling...")
+            case (true, false): String(localized: "Checking the job before re-running...")
+            case (false, true): String(localized: "Checking the run before cancelling...")
+            case (false, false): String(localized: "Checking the run before re-running...")
+            }
+        case .sending(let action):
+            action == .cancel ? String(localized: "Asking GitHub to cancel...")
+                : (Self.isJob(action) ? String(localized: "Asking GitHub to re-run the job...") : String(localized: "Asking GitHub to re-run..."))
+        case .requested(let action):
+            action == .cancel ? String(localized: "Cancel requested. GitHub is stopping the run.")
+                : String(localized: "Re-run requested. GitHub is starting a new attempt.")
         case .notice(let text), .failed(let text): text
         case .idle, .confirming: nil
         }
@@ -159,50 +169,55 @@ final class RunActionModel {
     /// Why a change could not be made.
     static func describe(_ access: CoreGitHubAccess) -> String {
         switch access {
-        case .signedOut: "Connect GitHub to change runs."
-        case .tokenRejected: "GitHub no longer accepts the saved sign-in. Sign in again to change runs."
-        case .notVisible: "Runnir can't see this repository on GitHub. Give Runnir Desktop access to it."
-        case .permissionMissing: "GitHub did not allow this: Runnir Desktop or your account lacks a permission. Nothing was changed."
-        case .rateLimited: "GitHub is limiting requests. Nothing was changed; try again later."
-        case .noRemote: "This working tree has no origin on github.com."
-        case .ok, .unavailable: "GitHub could not be reached. Nothing was changed."
+        case .signedOut: String(localized: "Connect GitHub to change runs.")
+        case .tokenRejected: String(localized: "GitHub no longer accepts the saved sign-in. Sign in again to change runs.")
+        case .notVisible: String(localized: "Runnir can't see this repository on GitHub. Give Runnir Desktop access to it.")
+        case .permissionMissing: String(localized: "GitHub did not allow this: Runnir Desktop or your account lacks a permission. Nothing was changed.")
+        case .rateLimited: String(localized: "GitHub is limiting requests. Nothing was changed; try again later.")
+        case .noRemote: String(localized: "This working tree has no origin on github.com.")
+        case .ok, .unavailable: String(localized: "GitHub could not be reached. Nothing was changed.")
         }
     }
 
     /// Why jobs or a log could not be read.
     static func describeRead(_ access: CoreGitHubAccess) -> String {
         switch access {
-        case .signedOut: "Connect GitHub to see jobs and logs."
-        case .tokenRejected: "GitHub no longer accepts the saved sign-in. Sign in again to see jobs and logs."
-        case .notVisible: "Runnir can't read this repository on GitHub. Give Runnir Desktop access to it, then try again."
-        case .permissionMissing: "Runnir Desktop can't read Actions here yet: an owner has not accepted its permissions, or your account lacks access."
-        case .rateLimited: "GitHub is limiting requests. Try again later."
-        case .noRemote: "This working tree has no origin on github.com."
-        case .ok, .unavailable: "GitHub could not be reached."
+        case .signedOut: String(localized: "Connect GitHub to see jobs and logs.")
+        case .tokenRejected: String(localized: "GitHub no longer accepts the saved sign-in. Sign in again to see jobs and logs.")
+        case .notVisible: String(localized: "Runnir can't read this repository on GitHub. Give Runnir Desktop access to it, then try again.")
+        case .permissionMissing: String(localized: "Runnir Desktop can't read Actions here yet: an owner has not accepted its permissions, or your account lacks access.")
+        case .rateLimited: String(localized: "GitHub is limiting requests. Try again later.")
+        case .noRemote: String(localized: "This working tree has no origin on github.com.")
+        case .ok, .unavailable: String(localized: "GitHub could not be reached.")
         }
     }
 
     /// Title and explanation for the confirmation, from the run as prepared.
-    static func confirmation(for action: CoreRunAction, run: CoreWorkflowRun, job: CoreRunJob? = nil) -> (title: String, message: String, button: String) {
-        let target = "\(run.name) on \(run.branch) · \(run.headSHA.prefix(7))"
+    static func confirmation(for action: CoreRunAction, run: CoreWorkflowRun, job: CoreRunJob? = nil)
+        -> (title: LocalizedStringResource, message: LocalizedStringResource, button: LocalizedStringResource) {
+        let target = String(localized: "\(run.name) on \(run.branch) · \(run.headSHA.prefix(7))")
         switch action {
         case .cancel:
-            return ("Cancel run #\(run.runNumber)?",
+            return ("Cancel run #\(String(run.runNumber))?",
                     "\(target). GitHub stops the jobs that are still running and marks the run cancelled.", "Cancel Run")
         case .rerun:
-            return ("Re-run all jobs of run #\(run.runNumber)?",
+            return ("Re-run all jobs of run #\(String(run.runNumber))?",
                     "\(target). Starts attempt \(run.runAttempt + 1) of every job on the same commit.", "Re-run")
         case .rerunFailed:
-            return ("Re-run failed jobs of run #\(run.runNumber)?",
+            return ("Re-run failed jobs of run #\(String(run.runNumber))?",
                     "\(target). Starts attempt \(run.runAttempt + 1) of the failed and cancelled jobs and the jobs that need them, on the same commit.",
                     "Re-run")
         case .rerunJob:
-            let name = job.map { "job \"\($0.name)\"" }
-            return ("Re-run \(name ?? "the job") of run #\(run.runNumber)?",
-                    "\(target). Starts attempt \(run.runAttempt + 1) of \(name ?? "the job") and the jobs that need it, on the same commit.",
+            guard let job else {
+                return ("Re-run the job of run #\(String(run.runNumber))?",
+                        "\(target). Starts attempt \(run.runAttempt + 1) of the job and the jobs that need it, on the same commit.",
+                        "Re-run")
+            }
+            return ("Re-run job \"\(job.name)\" of run #\(String(run.runNumber))?",
+                    "\(target). Starts attempt \(run.runAttempt + 1) of job \"\(job.name)\" and the jobs that need it, on the same commit.",
                     "Re-run")
         case .approveDeployments:
-            return ("Approve the deployment of run #\(run.runNumber)?",
+            return ("Approve the deployment of run #\(String(run.runNumber))?",
                     "\(target). The jobs waiting for it go on.", "Approve")
         }
     }
@@ -358,7 +373,7 @@ struct RunInspectorView: View {
     private var toolbar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
-                Text("Run #\(run.runNumber) · \(run.name)").foregroundStyle(RunnirTheme.foreground)
+                Text("Run #\(String(run.runNumber)) · \(run.name)").foregroundStyle(RunnirTheme.foreground)
                 if run.title != run.name {
                     Text(" / \(run.title)").foregroundStyle(RunnirTheme.secondaryForeground)
                 }
@@ -387,7 +402,7 @@ struct RunInspectorView: View {
                 .buttonStyle(DesignButtonStyle(primary: true))
                 .help("Re-run the failed and cancelled jobs")
                 DropdownMenu(alignment: .trailing) {
-                    DropdownItem(CoreRunAction.rerun.title) { Task { await actions.prepare(.rerun, for: run) } }
+                    DropdownItem(verbatim: CoreRunAction.rerun.title) { Task { await actions.prepare(.rerun, for: run) } }
                 } label: { _ in
                     Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
                 }

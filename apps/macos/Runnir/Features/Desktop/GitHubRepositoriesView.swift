@@ -561,7 +561,7 @@ struct GitHubRepositoriesView: View {
                                     message: "Check where the Runnir Desktop app is installed and what it may reach. The list shows what was read last.",
                                     fix: .giveAccess(GitHubAccessHelp.installationURL))
         default:
-            return GitHubAccessHelp.forAccess(access, repository: "your account", purpose: .read, credential: credential, server: server)
+            return GitHubAccessHelp.forAccess(access, repository: String(localized: "your account"), purpose: .read, credential: credential, server: server)
         }
     }
 }
@@ -774,10 +774,12 @@ private struct RemoteRepositoryDetail: View {
     }
 
     private func runHelp(_ workflow: CoreGitHubWorkflow) -> String {
-        if repository.archived { return "An archived repository cannot run workflows" }
-        if workflow.state != "active" { return "This workflow is disabled on GitHub" }
-        if let blocker = GitHubAccessHelp.blocker(for: .run, repository: repository, installation: installation) { return blocker.title }
-        return "Choose a branch and inputs, review, then start this workflow on GitHub"
+        if repository.archived { return String(localized: "An archived repository cannot run workflows") }
+        if workflow.state != "active" { return String(localized: "This workflow is disabled on GitHub") }
+        if let blocker = GitHubAccessHelp.blocker(for: .run, repository: repository, installation: installation) {
+            return String(localized: blocker.title)
+        }
+        return String(localized: "Choose a branch and inputs, review, then start this workflow on GitHub")
     }
 
     private var runsSection: some View {

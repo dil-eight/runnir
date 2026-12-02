@@ -922,11 +922,11 @@ struct DesktopWorkspaceView: View {
     private func menuTitle(_ file: LocalWorkflowFile) -> String {
         let name = desktop.favorites.isFavorite(file.relativePath, workspaceID: workspace.id) ? "★ \(file.name)" : file.name
         guard let count = files.problemCount(for: file), count > 0 else { return name }
-        return "\(name)  ·  \(count) \(count == 1 ? "problem" : "problems")"
+        return String(localized: "\(name)  ·  \(count) problems")
     }
 
     private var runWorkflowHelp: String {
-        runBlocker?.title ?? "Start a workflow_dispatch workflow on GitHub"
+        runBlocker.map { String(localized: $0.title) } ?? String(localized: "Start a workflow_dispatch workflow on GitHub")
     }
 
     /// What stops starting a workflow here, known before trying: no sign-in,
@@ -993,7 +993,7 @@ struct DesktopWorkspaceView: View {
             if state.selectedSection == .workspace {
                 DropdownMenu {
                     ForEach(desktop.favorites.ordered(files.files, workspaceID: workspace.id, path: \.relativePath)) { file in
-                        DropdownItem(menuTitle(file), checked: file == files.selected) { open(file) }
+                        DropdownItem(verbatim: menuTitle(file), checked: file == files.selected) { open(file) }
                     }
                     if !files.files.isEmpty { DropdownDivider() }
                     DropdownItem("New Workflow File...") { askForFileName(.create) }

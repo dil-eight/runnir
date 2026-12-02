@@ -192,9 +192,9 @@ struct RunInspectorTests {
     @Test
     func confirmationTextNamesTheRunAndTheNextAttempt() {
         let text = RunActionModel.confirmation(for: .rerunFailed, run: run(attempt: 2))
-        #expect(text.title == "Re-run failed jobs of run #1482?")
-        #expect(text.message.contains("CI on main · a3f9c21"))
-        #expect(text.message.contains("attempt 3"))
+        #expect(text.title.text == "Re-run failed jobs of run #1482?")
+        #expect(text.message.text.contains("CI on main · a3f9c21"))
+        #expect(text.message.text.contains("attempt 3"))
         #expect(RunActionModel.confirmation(for: .cancel, run: run()).button == "Cancel Run")
     }
 
@@ -203,14 +203,14 @@ struct RunInspectorTests {
         let job = CoreRunJob(id: 11, name: "build-ios", status: "completed", conclusion: "failure", startedAt: nil, completedAt: nil,
                              htmlURL: nil, steps: [])
         let text = RunActionModel.confirmation(for: .rerunJob(id: 11), run: run(attempt: 2), job: job)
-        #expect(text.title == "Re-run job \"build-ios\" of run #1482?")
-        #expect(text.message.contains("CI on main · a3f9c21"))
-        #expect(text.message.contains("attempt 3"))
-        #expect(text.message.contains("jobs that need it"))
-        #expect(text.button == "Re-run")
+        #expect(text.title.text == "Re-run job \"build-ios\" of run #1482?")
+        #expect(text.message.text.contains("CI on main · a3f9c21"))
+        #expect(text.message.text.contains("attempt 3"))
+        #expect(text.message.text.contains("jobs that need it"))
+        #expect(text.button.text == "Re-run")
         #expect(CoreRunAction.rerunJob(id: 11).title == "Re-run job")
         // Without the job as read (it could not be named), the text still says which kind of action it is.
-        #expect(RunActionModel.confirmation(for: .rerunJob(id: 11), run: run()).title == "Re-run the job of run #1482?")
+        #expect(RunActionModel.confirmation(for: .rerunJob(id: 11), run: run()).title.text == "Re-run the job of run #1482?")
     }
 
     @Test

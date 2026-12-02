@@ -94,7 +94,7 @@ struct LocalRunStopPrompt: Equatable {
     /// One entry per run, such as "ci.yml in mobile-app".
     let runs: [String]
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch action {
         case .quit: runs.count == 1 ? "Quit Runnir and stop the local run?" : "Quit Runnir and stop \(runs.count) local runs?"
         case .closeWindow: "Close the window and stop the local run?"
@@ -102,12 +102,14 @@ struct LocalRunStopPrompt: Equatable {
         }
     }
 
-    var detail: String {
+    var detail: LocalizedStringResource {
         let list = ListFormatter.localizedString(byJoining: runs)
         let one = runs.count == 1
         switch action {
         case .quit:
-            return "\(list) \(one ? "is" : "are") still going. Quitting stops \(one ? "it" : "them") and removes \(one ? "its" : "their") containers. Runnir does not resume runs."
+            return one
+                ? "\(list) is still going. Quitting stops it and removes its containers. Runnir does not resume runs."
+                : "\(list) are still going. Quitting stops them and removes their containers. Runnir does not resume runs."
         case .closeWindow:
             return "\(list) is still going. Closing the workspace's last window stops the run and removes its containers."
         case .switchWorkspace:
@@ -115,7 +117,7 @@ struct LocalRunStopPrompt: Equatable {
         }
     }
 
-    var confirmTitle: String {
+    var confirmTitle: LocalizedStringResource {
         switch action {
         case .quit: "Stop and Quit"
         case .closeWindow: "Stop Run and Close"

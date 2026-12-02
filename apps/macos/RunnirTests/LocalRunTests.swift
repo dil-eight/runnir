@@ -609,21 +609,21 @@ struct LocalRunTests {
 
     @Test func stopPromptsSayWhatStops() {
         let one = LocalRunStopPrompt(action: .quit, runs: ["ci.yml in mobile-app"])
-        #expect(one.title == "Quit Runnir and stop the local run?")
-        #expect(one.detail == "ci.yml in mobile-app is still going. Quitting stops it and removes its containers. Runnir does not resume runs.")
-        #expect(one.confirmTitle == "Stop and Quit")
+        #expect(one.title.text == "Quit Runnir and stop the local run?")
+        #expect(one.detail.text == "ci.yml in mobile-app is still going. Quitting stops it and removes its containers. Runnir does not resume runs.")
+        #expect(one.confirmTitle.text == "Stop and Quit")
         let two = LocalRunStopPrompt(action: .quit, runs: ["CI in a", "release.yml in b"])
-        #expect(two.title == "Quit Runnir and stop 2 local runs?")
-        #expect(two.detail.contains("are still going. Quitting stops them and removes their containers."))
-        #expect(LocalRunStopPrompt(action: .closeWindow, runs: ["CI in a"]).confirmTitle == "Stop Run and Close")
-        #expect(LocalRunStopPrompt(action: .switchWorkspace, runs: ["CI in a"]).title == "Switch workspaces and stop the local run?")
+        #expect(two.title.text == "Quit Runnir and stop 2 local runs?")
+        #expect(two.detail.text.contains("are still going. Quitting stops them and removes their containers."))
+        #expect(LocalRunStopPrompt(action: .closeWindow, runs: ["CI in a"]).confirmTitle.text == "Stop Run and Close")
+        #expect(LocalRunStopPrompt(action: .switchWorkspace, runs: ["CI in a"]).title.text == "Switch workspaces and stop the local run?")
     }
 
     /// The stop is red and takes no Return, so a stray key keeps the run
     /// going; Escape answers Cancel.
     @Test func stopQuestionKeepsTheRunOnEscapeAndReturn() {
         let question = LocalRunStopPrompt(action: .quit, runs: ["CI in a"]).question
-        #expect(question.title == "Quit Runnir and stop the local run?")
+        #expect(question.title.text == "Quit Runnir and stop the local run?")
         #expect(question.choices == [DialogChoice(title: "Cancel"), DialogChoice(title: "Stop and Quit", kind: .destructive)])
         #expect(!question.choices.contains { $0.kind == .action }, "no choice takes Return")
         #expect(!LocalRunStopPrompt.stops(question.cancel))

@@ -20,9 +20,9 @@ struct GitHubAccessHelp: Equatable, Identifiable {
 
         var phrase: String {
             switch self {
-            case .read: "see workflows and runs"
-            case .run: "start workflows"
-            case .change: "cancel or re-run runs"
+            case .read: String(localized: "see workflows and runs")
+            case .run: String(localized: "start workflows")
+            case .change: String(localized: "cancel or re-run runs")
             }
         }
     }
@@ -47,7 +47,7 @@ struct GitHubAccessHelp: Equatable, Identifiable {
         case retry
         case none
 
-        var buttonTitle: String? {
+        var buttonTitle: LocalizedStringResource? {
             switch self {
             case .connect: "Connect GitHub..."
             case .signInAgain: "Sign In Again..."
@@ -61,10 +61,10 @@ struct GitHubAccessHelp: Equatable, Identifiable {
         }
     }
 
-    let title: String
-    let message: String
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
     let fix: Fix
-    var id: String { title + "|" + message }
+    var id: String { String(localized: title) + "|" + String(localized: message) }
 
     static let installationURL = GitHubAppConfiguration.runnirDesktop.installationURL
 
@@ -77,7 +77,7 @@ struct GitHubAccessHelp: Equatable, Identifiable {
     static func forAccess(_ access: CoreGitHubAccess, repository: String?, purpose: Purpose,
                           details: CoreGitHubRepository? = nil, credential: CoreGitHubCredentialKind? = nil,
                           server: GitHubServerRef? = nil, originHost: String? = nil) -> GitHubAccessHelp? {
-        let name = repository.flatMap { $0.isEmpty ? nil : $0 } ?? "this repository"
+        let name = repository.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "this repository")
         if access == .noRemote { return noRemote(originHost: originHost) }
         if let server, !server.isDotCom,
            let help = forEnterprise(access, server: server, repository: name, purpose: purpose, details: details, credential: credential) {
@@ -109,12 +109,21 @@ struct GitHubAccessHelp: Equatable, Identifiable {
                                     message: "Runnir Desktop or your GitHub account lacks a permission to \(purpose.phrase) in \(name). Check the app's permissions on GitHub, or ask a maintainer of \(name) for access.",
                                     fix: .reviewPermissions(details?.installation?.htmlURL ?? installationURL))
         case .rateLimited(let until):
-            let when = until.map { " after \($0.formatted(date: .omitted, time: .shortened))" } ?? " in a moment"
-            let shown = purpose == .read ? "What is shown is from the last read. " : "Nothing was sent. "
-            return GitHubAccessHelp(title: "GitHub is limiting requests", message: "\(shown)Try again\(when).", fix: .retry)
+            let message: LocalizedStringResource
+            if let until {
+                let time = until.formatted(date: .omitted, time: .shortened)
+                message = purpose == .read ? "What is shown is from the last read. Try again after \(time)."
+                                           : "Nothing was sent. Try again after \(time)."
+            } else {
+                message = purpose == .read ? "What is shown is from the last read. Try again in a moment."
+                                           : "Nothing was sent. Try again in a moment."
+            }
+            return GitHubAccessHelp(title: "GitHub is limiting requests", message: message, fix: .retry)
         case .unavailable:
-            let shown = purpose == .read ? "What is shown is from the last read. " : "Nothing was sent. "
-            return GitHubAccessHelp(title: "GitHub could not be reached", message: "\(shown)Check the connection and try again.", fix: .retry)
+            let message: LocalizedStringResource = purpose == .read
+                ? "What is shown is from the last read. Check the connection and try again."
+                : "Nothing was sent. Check the connection and try again."
+            return GitHubAccessHelp(title: "GitHub could not be reached", message: message, fix: .retry)
         }
     }
 
@@ -150,7 +159,9 @@ struct GitHubAccessHelp: Equatable, Identifiable {
             return forPersonalToken(access, repository: name, purpose: purpose, details: details, credential: credential ?? .classic, webURL: webURL)
         case .rateLimited, .unavailable:
             guard let help = forAccess(access, repository: name, purpose: purpose) else { return nil }
-            return GitHubAccessHelp(title: help.title.replacingOccurrences(of: "GitHub", with: host), message: help.message, fix: help.fix)
+            let limited = if case .rateLimited = access { true } else { false }
+            return GitHubAccessHelp(title: limited ? "\(host) is limiting requests" : "\(host) could not be reached",
+                                    message: help.message, fix: help.fix)
         default:
             return nil
         }
@@ -168,13 +179,13 @@ struct GitHubAccessHelp: Equatable, Identifiable {
                                     message: "GitHub no longer accepts the token, for example because it expired or was revoked. Sign in again with a new token or with the Runnir Desktop app.",
                                     fix: .signInAgain)
         case .notVisible:
-            let message = credential == .fineGrained
+            let message: LocalizedStringResource = credential == .fineGrained
                 ? "Add \(name) to the token's repository access on GitHub, or create a token that includes it."
                 : "For private repositories the token needs the repo scope; an organization that uses single sign-on also needs the token authorized for it."
             return GitHubAccessHelp(title: "This token can't see \(name)", message: message, fix: .editToken(settings))
         case .permissionMissing:
             if purpose != .read, details?.canPush == false { return noWriteAccess(name, purpose: purpose) }
-            let message = credential == .fineGrained
+            let message: LocalizedStringResource = credential == .fineGrained
                 ? "To \(purpose.phrase) in \(name), a fine-grained token needs Actions: Read and write, Contents: Read-only and Pull requests: Read-only for it."
                 : "To \(purpose.phrase) in \(name), the token needs the repo scope."
             return GitHubAccessHelp(title: "The token lacks a permission", message: message, fix: .editToken(settings))
@@ -226,12 +237,21 @@ struct GitHubAccessHelp: Equatable, Identifiable {
     /// The app asks for permissions an owner of the account has not accepted.
     static func pendingPermissions(_ installation: CoreGitHubInstallation, purpose: Purpose? = nil) -> GitHubAccessHelp {
         let list = ListFormatter.localizedString(byJoining: installation.missingPermissions.map(Self.permissionName))
-        let blocked = purpose.map { " Until then Runnir can't \($0.phrase) there." } ?? ""
-        let who = installation.accountType == "User"
-            ? "\(installation.account) reviews and accepts them on GitHub."
-            : "An owner of \(installation.account) reviews and accepts them on GitHub; if that is not you, ask one."
+        let account = installation.account
+        let isUser = installation.accountType == "User"
+        let message: LocalizedStringResource
+        if let purpose {
+            let what = purpose.phrase
+            message = isUser
+                ? "The app now asks for \(list). \(account) reviews and accepts them on GitHub. Until then Runnir can't \(what) there."
+                : "The app now asks for \(list). An owner of \(account) reviews and accepts them on GitHub; if that is not you, ask one. Until then Runnir can't \(what) there."
+        } else {
+            message = isUser
+                ? "The app now asks for \(list). \(account) reviews and accepts them on GitHub."
+                : "The app now asks for \(list). An owner of \(account) reviews and accepts them on GitHub; if that is not you, ask one."
+        }
         return GitHubAccessHelp(title: "Runnir Desktop needs new permissions on \(installation.account)",
-                                message: "The app now asks for \(list). \(who)\(blocked)",
+                                message: message,
                                 fix: .reviewPermissions(installation.htmlURL ?? installationURL))
     }
 
@@ -255,18 +275,20 @@ struct GitHubAccessHelp: Equatable, Identifiable {
     /// pending permission, or the app's permissions on GitHub.
     static func pullRequestsUnreadable(repository: String?, details: CoreGitHubRepository?,
                                        credential: CoreGitHubCredentialKind?, server: GitHubServerRef?) -> GitHubAccessHelp {
-        let name = repository.flatMap { $0.isEmpty ? nil : $0 } ?? "this repository"
-        let title = "Pull requests can't be read"
-        let lead = "Runs after a merge and runs from forks are not linked to their pull requests."
+        let name = repository.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "this repository")
+        let title: LocalizedStringResource = "Pull requests can't be read"
+        let lead = String(localized: "Runs after a merge and runs from forks are not linked to their pull requests.")
         if let credential, credential.isPersonal {
-            let message = credential == .fineGrained
+            let message: LocalizedStringResource = credential == .fineGrained
                 ? "\(lead) A fine-grained token needs Pull requests: Read-only for \(name)."
                 : "\(lead) The token needs the repo scope for \(name)."
             let fix: Fix = if let server, !server.isDotCom { .openSettings } else { .editToken(tokenSettingsURL(credential)) }
             return GitHubAccessHelp(title: title, message: message, fix: fix)
         }
         if let installation = details?.installation, installation.missingPermissions.contains(where: { $0.hasPrefix("pull_requests") }) {
-            let who = installation.accountType == "User" ? "\(installation.account) accepts it on GitHub." : "An owner of \(installation.account) accepts it on GitHub."
+            let who = installation.accountType == "User"
+                ? String(localized: "\(installation.account) accepts it on GitHub.")
+                : String(localized: "An owner of \(installation.account) accepts it on GitHub.")
             return GitHubAccessHelp(title: title, message: "\(lead) Runnir Desktop needs Pull requests (read) on \(name); \(who)",
                                     fix: .reviewPermissions(installation.htmlURL ?? installationURL))
         }

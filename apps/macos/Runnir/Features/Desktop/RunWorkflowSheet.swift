@@ -655,7 +655,7 @@ struct RunWorkflowSheet: View {
                 HStack(spacing: 8) {
                     DropdownMenu {
                         ForEach(model.history.prefix(15)) { record in
-                            DropdownItem(DispatchHistory.menuTitle(record)) { model.applyHistory(record) }
+                            DropdownItem(verbatim: DispatchHistory.menuTitle(record)) { model.applyHistory(record) }
                                 .help(DispatchHistory.leftOut(record) ?? "Fills the form with these values; nothing is sent")
                         }
                         if !model.history.isEmpty {
@@ -684,7 +684,7 @@ struct RunWorkflowSheet: View {
 
 
     private func presetButton(_ preset: DispatchPreset) -> some View {
-        DropdownItem(preset.name, checked: preset.id == model.appliedPresetID) {
+        DropdownItem(verbatim: preset.name, checked: preset.id == model.appliedPresetID) {
             model.apply(preset)
             recordUsage?(.actionPresetsApply)
         }
@@ -786,7 +786,7 @@ struct RunWorkflowSheet: View {
                 }.toggleStyle(.checkbox).pointerStyle(.link)
             case .choice:
                 LabeledContent(input.name + (input.required ? " *" : "")) {
-                    DropdownPicker(input.name, selection: binding, options: input.options.map { .init(value: $0, title: $0) })
+                    DropdownPicker(verbatim: input.name, selection: binding, options: input.options.map { .init(value: $0, title: $0) })
                 }
             default:
                 LabeledContent(input.name + (input.required ? " *" : "")) {

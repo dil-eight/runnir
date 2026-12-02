@@ -470,6 +470,9 @@ git commit -m "Localization: dropdown and dialog helpers take localizable text"
 | `count == 1 ? "job" : "jobs"` or `"\(count) job(s)"` | One catalog key with a plural variation (see Task 6). |
 | A sentence built by `+` or by joining pieces | One interpolated literal; never assemble a sentence from translated words. |
 | `Locale(identifier: "en_US")` pinned on a formatter | Remove the pin so it follows the user's locale (grep: `en_US`). |
+| A model that returns a `String` for a view (messages, status lines, help texts) | Keep the type; wrap each literal: `String(localized: "…")`. Dialogs and `DialogAsker.Question` take `LocalizedStringResource` instead (Task 3). A sentence glued from fragments (`a + b`, `"\(x)\(cond ? "is" : "are")"`) becomes one complete literal per variant. |
+| An integer that is an identifier (run number, PR number) interpolated into `String(localized:)` or a `LocalizedStringResource` | `\(String(run.runNumber))`. Those interpolations group digits (`#1,482`); counts may stay as they are. |
+| A test that compared such a string | Compare `resource.text` (the test helper in `LocalizationCatalogTests.swift`) under `-testLanguage en`. |
 | A text the app shows that must stay English (see Global Constraints) | `Text(verbatim: …)` / `String(verbatim:)`; do not put it in the catalog. |
 
 - [ ] **Step 1: List the sites**

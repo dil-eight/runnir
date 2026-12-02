@@ -53,3 +53,22 @@ struct LocalizationCatalog {
         }
     }
 }
+
+@Suite struct LocalizedHelpersTests {
+    @Test @MainActor func aQuestionKeepsItsTextAsLocalizableResources() {
+        let name = "Enterprise"
+        let question = DialogAsker.Question(
+            title: "Remove \(name)?", message: "Runs stay on GitHub.",
+            choices: [DialogChoice(title: "Cancel"), DialogChoice(title: "Remove", kind: .destructive)], cancel: 0)
+        var german = question.title
+        german.locale = Locale(identifier: "de")
+        #expect(String(localized: question.title) == "Remove Enterprise?")
+        #expect(german.locale.identifier == "de")
+        #expect(String(localized: question.choices[1].title) == "Remove")
+    }
+}
+
+extension LocalizedStringResource {
+    /// The text in the language the tests run in (English: see `-testLanguage en`).
+    var text: String { String(localized: self) }
+}

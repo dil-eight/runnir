@@ -272,7 +272,7 @@ struct EngineSetupButton: View {
         } else if engine.state == .missing {
             DropdownMenu {
                 ForEach(ContainerEngineApp.instructions, id: \.name) { item in
-                    DropdownItem(item.name) { openURL(item.url) }
+                    DropdownItem(verbatim: item.name) { openURL(item.url) }
                 }
             } label: { _ in
                 Text("Install...")
@@ -618,7 +618,7 @@ struct LocalRunSheet: View {
             ForEach(options, id: \.self) { option in
                 // Counted once the saved names are read.
                 let empty = model.isPreparing ? 0 : model.emptyCount(with: option)
-                DropdownItem(option ?? "Repository", detail: empty > 0 ? "\(empty) empty" : nil, checked: option == model.environment) {
+                DropdownItem(verbatim: option ?? String(localized: "Repository"), detail: empty > 0 ? "\(empty) empty" : nil, checked: option == model.environment) {
                     Task { await model.choose(option) }
                 }
             }

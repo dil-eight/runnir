@@ -7,13 +7,15 @@ enum UnsavedChoice: Equatable {
 /// The Mac's usual question before edits would be lost, in Runnir's own
 /// dialog: Save (Return), Don't Save (Command-D) or Cancel (Escape).
 enum UnsavedChangesPrompt {
-    static func title(for files: [String]) -> String {
+    static func title(for files: [String]) -> LocalizedStringResource {
         if files.count == 1 { return "Do you want to save the changes you made to \(files[0])?" }
         let workflows = files.allSatisfy { $0.hasSuffix(".yml") || $0.hasSuffix(".yaml") }
-        return "Do you want to save the changes you made to \(files.count) \(workflows ? "workflow files" : "items")?"
+        return workflows
+            ? "Do you want to save the changes you made to \(files.count) workflow files?"
+            : "Do you want to save the changes you made to \(files.count) items?"
     }
 
-    static func detail(for files: [String]) -> String {
+    static func detail(for files: [String]) -> LocalizedStringResource {
         files.count == 1
             ? "Your changes will be lost if you don't save them."
             : "\(ListFormatter.localizedString(byJoining: files)) have unsaved changes. They will be lost if you don't save them."
