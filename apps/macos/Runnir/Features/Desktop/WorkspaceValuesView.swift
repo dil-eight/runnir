@@ -156,7 +156,7 @@ struct WorkspaceValuesView: View {
         .accessibilityValue(model.incomplete.contains(environment) ? "Some values missing" : "")
     }
 
-    @ViewBuilder private func table(_ title: String, rows: [WorkspaceValuesModel.Row], unused: Bool = false) -> some View {
+    @ViewBuilder private func table(_ title: LocalizedStringKey, rows: [WorkspaceValuesModel.Row], unused: Bool = false) -> some View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(title: title)

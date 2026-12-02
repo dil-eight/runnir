@@ -20,13 +20,13 @@ enum AppSection: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .dashboard: "Overview"
-        case .repositories: "Repositories"
-        case .workflows: "Workflows"
-        case .runs: "Runs"
-        case .secrets: "Secrets and Variables"
-        case .artifacts: "Artifacts"
-        case .workspace: "Workspace"
+        case .dashboard: String(localized: "Overview")
+        case .repositories: String(localized: "Repositories")
+        case .workflows: String(localized: "Workflows")
+        case .runs: String(localized: "Runs")
+        case .secrets: String(localized: "Secrets and Variables")
+        case .artifacts: String(localized: "Artifacts")
+        case .workspace: String(localized: "Workspace")
         }
     }
 

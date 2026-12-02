@@ -445,7 +445,7 @@ struct GitHubRepositoriesView: View {
                         ForEach(accounts) { account in
                             let rows = visible.filter { $0.server == account.id }
                             if !rows.isEmpty {
-                                SectionLabel(title: account.title.uppercased())
+                                SectionLabel(verbatim: account.title.uppercased())
                                     .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 4)
                                 DesignDivider()
                                 ForEach(rows) { repository in row(repository, showServer: false) }

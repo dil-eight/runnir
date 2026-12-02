@@ -269,7 +269,7 @@ private struct WorkspaceRegistryRow: View {
                 Text(workspace.path).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground).lineLimit(1).truncationMode(.middle)
             }.frame(maxWidth: .infinity, alignment: .leading)
             if count > 0 {
-                Label("Open · \(count) \(count == 1 ? "window" : "windows")", systemImage: "macwindow")
+                Label("Open · \(count) windows", systemImage: "macwindow")
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.success).frame(width: 170, alignment: .leading)
             } else {
                 Label("Registered", systemImage: "folder").font(.system(size: 12))
@@ -466,7 +466,7 @@ final class WorkspaceFilesModel {
                 selected = files.first
                 if let selected { select(selected, reader: reader) }
             }
-        } catch { self.error = "Workflow files could not be read. Check access and keep files inside this repository." }
+        } catch { self.error = String(localized: "Workflow files could not be read. Check access and keep files inside this repository.") }
     }
 
     /// Opens a file in the editor; edits to the previous one are dropped, so
@@ -498,7 +498,7 @@ final class WorkspaceFilesModel {
                 error = nil
             } catch {
                 guard !Task.isCancelled else { return }
-                self.error = "This workflow is unreadable, outside the repository, or exceeds the 512 KiB editor limit."
+                self.error = String(localized: "This workflow is unreadable, outside the repository, or exceeds the 512 KiB editor limit.")
             }
         }
     }
@@ -524,7 +524,7 @@ final class WorkspaceFilesModel {
     func insertConcurrency(hub: CoreHub, workspaceID: UUID) async {
         guard selected != nil, savedDigest != nil else { return }
         guard isWritable else {
-            editNotice = "This workflow file is read-only, so the concurrency block can't be added."
+            editNotice = String(localized: "This workflow file is read-only, so the concurrency block can't be added.")
             return
         }
         let before = source
@@ -532,7 +532,7 @@ final class WorkspaceFilesModel {
         case .inserted(let content, let firstLine, _)?:
             // Typing or a reload while the Core answered: the answer is for older text.
             guard source == before else {
-                editNotice = "The file changed while the block was prepared, so it was not added. Try again."
+                editNotice = String(localized: "The file changed while the block was prepared, so it was not added. Try again.")
                 return
             }
             guard let edit = CodeEditorEdit(from: before, to: content, id: editCount + 1) else { return }
@@ -543,7 +543,7 @@ final class WorkspaceFilesModel {
         case .refused(let refusal)?:
             editNotice = refusal.message
         case nil:
-            editNotice = "Runnir Core could not add the block. Try again once it is ready."
+            editNotice = String(localized: "Runnir Core could not add the block. Try again once it is ready.")
         }
     }
 
@@ -592,7 +592,7 @@ final class WorkspaceFilesModel {
     /// edits included: only the name changed, so the version it started
     /// from is still the one on disk.
     func renameSelected(to fileName: String, hub: CoreHub, workspaceID: UUID, reader: RepositoryReader) async -> CoreHub.WorkflowFileChange {
-        guard let file = selected, !isLoadingSource, !isSaving else { return .failed("Wait until the file has loaded and saved, then rename it.") }
+        guard let file = selected, !isLoadingSource, !isSaving else { return .failed(String(localized: "Wait until the file has loaded and saved, then rename it.")) }
         let outcome = await hub.renameWorkflowFile(workspaceID: workspaceID, workflowID: file.relativePath, newFileName: fileName)
         if case .done(let id) = outcome {
             await relist(reader)
@@ -609,7 +609,7 @@ final class WorkspaceFilesModel {
         do {
             files = try await Task.detached { try reader.workflows() }.value
             error = nil
-        } catch { self.error = "Workflow files could not be read. Check access and keep files inside this repository." }
+        } catch { self.error = String(localized: "Workflow files could not be read. Check access and keep files inside this repository.") }
     }
 
     /// Loads the open, unedited file again only when its bytes on disk
@@ -856,7 +856,7 @@ struct DesktopWorkspaceView: View {
 
     /// Adds a workflow file through the Core; it opens when the sheet closes.
     private func createFile(named name: String) async -> String? {
-        guard let reader, let hub = desktop.core else { return "Runnir Core is not ready. Files are created by the Core." }
+        guard let reader, let hub = desktop.core else { return String(localized: "Runnir Core is not ready. Files are created by the Core.") }
         switch await files.create(fileName: name, hub: hub, workspaceID: workspace.id, reader: reader) {
         case .done(let id):
             openAfterSheet = id
@@ -869,7 +869,7 @@ struct DesktopWorkspaceView: View {
 
     /// Renames the open file; its presets, star and Overview selection follow.
     private func renameSelected(to name: String) async -> String? {
-        guard let reader, let hub = desktop.core, let old = files.selected else { return "Runnir Core is not ready. Files are renamed by the Core." }
+        guard let reader, let hub = desktop.core, let old = files.selected else { return String(localized: "Runnir Core is not ready. Files are renamed by the Core.") }
         switch await files.renameSelected(to: name, hub: hub, workspaceID: workspace.id, reader: reader) {
         case .done(let id):
             desktop.workflowRenamed(workspaceID: workspace.id, from: old.relativePath, to: id)
@@ -882,10 +882,10 @@ struct DesktopWorkspaceView: View {
     }
 
     private var renameHelp: String {
-        if !canValidate { return "Files are renamed by Runnir Core, which has not opened this repository yet" }
-        if files.isSaving { return "Wait for the save to finish" }
-        if files.isLoadingSource { return "Wait for the file to open" }
-        return "Rename this workflow file; unsaved edits stay in the editor"
+        if !canValidate { return String(localized: "Files are renamed by Runnir Core, which has not opened this repository yet") }
+        if files.isSaving { return String(localized: "Wait for the save to finish") }
+        if files.isLoadingSource { return String(localized: "Wait for the file to open") }
+        return String(localized: "Rename this workflow file; unsaved edits stay in the editor")
     }
 
     private func save(overwrite: Bool = false) {
@@ -902,10 +902,10 @@ struct DesktopWorkspaceView: View {
     }
 
     private var saveHelp: String {
-        if !files.isWritable { return "This file is read-only" }
-        if !canValidate { return "Files are saved by Runnir Core, which has not opened this repository yet" }
-        if !files.isDirty { return "No unsaved changes" }
-        return "Save this workflow file and check it again"
+        if !files.isWritable { return String(localized: "This file is read-only") }
+        if !canValidate { return String(localized: "Files are saved by Runnir Core, which has not opened this repository yet") }
+        if !files.isDirty { return String(localized: "No unsaved changes") }
+        return String(localized: "Save this workflow file and check it again")
     }
 
     @ViewBuilder private var editorStatus: some View {
@@ -957,8 +957,8 @@ struct DesktopWorkspaceView: View {
         state.runWorkflowRequest = RunWorkflowRequest(workflowID: workflowID, presetID: presetID)
     }
 
-    private var coreSummary: String { session?.summary ?? "Working tree" }
-    private var coreDetail: String { session?.detail ?? "Branch and workflows reported by Runnir Core" }
+    private var coreSummary: String { session?.summary ?? String(localized: "Working tree") }
+    private var coreDetail: String { session?.detail ?? String(localized: "Branch and workflows reported by Runnir Core") }
 
     /// Offers to restart the Core when it stopped or could not start.
     @ViewBuilder private var coreBanner: some View {
@@ -979,7 +979,7 @@ struct DesktopWorkspaceView: View {
         }
     }
 
-    private func bannerText(_ status: CoreHub.Status) -> String {
+    private func bannerText(_ status: CoreHub.Status) -> LocalizedStringKey {
         switch status {
         case .lost: "Runnir Core stopped or stopped responding. Workflow data may be out of date."
         case .failed(let reason): "Runnir Core is not running. \(reason)"
@@ -1077,9 +1077,9 @@ struct DesktopWorkspaceView: View {
     }
 
     private var runLocallyHelp: String {
-        if localRun.map({ !$0.isFinished }) == true { return "A local run of this workspace is in progress" }
-        if !canValidate { return "Local runs start in Runnir Core, which has not opened this repository yet" }
-        return "Review what a push, a pull request or another scenario starts, then run it with act (beta)"
+        if localRun.map({ !$0.isFinished }) == true { return String(localized: "A local run of this workspace is in progress") }
+        if !canValidate { return String(localized: "Local runs start in Runnir Core, which has not opened this repository yet") }
+        return String(localized: "Review what a push, a pull request or another scenario starts, then run it with act (beta)")
     }
 
     /// Editor and Local run tabs of the Workspace section.
@@ -1157,7 +1157,7 @@ struct DesktopWorkspaceView: View {
                         state.selectedSection = section
                         if let event = section.usageEvent(workspaceTab: state.workspaceTab) { desktop.core?.recordUsage(event) }
                     } label: {
-                        SidebarItemLabel(title: section.title, symbol: section.symbolName, selected: state.selectedSection == section)
+                        SidebarItemLabel(verbatim: section.title, symbol: section.symbolName, selected: state.selectedSection == section)
                     }.buttonStyle(.hit).accessibilityAddTraits(state.selectedSection == section ? .isSelected : [])
                 }
             }
@@ -1322,7 +1322,7 @@ private struct LocalWorkflowBrowser: View {
                     VStack(alignment: .leading, spacing: 22) {
                         VStack(alignment: .leading, spacing: 14) {
                             SectionLabel(title: "PIPELINE PREVIEW")
-                            Text(model.selected?.relativePath ?? "No workflow selected")
+                            (model.selected.map { Text(verbatim: $0.relativePath) } ?? Text("No workflow selected"))
                                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).lineLimit(2)
                             UnavailableFeature(title: "Preview unavailable", detail: "Workflow analysis is not implemented yet.", symbol: "point.3.connected.trianglepath.dotted")
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1351,7 +1351,7 @@ private struct LocalWorkflowBrowser: View {
 
     private var diagnosticsTitle: String {
         guard let file = model.selected, let count = model.problemCount(for: file), count > 0 else { return "Diagnostics" }
-        return "Diagnostics  \(count)"
+        return String(localized: "Diagnostics  \(count)")
     }
 
     private var sourcePanel: some View {
@@ -1389,9 +1389,9 @@ private struct LocalWorkflowBrowser: View {
                 Button("Save Anyway", action: saveAnyway).help("Replace the file on disk with your version")
             }
         } else if let error = model.saveError {
-            banner(error, symbol: "exclamationmark.triangle", tint: RunnirTheme.warning) { EmptyView() }
+            banner(verbatim: error, symbol: "exclamationmark.triangle", tint: RunnirTheme.warning) { EmptyView() }
         } else if let notice = model.editNotice {
-            banner(notice, symbol: "info.circle", tint: RunnirTheme.info) {
+            banner(verbatim: notice, symbol: "info.circle", tint: RunnirTheme.info) {
                 Button("Dismiss") { model.dismissEditNotice() }
             }
         } else if !model.isWritable {
@@ -1399,11 +1399,19 @@ private struct LocalWorkflowBrowser: View {
         }
     }
 
-    private func banner<Actions: View>(_ text: String, symbol: String, tint: Color, @ViewBuilder actions: () -> Actions) -> some View {
+    private func banner<Actions: View>(_ text: LocalizedStringKey, symbol: String, tint: Color, @ViewBuilder actions: () -> Actions) -> some View {
+        banner(Text(text), symbol: symbol, tint: tint, actions: actions)
+    }
+
+    private func banner<Actions: View>(verbatim text: String, symbol: String, tint: Color, @ViewBuilder actions: () -> Actions) -> some View {
+        banner(Text(verbatim: text), symbol: symbol, tint: tint, actions: actions)
+    }
+
+    private func banner<Actions: View>(_ text: Text, symbol: String, tint: Color, @ViewBuilder actions: () -> Actions) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: symbol).foregroundStyle(tint)
-                Text(text).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                text.font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 actions()
             }
@@ -1438,7 +1446,7 @@ private struct DiagnosticsPanel: View {
             HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Checking with actionlint...") }
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
         } else if let message = model.validationError, model.validation == nil {
-            note(message, symbol: "exclamationmark.triangle", tint: RunnirTheme.warning, action: canValidate ? "Try Again" : nil)
+            note(verbatim: message, symbol: "exclamationmark.triangle", tint: RunnirTheme.warning, action: canValidate ? "Try Again" : nil)
         } else if model.validation == nil {
             note(canValidate ? "Not checked yet." : "Validation runs in Runnir Core once it has opened this repository.",
                  symbol: "checklist", tint: RunnirTheme.secondaryForeground, action: canValidate ? "Validate" : nil)
@@ -1469,10 +1477,18 @@ private struct DiagnosticsPanel: View {
         }
     }
 
-    private func note(_ text: String, symbol: String, tint: Color, action: String?) -> some View {
+    private func note(_ text: LocalizedStringKey, symbol: String, tint: Color, action: LocalizedStringKey?) -> some View {
+        note(Text(text), symbol: symbol, tint: tint, action: action)
+    }
+
+    private func note(verbatim text: String, symbol: String, tint: Color, action: LocalizedStringKey?) -> some View {
+        note(Text(verbatim: text), symbol: symbol, tint: tint, action: action)
+    }
+
+    private func note(_ text: Text, symbol: String, tint: Color, action: LocalizedStringKey?) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol).foregroundStyle(tint)
-            Text(text).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+            text.font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if let action { Button(action, action: validate).buttonStyle(.link).pointerStyle(.link).font(.system(size: 12)) }
@@ -1641,15 +1657,23 @@ struct SidebarIcon: View {
 /// A sidebar row: a 16-point icon column, so the sections, the account and
 /// the items under it line up, and the whole row takes the click.
 struct SidebarItemLabel: View {
-    let title: String
+    let title: Text
     let symbol: String
     var selected = false
+
+    init(title: LocalizedStringKey, symbol: String, selected: Bool = false) {
+        self.title = Text(title); self.symbol = symbol; self.selected = selected
+    }
+
+    init(verbatim title: String, symbol: String, selected: Bool = false) {
+        self.title = Text(verbatim: title); self.symbol = symbol; self.selected = selected
+    }
 
     var body: some View {
         HStack(spacing: 10) {
             SidebarIcon(symbol: symbol)
                 .foregroundStyle(selected ? RunnirTheme.primary : RunnirTheme.secondaryForeground)
-            Text(title)
+            title
             Spacer(minLength: 0)
         }
         .font(.system(size: 13)).padding(.horizontal, 10).frame(height: 30)
@@ -1659,18 +1683,22 @@ struct SidebarItemLabel: View {
 }
 
 struct SectionLabel: View {
-    let title: String
+    let title: Text
     /// The heading of a review sheet: a size up and spaced.
     var large = false
+
+    init(title: LocalizedStringKey, large: Bool = false) { self.title = Text(title); self.large = large }
+    init(verbatim title: String, large: Bool = false) { self.title = Text(verbatim: title); self.large = large }
+
     var body: some View {
-        Text(title).font(.system(size: large ? 12 : 11, weight: large ? .semibold : .medium))
+        title.font(.system(size: large ? 12 : 11, weight: large ? .semibold : .medium))
             .tracking(large ? 0.6 : 0).foregroundStyle(RunnirTheme.secondaryForeground)
     }
 }
 
 struct UnavailableFeature: View {
-    let title: String
-    let detail: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
     let symbol: String
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -1713,7 +1741,7 @@ struct GitHubLinkCard: View {
             case .checking:
                 header("Checking access to \(repository ?? "")...", symbol: "point.3.connected.trianglepath.dotted", tint: RunnirTheme.secondaryForeground)
             case .linked(let linked):
-                header(linked.fullName.isEmpty ? (repository ?? "") : linked.fullName, symbol: "checkmark.circle", tint: RunnirTheme.success)
+                header(verbatim: linked.fullName.isEmpty ? (repository ?? "") : linked.fullName, symbol: "checkmark.circle", tint: RunnirTheme.success)
                 Text("\(linked.visibility.capitalized) · default branch \(linked.defaultBranch)")
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 if let url = linked.htmlURL ?? (isEnterprise ? nil : URL(string: "https://github.com/\(linked.fullName)")) {
@@ -1735,10 +1763,18 @@ struct GitHubLinkCard: View {
         .task(id: checkKey) { await check() }
     }
 
-    private func header(_ title: String, symbol: String, tint: Color) -> some View {
+    private func header(_ title: LocalizedStringKey, symbol: String, tint: Color) -> some View {
+        header(Text(title), symbol: symbol, tint: tint)
+    }
+
+    private func header(verbatim title: String, symbol: String, tint: Color) -> some View {
+        header(Text(verbatim: title), symbol: symbol, tint: tint)
+    }
+
+    private func header(_ title: Text, symbol: String, tint: Color) -> some View {
         HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(tint)
-            Text(title).font(.system(size: 14, weight: .semibold))
+            title.font(.system(size: 14, weight: .semibold))
         }
     }
 
