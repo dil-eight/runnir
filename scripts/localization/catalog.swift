@@ -3,7 +3,7 @@ import Foundation
 
 // Lists and merges translations of a String Catalog (.xcstrings).
 //   catalog.swift missing <catalog> <language>...   keys that lack one of the languages, as JSON
-//   catalog.swift merge <catalog> <translations.json>   a file of {"language": "de", "strings": {key: text | {plural form: text}}}
+//   catalog.swift merge <catalog> <translations.json>   a file of {"language": "de", "strings": {key: text | {plural form: text} | {template, arg, forms}}}
 // See docs/product/localization.md.
 
 func fail(_ message: String) -> Never {
@@ -75,8 +75,17 @@ case "merge":
             localizations[language] = unit(text)
         } else if let forms = value as? [String: String] {
             localizations[language] = ["variations": ["plural": forms.mapValues { unit($0) }]]
+        } else if let object = value as? [String: Any], let template = object["template"] as? String,
+                  let argument = object["arg"] as? Int, let forms = object["forms"] as? [String: String] {
+            // The plural is on one argument of several: "Showing %1$lld of %#@arg2@" with the forms of arg2.
+            var localization = unit(template)
+            localization["substitutions"] = [
+                "arg\(argument)": ["argNum": argument, "formatSpecifier": "lld",
+                                   "variations": ["plural": forms.mapValues { unit($0) }]],
+            ]
+            localizations[language] = localization
         } else {
-            fail("\(key): a string or an object of plural forms")
+            fail("\(key): a string, an object of plural forms, or {template, arg, forms}")
         }
         entry["localizations"] = localizations
         strings[key] = entry

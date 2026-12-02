@@ -181,9 +181,9 @@ struct PullRequestRow: View {
     static func ciText(_ pullRequest: CorePullRequest) -> String {
         switch pullRequest.ci {
         case .none: "No CI"
-        case .running: pullRequest.ciRunning == 1 ? "1 run in progress" : "\(pullRequest.ciRunning) runs in progress"
+        case .running: String(localized: "\(pullRequest.ciRunning) runs in progress")
         case .passed: "CI passed"
-        case .failed: pullRequest.ciFailed == 1 ? "1 run failed" : "\(pullRequest.ciFailed) runs failed"
+        case .failed: String(localized: "\(pullRequest.ciFailed) runs failed")
         case .cancelled: String(localized: "CI cancelled")
         case .unknown: String(localized: "CI not readable")
         }
@@ -323,7 +323,7 @@ struct PullRequestsList: View {
         if model.isLoading && model.loadedAt == nil {
             ListProgress(text: String(localized: "Reading pull requests...")).padding(.horizontal, inset).padding(.vertical, 12)
         } else {
-            ListEmptyState(symbol: String(localized: "checkmark.circle"), tint: RunnirTheme.success, title: String(localized: "No open pull requests"),
+            ListEmptyState(symbol: "checkmark.circle", tint: RunnirTheme.success, title: String(localized: "No open pull requests"),
                            detail: String(localized: "New ones you open on GitHub show up here with their CI."), inset: inset)
         }
     }
@@ -418,7 +418,7 @@ struct PullRequestsMenu: View {
             if !signedOut, let hub = desktop.core {
                 iconButton("arrow.clockwise", help: tab.refreshHelp) { Task { await list.refresh(hub: hub, force: true) } }
                     .disabled(list.isLoading)
-                iconButton(String(localized: "macwindow"), help: String(localized: "Open the \(tab.title) window")) { desktop.showPullRequests() }
+                iconButton("macwindow", help: String(localized: "Open the \(tab.title) window")) { desktop.showPullRequests() }
             }
         }
         .padding(.top, 12).padding(.bottom, 10).padding(.leading, 16).padding(.trailing, 12)

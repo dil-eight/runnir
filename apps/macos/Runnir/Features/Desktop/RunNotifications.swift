@@ -21,11 +21,11 @@ struct RunNotification: Equatable, Sendable {
         let name = "\(pr.repository) #\(pr.number)"
         switch pr.ci {
         case .failed:
-            let failed = pr.ciFailed == 1 ? "1 of \(pr.ciRuns) checks failed" : "\(pr.ciFailed) of \(pr.ciRuns) checks failed"
+            let failed = String(localized: "\(pr.ciFailed) of \(pr.ciRuns) checks failed")
             return RunNotification(id: "pr:\(pr.id):failed", kind: .pullRequestChecks, succeeded: false,
                                    title: String(localized: "Checks failed · \(name)"), body: String(localized: "\(pr.title) — \(failed)."), url: pr.ciURL ?? pr.htmlURL)
         case .passed:
-            let passed = pr.ciRuns == 1 ? "the check passed" : "all \(pr.ciRuns) checks passed"
+            let passed = String(localized: "all \(pr.ciRuns) checks passed")
             return RunNotification(id: "pr:\(pr.id):passed", kind: .pullRequestChecks, succeeded: true,
                                    title: String(localized: "Checks passed · \(name)"), body: String(localized: "\(pr.title) — \(passed)."), url: pr.htmlURL)
         default:

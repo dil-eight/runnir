@@ -35,7 +35,7 @@ struct UpdateStatus: View {
             case .idle:
                 EmptyView()
             case let .available(release):
-                head(String(localized: "arrow.down.circle"), RunnirTheme.primary, String(localized: "Update available"))
+                head("arrow.down.circle", RunnirTheme.primary, String(localized: "Update available"))
                 HStack(spacing: 6) {
                     Text("Runnir \(release.version)").foregroundStyle(RunnirTheme.secondaryForeground)
                     link("What's New", release.page)
@@ -46,7 +46,7 @@ struct UpdateStatus: View {
                     .accessibilityIdentifier("update-download")
             case let .downloading(release, received, total):
                 HStack {
-                    head(String(localized: "arrow.down.circle"), RunnirTheme.primary, String(localized: "Downloading \(release.version)"))
+                    head("arrow.down.circle", RunnirTheme.primary, String(localized: "Downloading \(release.version)"))
                     Spacer(minLength: 4)
                     if total > 0 {
                         Text(Self.percent(received, total)).font(.system(size: 11.5)).foregroundStyle(RunnirTheme.secondaryForeground)
@@ -62,17 +62,17 @@ struct UpdateStatus: View {
                 }
                 .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
             case let .verifying(release):
-                head(String(localized: "checkmark.shield"), RunnirTheme.primary, String(localized: "Checking \(release.version)…"))
+                head("checkmark.shield", RunnirTheme.primary, String(localized: "Checking \(release.version)…"))
                 UpdateProgressBar(fraction: nil)
                 note(String(localized: "Runnir checks that the download is signed and notarized by its developer."))
             case let .ready(release):
-                head(String(localized: "checkmark.circle.fill"), RunnirTheme.success, String(localized: "Runnir \(release.version) is ready"))
+                head("checkmark.circle.fill", RunnirTheme.success, String(localized: "Runnir \(release.version) is ready"))
                 note(String(localized: "Update restarts Runnir into the new version."))
                 Button { center.update() } label: { Text("Update").frame(maxWidth: .infinity) }
                     .buttonStyle(DesignButtonStyle(primary: true, compact: true))
                     .accessibilityIdentifier("update-now")
             case let .failed(release, message):
-                head(String(localized: "exclamationmark.triangle.fill"), RunnirTheme.destructive, String(localized: "Couldn't update"))
+                head("exclamationmark.triangle.fill", RunnirTheme.destructive, String(localized: "Couldn't update"))
                 note(message)
                 VStack(spacing: 8) {
                     Button { center.download() } label: { Text("Try Again").frame(maxWidth: .infinity) }
@@ -80,7 +80,7 @@ struct UpdateStatus: View {
                     link("Open on GitHub", release.page)
                 }
             case let .outsideApplications(release):
-                head(String(localized: "folder.badge.questionmark"), RunnirTheme.warning, String(localized: "Move to Applications"))
+                head("folder.badge.questionmark", RunnirTheme.warning, String(localized: "Move to Applications"))
                 note(String(localized: "Runnir \(release.version) is available. macOS runs this copy from a temporary folder, so Runnir can't replace it."))
                 link("Open on GitHub", release.page)
             }

@@ -383,7 +383,12 @@ struct WorkspaceRunsView: View {
         if found == 0 {
             VStack(alignment: .leading, spacing: 6) {
                 if searching {
-                    Text("No \(noun) match \u{201C}\(query.trimmingCharacters(in: .whitespacesAndNewlines))\u{201D}\(filter.isEmpty ? "" : " and the chosen filters").")
+                    let quoted = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if filter.isEmpty {
+                        Text("No \(noun) match \u{201C}\(quoted)\u{201D}.")
+                    } else {
+                        Text("No \(noun) match \u{201C}\(quoted)\u{201D} and the chosen filters.")
+                    }
                 } else {
                     Text("No \(noun) match the chosen filters.")
                 }
@@ -429,7 +434,7 @@ struct WorkspaceRunsView: View {
         }
         let hidden = RunPresentation.hiddenCount(branchRuns)
         if !narrowing, showingSuperseded || hidden > 0 {
-            Button(showingSuperseded ? "Hide superseded runs" : "\(hidden) superseded \(hidden == 1 ? "run" : "runs") hidden · Show") {
+            Button(showingSuperseded ? "Hide superseded runs" : "\(hidden) superseded runs hidden · Show") {
                 showingSuperseded.toggle()
             }
             .buttonStyle(.link).pointerStyle(.link).font(.system(size: 12)).padding(.horizontal, 10).padding(.vertical, 6)
@@ -460,7 +465,7 @@ struct WorkspaceRunsView: View {
     @ViewBuilder private var changeBlocks: some View {
         let changes = RunPresentation.changes(session.changes, runs: runsByID, branch: branch, matching: matchingIDs, filter: filter)
         searchState(found: changes.count, noun: "changes",
-                    summary: String(localized: "Showing \(changes.count) of \(session.changes.count) changes") + (session.historyComplete ? "" : String(localized: ". Older runs are on GitHub.")))
+                    summary: String(localized: "Showing \(changes.count) of \(session.changes.count) changes") + (session.historyComplete ? "" : ". Older runs are on GitHub."))
         ForEach(changes) { change in
             RunChangeBlock(change: change, runs: runsByID, selectedRunID: selectedRunID, expanded: $expanded,
                            hints: hints.filter { hint in change.pullRequest.map { hint.pullRequests.contains($0.number) } ?? false },

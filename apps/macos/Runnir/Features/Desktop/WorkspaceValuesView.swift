@@ -115,11 +115,9 @@ struct WorkspaceValuesView: View {
         }
         switch (model.namedByJobs.contains(environment), model.pickedByExpression) {
         case (true, true):
-            return "Jobs with environment: \(environment) get these values, and so do jobs whose environment an expression picks "
-                + "when you run them with \(environment)'s. A name left empty here gets the Repository's value."
+            return String(localized: "Jobs with environment: \(environment) get these values, and so do jobs whose environment an expression picks when you run them with \(environment)'s. A name left empty here gets the Repository's value.")
         case (false, true):
-            return "Jobs whose environment an expression picks get these values when you run them with \(environment)'s. "
-                + "A name left empty here gets the Repository's value, as on GitHub."
+            return String(localized: "Jobs whose environment an expression picks get these values when you run them with \(environment)'s. A name left empty here gets the Repository's value, as on GitHub.")
         default:
             return String(localized: "Jobs with environment: \(environment) get these values. A name left empty here gets the Repository's value, as on GitHub.")
         }
@@ -330,8 +328,9 @@ private struct WorkspaceValueRow: View {
         if missing { return String(localized: "Missing · \(readers)") }
         if row.inherited && !row.saved { return String(localized: "From the Repository · \(readers)") }
         if !row.overriddenBy.isEmpty {
-            let own = row.overriddenBy.count == 1 ? "sets its own" : "set their own"
-            return "\(readers) · \(ListFormatter.localizedString(byJoining: row.overriddenBy)) \(own)"
+            let others = ListFormatter.localizedString(byJoining: row.overriddenBy)
+            return row.overriddenBy.count == 1 ? String(localized: "\(readers) · \(others) sets its own")
+                                               : String(localized: "\(readers) · \(others) set their own")
         }
         return readers
     }

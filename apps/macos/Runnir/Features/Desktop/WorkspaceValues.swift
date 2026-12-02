@@ -307,10 +307,10 @@ final class WorkspaceValuesModel {
                 filled += 1
             }
         }
-        var parts = ["Filled \(filled) \(filled == 1 ? "value" : "values")."]
-        if notUsed > 0 { parts.append("\(notUsed) \(notUsed == 1 ? "name is" : "names are") not used by any workflow.") }
+        var parts = [String(localized: "Filled \(filled) values.")]
+        if notUsed > 0 { parts.append(String(localized: "\(notUsed) names are not used by any workflow.")) }
         if encrypted > 0 {
-            parts.append("\(encrypted) \(encrypted == 1 ? "value is" : "values are") encrypted by dotenvx and \(encrypted == 1 ? "was" : "were") not imported.")
+            parts.append(String(localized: "\(encrypted) values are encrypted by dotenvx and were not imported."))
         }
         let lines = file.problems.map { String($0.line) }
         if lines.count == 1 { parts.append(String(localized: "Line \(lines[0]) could not be read.")) }

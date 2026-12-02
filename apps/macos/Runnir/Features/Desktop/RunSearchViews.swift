@@ -21,7 +21,7 @@ struct DeepSearchFooter: View {
         VStack(alignment: .leading, spacing: 6) {
             switch model.deep {
             case .idle:
-                Button { model.searchGitHub() } label: { Label(String(localized: "Not found? Search GitHub\u{2026}"), systemImage: String(localized: "network")) }
+                Button { model.searchGitHub() } label: { Label(String(localized: "Not found? Search GitHub\u{2026}"), systemImage: "network") }
                     .buttonStyle(.link).pointerStyle(.link).disabled(!githubReady)
                     .help(githubReady ? "Read older runs from GitHub for this search; what it reads is kept in the search index"
                          : "Searching GitHub needs a signed-in account that can read this repository")

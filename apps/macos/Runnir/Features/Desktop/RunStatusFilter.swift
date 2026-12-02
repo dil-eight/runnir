@@ -205,7 +205,7 @@ struct StatusFilterMenu: View {
             .opacity(count == 0 && !on ? 0.5 : 1)
         }
         .buttonStyle(.hit)
-        .accessibilityLabel("\(label), \(count) \(count == 1 ? "run" : "runs")")
+        .accessibilityLabel(String(localized: "\(label), \(count) runs"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

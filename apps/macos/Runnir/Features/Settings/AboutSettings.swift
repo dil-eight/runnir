@@ -123,7 +123,7 @@ struct AboutSettingsSection: View {
             HStack {
                 Text("Third-party software")
                 Spacer()
-                if let catalog { Text(catalog.count == 1 ? "1 component" : "\(catalog.count) components").textCase(nil) }
+                if let catalog { Text(String(localized: "\(catalog.count) components")).textCase(nil) }
             }
         }
     }
@@ -140,7 +140,7 @@ struct AboutSettingsSection: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(Self.appName).font(.system(size: 17, weight: .semibold))
-                Text("Version \(versions.appVersion) · Core \(coreVersion ?? "not running")")
+                Text("Version \(versions.appVersion) · Core \(coreVersion ?? String(localized: "not running"))")
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                     .textSelection(.enabled)
                 HStack(spacing: 6) {
@@ -210,7 +210,7 @@ struct AboutSettingsSection: View {
                     .foregroundStyle(RunnirTheme.secondaryForeground)
                 Text(group.name).font(.system(size: 13, weight: .medium))
                 Spacer()
-                Text(group.components.count == 1 ? "1 component" : "\(group.components.count) components")
+                Text(String(localized: "\(group.components.count) components"))
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
             }
             .contentShape(Rectangle())

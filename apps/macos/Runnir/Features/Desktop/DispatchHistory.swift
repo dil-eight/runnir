@@ -23,7 +23,7 @@ enum DispatchHistory {
     static func leftOut(_ record: CoreDispatchRecord) -> String? {
         guard !record.omittedInputs.isEmpty else { return nil }
         let names = record.omittedInputs.joined(separator: ", ")
-        return record.omittedInputs.count == 1 ? "Left out because it looks secret: \(names)"
+        return record.omittedInputs.count == 1 ? String(localized: "Left out because it looks secret: \(names)")
                                                : String(localized: "Left out because they look secret: \(names)")
     }
 

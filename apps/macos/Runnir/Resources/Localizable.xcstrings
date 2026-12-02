@@ -7,7 +7,60 @@
     " " : {
 
     },
+    " · %lld jobs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : " · %lld job"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : " · %lld jobs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    " · %lld repositories" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : " · %lld repository"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : " · %lld repositories"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     " / %@" : {
+
+    },
+    " Counted since %@." : {
+
+    },
+    ".github/workflows/%@" : {
+
+    },
+    "·" : {
 
     },
     "%@  ·  %lld problems" : {
@@ -16,6 +69,82 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@  ·  %2$lld problems"
+          }
+        }
+      }
+    },
+    "%@ — %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@."
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ set their own" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ set their own"
+          }
+        }
+      }
+    },
+    "%@ · %@ sets its own" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ sets its own"
+          }
+        }
+      }
+    },
+    "%@ · act %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · act %2$@%3$@"
+          }
+        }
+      }
+    },
+    "%@ · default branch %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · default branch %2$@"
+          }
+        }
+      }
+    },
+    "%@ · on this Mac, in the macOS sandbox" : {
+
+    },
+    "%@ · output" : {
+
+    },
+    "%@ · the whole log opens in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · the whole log opens in %2$@"
           }
         }
       }
@@ -30,81 +159,12 @@
         }
       }
     },
-    "%@ %@ on this Mac without any isolation" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ on this Mac without any isolation"
-          }
-        }
-      }
-    },
-    "%@ %@ on this Mac, not in a container" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ on this Mac, not in a container"
-          }
-        }
-      }
-    },
-    "%@ %@ · titles, commits, branches and authors" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ · titles, commits, branches and authors"
-          }
-        }
-      }
-    },
     "%@ A fine-grained token needs Pull requests: Read-only for %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ A fine-grained token needs Pull requests: Read-only for %2$@."
-          }
-        }
-      }
-    },
-    "%@ Choose whose values this run gets: an environment's first, then the Repository's." : {
-
-    },
-    "%@ Counts leave once a day and carry no time finer than the day. Data is stored by PostHog in the United States." : {
-
-    },
-    "%@ Data is stored by PostHog in the United States. You can change this or turn everything off in Settings › Privacy." : {
-
-    },
-    "%@ Runnir Desktop needs Pull requests (read) on %@. Check the app's permissions on GitHub." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ Runnir Desktop needs Pull requests (read) on %2$@. Check the app's permissions on GitHub."
-          }
-        }
-      }
-    },
-    "%@ Runnir Desktop needs Pull requests (read) on %@; %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ Runnir Desktop needs Pull requests (read) on %2$@; %3$@"
-          }
-        }
-      }
-    },
-    "%@ The token needs the repo scope for %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ The token needs the repo scope for %2$@."
           }
         }
       }
@@ -141,7 +201,16 @@
     "%@ changed on disk. Your edits are still here and have not been saved." : {
 
     },
+    "%@ Choose whose values this run gets: an environment's first, then the Repository's." : {
+
+    },
     "%@ could not be reached" : {
+
+    },
+    "%@ Counts leave once a day and carry no time finer than the day. Data is stored by PostHog in the United States." : {
+
+    },
+    "%@ Data is stored by PostHog in the United States. You can change this or turn everything off in Settings › Privacy." : {
 
     },
     "%@ did not let this token list repositories" : {
@@ -167,6 +236,9 @@
 
     },
     "%@ is not in Runnir" : {
+
+    },
+    "%@ is not in this run" : {
 
     },
     "%@ is still going. Closing the workspace's last window stops the run and removes its containers." : {
@@ -200,6 +272,32 @@
     "%@ opens the window from any app. The menu bar item shows the same list." : {
 
     },
+    "%@ run on this Mac without any isolation" : {
+
+    },
+    "%@ run on this Mac, not in a container" : {
+
+    },
+    "%@ Runnir Desktop needs Pull requests (read) on %@; %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Runnir Desktop needs Pull requests (read) on %2$@; %3$@"
+          }
+        }
+      }
+    },
+    "%@ Runnir Desktop needs Pull requests (read) on %@. Check the app's permissions on GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Runnir Desktop needs Pull requests (read) on %2$@. Check the app's permissions on GitHub."
+          }
+        }
+      }
+    },
     "%@ runs in a new run of %@ with %@. Other inputs keep their defaults." : {
       "localizations" : {
         "en" : {
@@ -220,44 +318,21 @@
         }
       }
     },
-    "%@ · %@" : {
+    "%@ runs on this Mac without any isolation" : {
+
+    },
+    "%@ runs on this Mac, not in a container" : {
+
+    },
+    "%@ The token needs the repo scope for %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ · %2$@"
+            "value" : "%1$@ The token needs the repo scope for %2$@."
           }
         }
       }
-    },
-    "%@ · act %@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · act %2$@%3$@"
-          }
-        }
-      }
-    },
-    "%@ · default branch %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · default branch %2$@"
-          }
-        }
-      }
-    },
-    "%@ · output" : {
-
-    },
-    "%@'s values" : {
-
-    },
-    "%@'s values first, then the Repository's" : {
-
     },
     "%@, %@" : {
       "localizations" : {
@@ -269,12 +344,34 @@
         }
       }
     },
-    "%@, %lld %@" : {
+    "%@, %lld runs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@, %2$lld %3$@"
+            "value" : "%1$@: %2$@"
           }
         }
       }
@@ -325,37 +422,221 @@
     "%@. The jobs waiting for it go on." : {
 
     },
-    "%@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$@"
-          }
-        }
-      }
+    "%@'s values" : {
+
+    },
+    "%@'s values first, then the Repository's" : {
+
     },
     "%lld" : {
 
     },
-    "%lld %@ · %lld %@ ticked" : {
+    "%lld components" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld %2$@ · %3$lld %4$@ ticked"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld component"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld components"
+                }
+              }
+            }
           }
         }
       }
     },
-    "%lld components" : {
-
-    },
     "%lld counts waiting" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld count waiting"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld counts waiting"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld CPUs · %@ memory · %@ timeout" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld CPU · %@ memory · %@ timeout"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld CPUs · %@ memory · %@ timeout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld earlier lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld earlier runs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier runs"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld empty" : {
 
+    },
+    "%lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld in the search index" : {
+
+    },
+    "%lld jobs ticked" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld job ticked"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jobs ticked"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld local runs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld local run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld local runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld matched." : {
+
+    },
+    "%lld names are not used by any workflow." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld name is not used by any workflow."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld names are not used by any workflow."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld of %lld" : {
       "localizations" : {
@@ -363,6 +644,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld checks failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld checks failed"
           }
         }
       }
@@ -377,15 +668,247 @@
         }
       }
     },
+    "%lld older commits" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld older commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld older commits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld recovery copies" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recovery copy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recovery copies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld repositories" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld repository"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld repositories"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld repositories skipped: Runnir can't read their Actions." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld repository skipped: Runnir can't read its Actions."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld repositories skipped: Runnir can't read their Actions."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs · titles, commits, branches and authors" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld run · titles, commits, branches and authors"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runs · titles, commits, branches and authors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs failed" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld run failed"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runs failed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs in progress" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld run in progress"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runs in progress"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld saved runs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld selected" : {
 
     },
-    "%lld superseded %@ hidden · Show" : {
+    "%lld starred repositories" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld superseded %2$@ hidden · Show"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld starred repository"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld starred repositories"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld superseded runs hidden · Show" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld superseded run hidden · Show"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld superseded runs hidden · Show"
+                }
+              }
+            }
           }
         }
       }
@@ -396,19 +919,82 @@
     "%lld unread notifications" : {
 
     },
+    "%lld values are encrypted by dotenvx and were not imported." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld value is encrypted by dotenvx and was not imported."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld values are encrypted by dotenvx and were not imported."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld workflows" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workflow"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workflows"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld workspaces" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workspace"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workspaces"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%llu" : {
 
     },
-    ".github/workflows/%@" : {
+    "↩ open   ⌘↩ new window   esc close" : {
+
+    },
+    "⌘K" : {
 
     },
     "0 of 0" : {
-
-    },
-    "1 component" : {
-
-    },
-    "1 count waiting" : {
 
     },
     "99+" : {
@@ -417,19 +1003,50 @@
     "A container is not a security sandbox" : {
 
     },
+    "A file with that name already exists in .github/workflows." : {
+
+    },
+    "A job it needs did not succeed, and its if has no status check, so GitHub held it back." : {
+
+    },
     "A local run of this workspace is in progress" : {
+
+    },
+    "A local run of this workspace is still going. Stop it before starting another." : {
 
     },
     "A new name for this preset." : {
 
     },
+    "A newer commit%@%@. Cancel this run to save runner time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A newer commit%1$@%2$@. Cancel this run to save runner time."
+          }
+        }
+      }
+    },
     "A secret you give an agent passes through it and its model before it reaches Runnir. Runnir keeps it in Keychain on this Mac and never returns it to a client; only names and variables' values are listed." : {
+
+    },
+    "A ticked workflow or job is no longer in the working tree. Review the run again." : {
 
     },
     "A token Runnir can use:" : {
 
     },
-    "API URL" : {
+    "A workflow can have at most %lld presets." : {
+
+    },
+    "A workspace can have at most %lld favorite workflows." : {
+
+    },
+    "About Runnir" : {
+
+    },
+    "actionlint gave no position" : {
 
     },
     "Add" : {
@@ -441,7 +1058,19 @@
     "Add %@ to the token's repository access on GitHub, or create a token that includes it." : {
 
     },
+    "Add a server and sign in to it with a personal access token kept in your Keychain" : {
+
+    },
+    "Add a workflow file to .github/workflows" : {
+
+    },
+    "Add a workflow file with one job you can run by hand" : {
+
+    },
     "Add Concurrency" : {
+
+    },
+    "Add concurrency…" : {
 
     },
     "Add Enterprise Server" : {
@@ -456,23 +1085,55 @@
     "Add Local Clone..." : {
 
     },
-    "Add a workflow file to .github/workflows" : {
-
-    },
-    "Add a workflow file with one job you can run by hand" : {
-
-    },
-    "Add concurrency…" : {
-
-    },
     "Add to favorites" : {
 
     },
     "Add to favorites; favorites come first" : {
 
     },
+    "Adds a file to .github/workflows with one job you can run by hand, on GitHub after you push it or here with Run Locally. Nothing is committed." : {
+
+    },
+    "after %@" : {
+
+    },
+    "After %@ succeeds" : {
+
+    },
+    "After merge · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "After merge · %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Agents can also start and stop local runs, start workflows on GitHub, cancel and re-run runs, and ask to save values, without a click. Runnir still asks you in the workspace's window before saving values and before running macOS jobs without the sandbox. Off: agents can only read." : {
 
+    },
+    "all %lld checks passed" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "the check passed"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "all %lld checks passed"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "All output" : {
 
@@ -501,10 +1162,28 @@
     "Analytics ID" : {
 
     },
+    "Anonymous counts of installs and saved minutes by default; screens and actions only with your permission" : {
+
+    },
+    "Another app already uses %@. Choose another shortcut." : {
+
+    },
+    "Another copy of Runnir that is running keeps the analytics settings." : {
+
+    },
     "Another copy of this Runnir serves MCP clients, or its folder's path is too long for a socket." : {
 
     },
+    "Another Runnir instance is already running the Core." : {
+
+    },
     "Another search of this repository is still running." : {
+
+    },
+    "Apache License 2.0" : {
+
+    },
+    "API URL" : {
 
     },
     "Approve" : {
@@ -516,10 +1195,26 @@
     "Approve the deployment of run #%@?" : {
 
     },
+    "Approve the deployment so %@ runs" : {
+
+    },
     "Approve the deployment to %@?" : {
 
     },
+    "Approved the deployment to %@; run #%@ goes on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Approved the deployment to %1$@; run #%2$@ goes on."
+          }
+        }
+      }
+    },
     "Artifacts" : {
+
+    },
+    "Ask for Touch ID or your Mac's password before Runnir sends a run to GitHub" : {
 
     },
     "Ask GitHub to cancel this run" : {
@@ -537,13 +1232,58 @@
     "Asking GitHub what the token can do..." : {
 
     },
+    "at %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "at %1$@%2$@"
+          }
+        }
+      }
+    },
     "At launch and once a day; Runnir asks GitHub for its releases without your token. Updates install only when you click Update." : {
+
+    },
+    "At most %lld repositories can be starred." : {
 
     },
     "Attempt %lld" : {
 
     },
+    "Attempt %lld %@ from Runnir on this Mac, %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Attempt %1$lld %2$@ from Runnir on this Mac, %3$@."
+          }
+        }
+      }
+    },
+    "Attempt %lld was not started from this Mac." : {
+
+    },
+    "Attempts %@ and %lld were not started from this Mac." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Attempts %1$@ and %2$lld were not started from this Mac."
+          }
+        }
+      }
+    },
+    "Authorization" : {
+
+    },
+    "Authorization was declined on GitHub." : {
+
+    },
     "Back" : {
+
+    },
+    "Back to the floating layer" : {
 
     },
     "Back Up and Reset" : {
@@ -552,10 +1292,16 @@
     "Back Up and Reset..." : {
 
     },
-    "Back to the floating layer" : {
+    "Basic counts" : {
 
     },
     "Basic Counts Only" : {
+
+    },
+    "Basic counts, plus which screens, panels and actions you use and how runs and syncs turn out, with a random id not linked to you, your Mac or GitHub." : {
+
+    },
+    "Bearer %@" : {
 
     },
     "Beta" : {
@@ -570,16 +1316,19 @@
     "Branch or tag" : {
 
     },
-    "By Server" : {
+    "Bring back the closed pull requests removed from this list" : {
+
+    },
+    "Bring back the runs removed from this list" : {
 
     },
     "By change" : {
 
     },
-    "COMPATIBILITY" : {
+    "By Server" : {
 
     },
-    "CPUs, memory and timeout for this workspace's local runs" : {
+    "Calls %@" : {
 
     },
     "Can't run on this Mac" : {
@@ -588,13 +1337,19 @@
     "Cancel" : {
 
     },
-    "Cancel Run" : {
+    "cancel or re-run runs" : {
 
     },
     "Cancel requested. GitHub is stopping the run." : {
 
     },
+    "Cancel Run" : {
+
+    },
     "Cancel run #%@?" : {
+
+    },
+    "Cannot start" : {
 
     },
     "Change…" : {
@@ -606,28 +1361,37 @@
     "Check Again" : {
 
     },
-    "Check Token" : {
-
-    },
     "Check before running" : {
 
     },
     "Check every workflow file with actionlint, offline" : {
 
     },
-    "Check for Updates" : {
+    "Check failed" : {
 
     },
-    "Check for Updates..." : {
+    "Check for Updates" : {
 
     },
     "Check for updates automatically" : {
 
     },
+    "Check for Updates..." : {
+
+    },
     "Check the token's repository access and permissions on %@. The list shows what was read last." : {
 
     },
+    "Check Token" : {
+
+    },
     "Check where the Runnir Desktop app is installed and what it may reach. The list shows what was read last." : {
+
+    },
+    "Checked %@" : {
+
+    },
+    "Checking %@…" : {
 
     },
     "Checking access to %@..." : {
@@ -657,10 +1421,16 @@
     "Checking..." : {
 
     },
+    "Checks failed · %@" : {
+
+    },
+    "Checks passed · %@" : {
+
+    },
     "Choose" : {
 
     },
-    "Choose File…" : {
+    "Choose a .env file to fill values from. Nothing is saved until you press Save." : {
 
     },
     "Choose a branch and inputs, review, then start this workflow on GitHub" : {
@@ -669,7 +1439,13 @@
     "Choose a folder where this repository is already cloned. Runnir does not clone repositories." : {
 
     },
+    "Choose a local Git working tree. Runnir changes a workflow file in it only when you save that file." : {
+
+    },
     "Choose a local Git working tree. You can connect GitHub later." : {
+
+    },
+    "Choose a preset" : {
 
     },
     "Choose a repository" : {
@@ -678,7 +1454,22 @@
     "Choose a run to see its jobs, steps and logs." : {
 
     },
+    "Choose File…" : {
+
+    },
     "Choose the workspace's folder again to give Runnir access to it" : {
+
+    },
+    "CI cancelled" : {
+
+    },
+    "CI not readable" : {
+
+    },
+    "CI of some pull requests can't be shown: Runnir Desktop needs Pull requests: Read-only. The app's owner adds it on GitHub, then each installation accepts it." : {
+
+    },
+    "CI of some pull requests can't be shown: the token needs Pull requests: Read-only (a fine-grained token) for their repositories." : {
 
     },
     "Classic token" : {
@@ -690,6 +1481,9 @@
     "Claude Code, Codex and other MCP clients can read your workspaces' workflows, what a scenario starts, runs on GitHub with their jobs and logs, and local runs, and list the values local runs read." : {
 
     },
+    "Clear all" : {
+
+    },
     "Clear All Caches" : {
 
     },
@@ -699,19 +1493,10 @@
     "Clear Cache" : {
 
     },
+    "Clear cache of a workspace" : {
+
+    },
     "Clear Cache…" : {
-
-    },
-    "Clear History" : {
-
-    },
-    "Clear Search Index" : {
-
-    },
-    "Clear Search Index…" : {
-
-    },
-    "Clear all" : {
 
     },
     "Clear every workspace's cache?" : {
@@ -720,10 +1505,19 @@
     "Clear filters" : {
 
     },
+    "Clear History" : {
+
+    },
     "Clear history..." : {
 
     },
     "Clear search" : {
+
+    },
+    "Clear Search Index" : {
+
+    },
+    "Clear Search Index…" : {
 
     },
     "Clear the cache of %@?" : {
@@ -747,10 +1541,10 @@
     "Close" : {
 
     },
-    "Close Settings" : {
+    "Close notifications" : {
 
     },
-    "Close notifications" : {
+    "Close Settings" : {
 
     },
     "Close the log" : {
@@ -760,6 +1554,9 @@
 
     },
     "Closed" : {
+
+    },
+    "CLOSED TODAY" : {
 
     },
     "Closing a window does not remove its workspace." : {
@@ -778,6 +1575,12 @@
 
     },
     "Compare..." : {
+
+    },
+    "COMPATIBILITY" : {
+
+    },
+    "Confirm manual runs with Touch ID" : {
 
     },
     "Confirm that the macOS jobs run on this Mac without a container" : {
@@ -811,6 +1614,9 @@
     "Connect GitHub to change runs." : {
 
     },
+    "Connect GitHub to run workflows." : {
+
+    },
     "Connect GitHub to see jobs and logs." : {
 
     },
@@ -824,6 +1630,12 @@
 
     },
     "Connect GitHub…" : {
+
+    },
+    "Connecting to Core..." : {
+
+    },
+    "Container engine" : {
 
     },
     "Copied" : {
@@ -845,10 +1657,13 @@
     "Copy Again" : {
 
     },
+    "Copy all of this output" : {
+
+    },
     "Copy Details" : {
 
     },
-    "Copy all of this output" : {
+    "Copy of %@ made by actions/checkout, with uncommitted changes and without .gitignore'd files; not mounted live" : {
 
     },
     "Copy the app, Core and macOS versions" : {
@@ -858,6 +1673,12 @@
 
     },
     "Copy the value" : {
+
+    },
+    "Core could not open this repository" : {
+
+    },
+    "Core unavailable" : {
 
     },
     "Could not reload from GitHub; showing the last jobs." : {
@@ -870,6 +1691,18 @@
 
     },
     "Couldn't load older runs." : {
+
+    },
+    "Couldn't update" : {
+
+    },
+    "Counted today, sent from tomorrow" : {
+
+    },
+    "CPUs, memory and timeout for this workspace's local runs" : {
+
+    },
+    "Current branch" : {
 
     },
     "Delete" : {
@@ -887,6 +1720,9 @@
     "Delete Recovery Copies…" : {
 
     },
+    "Delete saved activity that downloads again; local run history and presets stay" : {
+
+    },
     "Delete the preset “%@”?" : {
 
     },
@@ -897,6 +1733,12 @@
 
     },
     "Delete…" : {
+
+    },
+    "Depends on a condition: %@" : {
+
+    },
+    "Deploys to %@; GitHub may wait for an approval" : {
 
     },
     "Describe the problem there without repository names, code, logs or secrets. Security problems go through SECURITY.md, not a public issue." : {
@@ -926,7 +1768,13 @@
     "Do you want to save the changes you made to %lld workflow files?" : {
 
     },
+    "Docker socket · home directory" : {
+
+    },
     "Does not run in this scenario" : {
+
+    },
+    "Does not run in this scenario: %@" : {
 
     },
     "Don't Save" : {
@@ -941,13 +1789,19 @@
     "Download" : {
 
     },
+    "Download needed" : {
+
+    },
     "Downloaded %lld percent" : {
+
+    },
+    "Downloading %@" : {
 
     },
     "Draft" : {
 
     },
-    "ENGINE AND TOOLS" : {
+    "Earlier lines · the whole log opens in %@" : {
 
     },
     "Earlier runs" : {
@@ -959,16 +1813,34 @@
     "Edit Token on GitHub..." : {
 
     },
+    "Edited · %@" : {
+
+    },
     "Edited · unsaved" : {
 
     },
     "Editor" : {
 
     },
+    "ENGINE AND TOOLS" : {
+
+    },
+    "Enter a full URL, such as https://github.company.com." : {
+
+    },
+    "Enter the URL." : {
+
+    },
     "Enter this code on GitHub:" : {
 
     },
+    "Entered for this run" : {
+
+    },
     "Environments named in workflows or set up on GitHub. Runnir asks again on every run." : {
+
+    },
+    "Every job gets these values, unless its environment sets its own. Kept in Keychain on this Mac." : {
 
     },
     "Everything sent is the same." : {
@@ -986,10 +1858,22 @@
     "Failed" : {
 
     },
+    "Failed · %@" : {
+
+    },
+    "Failed · exit code %lld" : {
+
+    },
     "Failures and successes" : {
 
     },
+    "Failures and successes, or failures only" : {
+
+    },
     "Failures only" : {
+
+    },
+    "Favorites are not available." : {
 
     },
     "File" : {
@@ -1013,13 +1897,25 @@
     "Fill values from a .env file of this repository or one you choose; nothing is saved until you press Save" : {
 
     },
+    "Filled %lld values." : {
+
+    },
+    "Fills the form with these values; nothing is sent" : {
+
+    },
     "Filter by status, or to the runs started from Runnir" : {
 
     },
     "Filter runs" : {
 
     },
+    "Fine-grained token" : {
+
+    },
     "Fine-grained token (recommended)" : {
+
+    },
+    "Finished · took %@" : {
 
     },
     "First" : {
@@ -1043,19 +1939,68 @@
     "Forgets what Runnir sent to this repository. Runs on GitHub are not affected." : {
 
     },
+    "Forgotten when you press Save" : {
+
+    },
+    "Found" : {
+
+    },
+    "FOUND ON GITHUB · %lld" : {
+
+    },
+    "Found, not verified" : {
+
+    },
+    "From the Repository · %@" : {
+
+    },
     "Get beta versions" : {
 
     },
     "GitHub" : {
 
     },
-    "GitHub Enterprise" : {
-
-    },
     "GitHub accepted the request, but the run has not appeared yet. It will show with the recent runs when it starts." : {
 
     },
     "GitHub accepted the request, but the run has not changed yet. Reload runs in a moment." : {
+
+    },
+    "GitHub accepted the request. Waiting for the run to start..." : {
+
+    },
+    "GitHub account" : {
+
+    },
+    "GitHub Actions minutes · %lld runs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "GitHub Actions minutes · %lld run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "GitHub Actions minutes · %lld runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "GitHub answered %lld" : {
+
+    },
+    "GitHub authentication failed. Sign in again." : {
+
+    },
+    "GitHub can't be reached." : {
 
     },
     "GitHub can't be reached. Showing runs from" : {
@@ -1070,10 +2015,22 @@
     "GitHub could not be reached." : {
 
     },
+    "GitHub could not be reached. Check the connection and try again." : {
+
+    },
     "GitHub could not be reached. Nothing was changed." : {
 
     },
     "GitHub could not be searched now." : {
+
+    },
+    "GitHub credentials are not available." : {
+
+    },
+    "GitHub denied access to this resource." : {
+
+    },
+    "GitHub did not allow starting this workflow: Runnir Desktop or your account lacks a permission." : {
 
     },
     "GitHub did not allow this" : {
@@ -1085,13 +2042,31 @@
     "GitHub did not let Runnir list repositories" : {
 
     },
+    "GitHub did not send the download of %@." : {
+
+    },
+    "GitHub does not accept this token: it may be mistyped, expired or revoked." : {
+
+    },
     "GitHub does not show this run" : {
+
+    },
+    "GitHub Enterprise" : {
+
+    },
+    "GitHub Enterprise servers" : {
 
     },
     "GitHub is limiting requests" : {
 
     },
+    "GitHub is limiting requests right now. Wait a moment and try again." : {
+
+    },
     "GitHub is limiting requests. Nothing was changed; try again later." : {
+
+    },
+    "GitHub is limiting requests. Try again in a moment." : {
 
     },
     "GitHub is limiting requests. Try again later." : {
@@ -1103,6 +2078,9 @@
     "GitHub is rate-limiting requests. Showing runs from" : {
 
     },
+    "GitHub keeps logs for a limited time. The job result and step list are still available." : {
+
+    },
     "GitHub no longer accepts the saved sign-in, for example because it was revoked. Sign in again to %@; nothing else needs to change." : {
 
     },
@@ -1112,13 +2090,59 @@
     "GitHub no longer accepts the saved sign-in. Sign in again to change runs." : {
 
     },
+    "GitHub no longer accepts the saved sign-in. Sign in again to run workflows." : {
+
+    },
     "GitHub no longer accepts the saved sign-in. Sign in again to see jobs and logs." : {
 
     },
     "GitHub no longer accepts the token, for example because it expired or was revoked. Sign in again with a new token or with the Runnir Desktop app." : {
 
     },
+    "GitHub no longer has this log." : {
+
+    },
+    "GitHub or Runnir Core could not be reached. Try again." : {
+
+    },
+    "GitHub ran no job for it in this run." : {
+
+    },
+    "GitHub rate limit reached. Try again later." : {
+
+    },
+    "GitHub refused the approval: %@" : {
+
+    },
+    "GitHub refused to start %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "GitHub refused to start %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "GitHub refused to start the workflow: %@" : {
+
+    },
     "GitHub refused: %@" : {
+
+    },
+    "GitHub rejected the request." : {
+
+    },
+    "GitHub response could not be decoded." : {
+
+    },
+    "GitHub returned an invalid response." : {
+
+    },
+    "GitHub returned an unexpected answer. Try again." : {
+
+    },
+    "GitHub returned server error %lld." : {
 
     },
     "GitHub runs the version of this workflow on %@, not your local copy. Running starts it on GitHub's runners; it is not undone by closing Runnir." : {
@@ -1127,13 +2151,31 @@
     "GitHub search is paused: the rate limit is used up%@. Saved runs and the search index still work." : {
 
     },
+    "GitHub serves a job's log once the job has completed. The step list on the left updates while it runs; Open on GitHub shows the live output." : {
+
+    },
+    "GitHub sign-in is not available for this build of Runnir." : {
+
+    },
     "GitHub sign-in is not available." : {
 
     },
     "GitHub workflows and runs appear here once the Core has opened this repository." : {
 
     },
+    "GitHub would not start it in this scenario. Here it gets another event, so a step that checks what started it, such as a tag name, may fail. To run it as GitHub would, choose a scenario that starts it." : {
+
+    },
+    "GitHub would not start it in this scenario. Here it gets the %@ event of this branch, so a step that checks what started it, such as a tag name, may fail. To run it as GitHub would, choose a scenario that starts it." : {
+
+    },
+    "github_pat_… or ghp_…" : {
+
+    },
     "GitHub.com" : {
+
+    },
+    "GitHub's answer could not be read" : {
 
     },
     "Give Runnir Access..." : {
@@ -1163,40 +2205,67 @@
     "History" : {
 
     },
+    "History cleared." : {
+
+    },
+    "https://github.company.com" : {
+
+    },
+    "https://github.company.com/api/v3" : {
+
+    },
     "I trust this workflow and repository" : {
 
     },
     "I understand: run these jobs on this Mac without the sandbox" : {
 
     },
-    "Import .env" : {
+    "if: %@" : {
 
     },
-    "Import Repository..." : {
+    "ignored by Git" : {
+
+    },
+    "Import .env" : {
 
     },
     "Import a repository to begin" : {
 
     },
-    "In This Repository" : {
+    "Import Repository" : {
+
+    },
+    "Import Repository..." : {
+
+    },
+    "in %@" : {
 
     },
     "In progress" : {
 
     },
+    "IN THE SEARCH INDEX · %lld" : {
+
+    },
     "In this repository" : {
 
     },
+    "In This Repository" : {
+
+    },
+    "IN THIS REPOSITORY" : {
+
+    },
     "Inputs" : {
+
+    },
+    "Install on Repositories..." : {
 
     },
     "Install Runnir Desktop on more accounts or repositories on GitHub" : {
 
     },
     "Install Runnir Desktop on more repositories on GitHub" : {
-
-    },
-    "Install on Repositories..." : {
 
     },
     "Install the Runnir Desktop app on your account or an organization, and choose the repositories it may reach." : {
@@ -1214,6 +2283,12 @@
     "It was deleted on GitHub, or this account can no longer see the repository. Its title, commit, branch and time are still on this Mac; its jobs, steps and logs are read from GitHub." : {
 
     },
+    "Its condition is false for this run." : {
+
+    },
+    "Its condition reads something only the run knew, so Runnir cannot tell." : {
+
+    },
     "Its saved activity and local run history are deleted from this Mac. Nothing in any repository changes." : {
 
     },
@@ -1223,25 +2298,111 @@
     "Job Logs" : {
 
     },
-    "Jobs are listed without their order. %@ Why jobs were skipped cannot be told either." : {
+    "Jobs are listed without their order: the workflow file could not be read at this commit. Why jobs were skipped cannot be told either." : {
 
     },
-    "Jobs are listed without their order: the workflow file could not be read at this commit. Why jobs were skipped cannot be told either." : {
+    "Jobs are listed without their order. %@ Why jobs were skipped cannot be told either." : {
 
     },
     "Jobs are not shown while the file has a problem." : {
 
     },
-    "Keep Running" : {
+    "Jobs whose environment an expression picks get these values when you run them with %@'s. A name left empty here gets the Repository's value, as on GitHub." : {
+
+    },
+    "Jobs with environment: %@ get these values, and so do jobs whose environment an expression picks when you run them with %@'s. A name left empty here gets the Repository's value." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Jobs with environment: %1$@ get these values, and so do jobs whose environment an expression picks when you run them with %2$@'s. A name left empty here gets the Repository's value."
+          }
+        }
+      }
+    },
+    "Jobs with environment: %@ get these values. A name left empty here gets the Repository's value, as on GitHub." : {
 
     },
     "Keep job logs on this Mac" : {
 
     },
+    "Keep Running" : {
+
+    },
     "Kept for the workspace and used by its next local runs." : {
 
     },
+    "Keychain did not list the saved values. %@" : {
+
+    },
+    "Keychain did not save the changes. %@" : {
+
+    },
+    "Keychain did not save the entered values, so the run did not start. %@ Turn off “%@” to run without saving them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Keychain did not save the entered values, so the run did not start. %1$@ Turn off “%2$@” to run without saving them."
+          }
+        }
+      }
+    },
+    "Keychain refused access" : {
+
+    },
+    "Keychain refused access · empty in this run" : {
+
+    },
+    "Last %lld lines · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last %1$lld lines · %2$@"
+          }
+        }
+      }
+    },
+    "Last %lld of %@ lines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last %1$lld of %2$@ lines"
+          }
+        }
+      }
+    },
+    "Last %lld of %@ lines · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last %1$lld of %2$@ lines · %3$@"
+          }
+        }
+      }
+    },
     "Last run" : {
+
+    },
+    "Leave ?… and #… out of the URL." : {
+
+    },
+    "Leave the user name and password out of the URL." : {
+
+    },
+    "Left out because it looks secret: %@" : {
+
+    },
+    "Left out because they look secret: %@" : {
+
+    },
+    "Less %@" : {
+
+    },
+    "Let Claude Code or Codex read runs and logs, start local runs and act on GitHub; turn actions off" : {
 
     },
     "Licenses are missing from this build." : {
@@ -1253,6 +2414,15 @@
     "Limits for this workspace" : {
 
     },
+    "Line %@ could not be read." : {
+
+    },
+    "Lines %@ could not be read." : {
+
+    },
+    "Lines are matched to steps by time, so a step's output can appear under a neighbouring step." : {
+
+    },
     "List" : {
 
     },
@@ -1260,6 +2430,12 @@
 
     },
     "Live · updating every %lld s" : {
+
+    },
+    "Loading activity…" : {
+
+    },
+    "Loading branches..." : {
 
     },
     "Loading jobs..." : {
@@ -1283,13 +2459,28 @@
     "Loading..." : {
 
     },
+    "Local · %@" : {
+
+    },
+    "Local · not a GitHub run" : {
+
+    },
     "Local repositories and offline validation work without signing in." : {
 
     },
     "Local run" : {
 
     },
+    "Local run failed · %@" : {
+
+    },
+    "Local run passed · %@" : {
+
+    },
     "Local runs" : {
+
+    },
+    "Local runs are in beta: act runs a workflow close to GitHub but not the same way, so a job can fail here and pass on GitHub. Check a failure on GitHub before changing the workflow for it." : {
 
     },
     "Local runs can be reviewed once the Core has opened this repository." : {
@@ -1298,13 +2489,19 @@
     "Local runs start in Runnir Core, which has not opened this repository yet" : {
 
     },
-    "Local · %@" : {
+    "Local runs use the act bundled with Runnir (%@), the version they were verified with." : {
 
     },
-    "Local · not a GitHub run" : {
+    "Local runs use the act bundled with Runnir, the version they were verified with." : {
+
+    },
+    "Local session could not be read. Your repository files have not been changed." : {
 
     },
     "Locate / Grant Access..." : {
+
+    },
+    "Locate Repository" : {
 
     },
     "Locate this repository" : {
@@ -1319,10 +2516,22 @@
     "Log not loaded" : {
 
     },
+    "logs %@" : {
+
+    },
+    "Logs for this job have expired" : {
+
+    },
     "Logs kept so far are deleted from this Mac." : {
 
     },
+    "Logs of finished jobs open offline and are not downloaded again" : {
+
+    },
     "Logs of finished jobs open offline and are not downloaded again. They can contain output your workflows print; they stay in Runnir's folder on this Mac, up to 100 MB per workspace." : {
+
+    },
+    "Look for a new version of Runnir, turn automatic checks off, and get beta versions from 1.0" : {
 
     },
     "Looked through %@ runs%@. Narrow the search with branch:, author: or after:, or search deeper." : {
@@ -1338,19 +2547,19 @@
     "Looking for .env files…" : {
 
     },
-    "MCP clients" : {
+    "macOS has notifications from Runnir turned off." : {
 
     },
-    "MCP clients can reach Runnir while it runs." : {
+    "macOS jobs cannot run in a container, so act runs them on this Mac in the macOS sandbox. They cannot read your home folder outside this repository, write outside the run's folder or use your Keychain. They do use this Mac's macOS, Xcode and tools and the network, CPU and memory limits do not apply, and processes they leave running keep running. Steps that need root, another Xcode or your signing certificates fail, and so does xcodebuild test: Xcode's tests cannot reach Xcode from inside the sandbox. swift test works." : {
 
     },
     "Manage Authorization on GitHub..." : {
 
     },
-    "Manage Repository Access..." : {
+    "Manage in Secrets and Variables" : {
 
     },
-    "Manage in Secrets and Variables" : {
+    "Manage Repository Access..." : {
 
     },
     "Manual" : {
@@ -1359,7 +2568,19 @@
     "Manual Runs" : {
 
     },
+    "Manual runs are set to be confirmed with Touch ID, but this Mac can't ask: %@ Nothing was sent. Turn the setting off in Settings › Runs, or set up Touch ID." : {
+
+    },
     "Mark all as read" : {
+
+    },
+    "matching “%@”" : {
+
+    },
+    "MCP clients" : {
+
+    },
+    "MCP clients can reach Runnir while it runs." : {
 
     },
     "Merge into" : {
@@ -1368,19 +2589,46 @@
     "Merged" : {
 
     },
-    "More Repositories..." : {
+    "Missing · %@" : {
+
+    },
+    "Missing · empty in this run" : {
+
+    },
+    "More %@" : {
 
     },
     "More re-run choices" : {
 
     },
-    "NOT IN THIS SCENARIO" : {
+    "More Repositories..." : {
+
+    },
+    "Move to Applications" : {
 
     },
     "Name" : {
 
     },
+    "Name: use 1 to %lld characters." : {
+
+    },
     "Names appear here when a workflow uses secrets.NAME or vars.NAME." : {
+
+    },
+    "needs %@" : {
+
+    },
+    "Needs %@" : {
+
+    },
+    "Network" : {
+
+    },
+    "Network connection is unavailable." : {
+
+    },
+    "Never mounted" : {
 
     },
     "New Classic Token..." : {
@@ -1389,7 +2637,13 @@
     "New Fine-Grained Token..." : {
 
     },
+    "New ones you open on GitHub show up here with their CI." : {
+
+    },
     "New Window" : {
+
+    },
+    "New Workflow File" : {
 
     },
     "New Workflow File..." : {
@@ -1401,20 +2655,55 @@
     "Next match" : {
 
     },
-    "No %@ match the chosen filters." : {
+    "No .env files in this repository." : {
 
     },
-    "No %@ match “%@”%@." : {
+    "No %@ match “%@” and the chosen filters." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "No %1$@ match “%2$@”%3$@."
+            "value" : "No %1$@ match “%2$@” and the chosen filters."
           }
         }
       }
     },
-    "No .env files in this repository." : {
+    "No %@ match “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No %1$@ match “%2$@”."
+          }
+        }
+      }
+    },
+    "No %@ match the chosen filters." : {
+
+    },
+    "No active workflows on GitHub for this repository." : {
+
+    },
+    "No changes since %@ · checked %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No changes since %1$@ · checked %2$@"
+          }
+        }
+      }
+    },
+    "No component matches “%@”." : {
+
+    },
+    "No Docker-compatible engine found" : {
+
+    },
+    "No engine needed" : {
+
+    },
+    "No failed or running runs" : {
 
     },
     "No GitHub remote" : {
@@ -1423,22 +2712,22 @@
     "No GitHub token injected" : {
 
     },
-    "No YAML files in .github/workflows." : {
-
-    },
-    "No active workflows on GitHub for this repository." : {
-
-    },
-    "No component matches “%@”." : {
-
-    },
     "No job deploying to %@ reads secrets or variables" : {
 
     },
     "No log available · expired" : {
 
     },
+    "No open pull requests" : {
+
+    },
     "No output for this job." : {
+
+    },
+    "No output from this step" : {
+
+    },
+    "No presets" : {
 
     },
     "No problems found by %@." : {
@@ -1468,10 +2757,31 @@
     "No unsaved changes" : {
 
     },
+    "No workflow deploys to %@ any more. Its saved values stay until you forget them." : {
+
+    },
     "No workflow has run on GitHub for this repository." : {
 
     },
     "No workflow in this workspace reads secrets or variables" : {
+
+    },
+    "No workflow reacts to a pull request into %@." : {
+
+    },
+    "No workflow reacts to a push to %@." : {
+
+    },
+    "No workflow reacts to a push to this branch or to the update of its pull request into %@." : {
+
+    },
+    "No workflow reacts to a push to this branch, and the branch has no open pull request whose checks a push would run again." : {
+
+    },
+    "No workflow reacts to it." : {
+
+    },
+    "No workflow reacts to pushing this tag." : {
 
     },
     "No workflow selected" : {
@@ -1486,7 +2796,31 @@
     "No workspaces yet. Import a repository to start." : {
 
     },
-    "Not Now" : {
+    "No YAML files in .github/workflows." : {
+
+    },
+    "none" : {
+
+    },
+    "None matched." : {
+
+    },
+    "None of the workflows reacts to a pull request, a push, a tag, a manual start or the schedule." : {
+
+    },
+    "None read by the ticked jobs. GitHub token and host environment are not passed" : {
+
+    },
+    "none unread" : {
+
+    },
+    "Not applied because it looks secret: %@." : {
+
+    },
+    "Not approved." : {
+
+    },
+    "Not checked yet" : {
 
     },
     "Not checked yet." : {
@@ -1501,7 +2835,22 @@
     "Not found? Search GitHub…" : {
 
     },
+    "Not in the latest run" : {
+
+    },
+    "NOT IN THIS SCENARIO" : {
+
+    },
     "Not in this scenario (%lld)" : {
+
+    },
+    "Not known yet" : {
+
+    },
+    "Not Now" : {
+
+    },
+    "Not read yet" : {
 
     },
     "Not run" : {
@@ -1510,13 +2859,73 @@
     "Not run in this scenario yet" : {
 
     },
+    "not running" : {
+
+    },
+    "Not started in this scenario" : {
+
+    },
+    "Not started in this scenario: %@" : {
+
+    },
+    "Not started: " : {
+
+    },
+    "Not started: manual runs are set to be confirmed with Touch ID, but this Mac can't ask. %@" : {
+
+    },
+    "Not started." : {
+
+    },
+    "Not started. " : {
+
+    },
+    "Not supported" : {
+
+    },
+    "Not supported locally" : {
+
+    },
+    "not ticked" : {
+
+    },
+    "Nothing found for “%@”" : {
+
+    },
+    "Nothing is counted or sent." : {
+
+    },
     "Nothing is waiting to be sent." : {
 
     },
     "Nothing matches \"%@\"." : {
 
     },
+    "Nothing runs in this scenario" : {
+
+    },
+    "Nothing runs on a merge into %@" : {
+
+    },
+    "Nothing runs on a pull request into %@" : {
+
+    },
+    "Nothing runs on a push to %@" : {
+
+    },
+    "Nothing runs when a tag %@ is pushed" : {
+
+    },
+    "Nothing saved on this Mac" : {
+
+    },
     "Nothing sent from Runnir yet" : {
+
+    },
+    "Nothing stands between these jobs and your Mac. Their steps, and every action and script they pull in, run as you: they can read, change and delete any file you can, including your SSH keys, cloud credentials, browser data and other repositories, use your Keychain (macOS may ask you first), install software, keep processes running after the run, and send any of it over the network. A careless or malicious workflow or action can do lasting damage. Only use this for workflows you wrote or reviewed, from this repository. Root stays out of reach: sudo still does not run." : {
+
+    },
+    "Nothing to watch yet" : {
 
     },
     "Nothing was sent. Check the connection and try again." : {
@@ -1543,22 +2952,43 @@
     "Notify about" : {
 
     },
-    "OK" : {
+    "Notify about failures only" : {
 
     },
-    "OTHER JOBS" : {
+    "Notify when a run with act on this Mac finishes or fails" : {
+
+    },
+    "Notify when the checks of a pull request you opened finish" : {
+
+    },
+    "OK" : {
 
     },
     "Older runs are on GitHub." : {
 
     },
+    "On (bridge network): downloads images and actions; workflow steps may send data" : {
+
+    },
+    "On %@" : {
+
+    },
     "On GitHub" : {
+
+    },
+    "On the PR · %@ (latest)" : {
 
     },
     "On This Mac" : {
 
     },
     "Only queued or running runs can be cancelled" : {
+
+    },
+    "Only repositories where Runnir Desktop is installed are listed." : {
+
+    },
+    "Only repositories your token reaches are listed." : {
 
     },
     "Only run workflows you trust. Runnir limits mounts and credentials, but cannot guarantee isolation for arbitrary code." : {
@@ -1576,22 +3006,44 @@
     "Only the saved values are removed. Runs started with it are not affected." : {
 
     },
-    "Open" : {
+    "Only this Mac knows: GitHub keeps no mark on runs, so other Macs and github.com do not show it." : {
+
+    },
+    "Only what is saved on this Mac is searched. Runs older than the saved ones can be searched on GitHub from the Runs list." : {
+
+    },
+    "Only workflow files in .github/workflows can be favorites." : {
+
+    },
+    "Open · %lld windows" : {
 
     },
     "Open %@" : {
 
     },
-    "Open %@ Window" : {
+    "Open %@ #%@ on GitHub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open %1$@ #%2$@ on GitHub"
+          }
+        }
+      }
+    },
+    "Open %@ in the editor with a block that cancels runs a newer commit replaced. Nothing is saved until you save it." : {
 
     },
     "Open %@ in the Workspace editor" : {
 
     },
-    "Open %@ in the editor with a block that cancels runs a newer commit replaced. Nothing is saved until you save it." : {
+    "Open %@ Window" : {
 
     },
     "Open %@, the local clone registered in Runnir" : {
+
+    },
+    "Open a bug report for Runnir on GitHub" : {
 
     },
     "Open Actions on GitHub" : {
@@ -1603,7 +3055,38 @@
     "Open GitHub Now" : {
 
     },
+    "Open in %@" : {
+
+    },
+    "Open in %lld" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open in %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Open in New Window" : {
+
+    },
     "Open New Window" : {
+
+    },
+    "Open on GitHub" : {
 
     },
     "Open Quickly..." : {
@@ -1618,40 +3101,25 @@
     "Open Settings..." : {
 
     },
+    "Open System Settings when macOS has notifications from Runnir turned off" : {
+
+    },
     "Open System Settings…" : {
 
     },
-    "Open Workspace" : {
-
-    },
-    "Open Workspace Manager" : {
-
-    },
-    "Open Workspace..." : {
-
-    },
-    "Open a bug report for Runnir on GitHub" : {
-
-    },
-    "Open in %@" : {
-
-    },
-    "Open in %lld" : {
-
-    },
-    "Open in New Window" : {
-
-    },
-    "Open on GitHub" : {
-
-    },
-    "Open the Pull Requests window with a shortcut" : {
+    "Open the %@ window" : {
 
     },
     "Open the log" : {
 
     },
     "Open the pull request on GitHub" : {
+
+    },
+    "Open the Pull Requests window from any app with a keyboard shortcut" : {
+
+    },
+    "Open the Pull Requests window with a shortcut" : {
 
     },
     "Open the run on GitHub" : {
@@ -1666,22 +3134,31 @@
     "Open this run on GitHub" : {
 
     },
-    "Open · %lld windows" : {
+    "Open Workspace" : {
 
     },
-    "Opens Terminal with brew install act; it runs when you press Return there. Then press Recheck." : {
+    "Open Workspace Manager" : {
+
+    },
+    "Open Workspace..." : {
 
     },
     "Opens act's official installation instructions" : {
 
     },
-    "Opens the Runs list with this search; the deep search on GitHub starts there, from a button" : {
+    "Opens Terminal with brew install act; it runs when you press Return there. Then press Recheck." : {
 
     },
     "Opens the installation on GitHub, where the new permissions are accepted" : {
 
     },
+    "Opens the Runs list with this search; the deep search on GitHub starts there, from a button" : {
+
+    },
     "Opens the vendor's official instructions" : {
+
+    },
+    "OTHER JOBS" : {
 
     },
     "Output is bounded: showing the last %@ lines. Earlier output was discarded." : {
@@ -1693,7 +3170,7 @@
     "Owner" : {
 
     },
-    "PIPELINE PREVIEW" : {
+    "partly ticked" : {
 
     },
     "Passed" : {
@@ -1702,10 +3179,25 @@
     "Paste a personal access token. Runnir asks GitHub what it can do before using it, and keeps it only in your Keychain." : {
 
     },
+    "Paused until %@ to keep the GitHub rate limit." : {
+
+    },
+    "PIPELINE PREVIEW" : {
+
+    },
     "Planning the scenario…" : {
 
     },
     "Preset" : {
+
+    },
+    "Presets are not available." : {
+
+    },
+    "Presets stay on this Mac. Inputs that look like secrets are never saved; do not put secrets in other inputs." : {
+
+    },
+    "Presets stay on this Mac. Not saved because they look secret: %@." : {
 
     },
     "Presets you save in Run Workflow appear here." : {
@@ -1720,38 +3212,64 @@
     "Previous match" : {
 
     },
-    "Pull Requests" : {
+    "Privacy Policy" : {
 
     },
     "Pull request" : {
 
     },
+    "Pull request #%@" : {
+
+    },
+    "Pull request #%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pull request #%1$@ %2$@"
+          }
+        }
+      }
+    },
     "Pull request checks" : {
 
     },
+    "Pull requests" : {
+
+    },
+    "Pull Requests" : {
+
+    },
     "Pull requests can't be read" : {
+
+    },
+    "Pull Requests shortcut" : {
 
     },
     "Push" : {
 
     },
     "Quit Runnir and stop %lld local runs?" : {
-
-    },
-    "Quit Runnir and stop the local run?" : {
-
-    },
-    "RECENT RUNS" : {
-
-    },
-    "RECENT WORKSPACES" : {
-
-    },
-    "RUN BY HAND" : {
-
-    },
-    "RUN MANUALLY" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quit Runnir and stop the local run?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quit Runnir and stop %lld local runs?"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Random, made when you chose usage analytics. Give it with a request to delete your data." : {
 
@@ -1805,10 +3323,39 @@
     "Re-run this job and the jobs that need it" : {
 
     },
+    "read" : {
+
+    },
+    "Read from %@ at %@, the file this run used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read from %1$@ at %2$@, the file this run used."
+          }
+        }
+      }
+    },
+    "Read from %@ at %@; %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read from %1$@ at %2$@; %3$@"
+          }
+        }
+      }
+    },
     "Read from GitHub again, after the change was made there" : {
 
     },
     "Read older runs from GitHub for this search; what it reads is kept in the search index" : {
+
+    },
+    "Read pull requests again" : {
+
+    },
+    "Read runs again" : {
 
     },
     "Read the log of %@" : {
@@ -1823,16 +3370,37 @@
     "Read-only" : {
 
     },
+    "Reading pull requests..." : {
+
+    },
     "Reading repositories..." : {
+
+    },
+    "Reading runs..." : {
 
     },
     "Reading the repository..." : {
 
     },
+    "Reading the workflow on %@..." : {
+
+    },
     "Reading workflows..." : {
 
     },
+    "Reading..." : {
+
+    },
     "Recent" : {
+
+    },
+    "RECENT RUNS" : {
+
+    },
+    "Recent runs lists every branch; the pipeline above shows %@." : {
+
+    },
+    "RECENT WORKSPACES" : {
 
     },
     "Recheck" : {
@@ -1844,7 +3412,13 @@
     "Refresh local workflows" : {
 
     },
+    "Refreshing…" : {
+
+    },
     "Registered" : {
+
+    },
+    "Registration could not be removed. Repository files were not changed." : {
 
     },
     "Reload from Disk" : {
@@ -1862,9 +3436,6 @@
     "Remove %@?" : {
 
     },
-    "Remove Registration" : {
-
-    },
     "Remove from favorites" : {
 
     },
@@ -1874,16 +3445,25 @@
     "Remove from this list" : {
 
     },
+    "Remove Registration" : {
+
+    },
     "Remove the %@ filter" : {
 
     },
     "Remove..." : {
 
     },
+    "Removed workspace" : {
+
+    },
     "Rename" : {
 
     },
     "Rename \"%@\"..." : {
+
+    },
+    "Rename %@" : {
 
     },
     "Rename %@..." : {
@@ -1893,6 +3473,9 @@
 
     },
     "Rename this workflow file; unsaved edits stay in the editor" : {
+
+    },
+    "Renames the file in .github/workflows. Its star moves and its presets are copied to the new name; GitHub keeps the old name until the change reaches the default branch. Nothing is committed." : {
 
     },
     "Replace the file on disk with your version" : {
@@ -1916,6 +3499,9 @@
     "Repository presets are shared through Git. Runnir reads them and never changes them." : {
 
     },
+    "Repository presets could not be read. %@" : {
+
+    },
     "Requesting a code from GitHub..." : {
 
     },
@@ -1931,6 +3517,9 @@
     "Resolve the problems above first" : {
 
     },
+    "Resource owner: your account or the organization. Repository access: the repositories you use in Runnir, or all. Repository permissions: Actions — Read and write; Contents — Read-only. GitHub adds Metadata — Read-only." : {
+
+    },
     "Restart Core" : {
 
     },
@@ -1943,12 +3532,6 @@
     "Revert" : {
 
     },
-    "Review Permissions (an owner of %@)..." : {
-
-    },
-    "Review Permissions..." : {
-
-    },
     "Review and start %@ with this preset" : {
 
     },
@@ -1956,6 +3539,12 @@
 
     },
     "Review on GitHub..." : {
+
+    },
+    "Review Permissions (an owner of %@)..." : {
+
+    },
+    "Review Permissions..." : {
 
     },
     "Review what a push, a pull request or another scenario starts, then run it with act (beta)" : {
@@ -2003,6 +3592,15 @@
     "Run Again..." : {
 
     },
+    "RUN BY HAND" : {
+
+    },
+    "Run local workflows with the act installed on this Mac instead of the bundled one" : {
+
+    },
+    "Run locally" : {
+
+    },
     "Run Locally" : {
 
     },
@@ -2012,19 +3610,10 @@
     "Run Locally..." : {
 
     },
-    "Run Without Sandbox" : {
-
-    },
-    "Run Workflow" : {
-
-    },
-    "Run Workflow..." : {
-
-    },
-    "Run locally" : {
-
-    },
     "Run macOS jobs without the sandbox?" : {
+
+    },
+    "RUN MANUALLY" : {
 
     },
     "Run them without the sandbox, for this run only (xcodebuild test needs it)" : {
@@ -2039,6 +3628,18 @@
     "Run with" : {
 
     },
+    "Run Without Sandbox" : {
+
+    },
+    "Run Workflow" : {
+
+    },
+    "Run Workflow asks for %@ after you review a run and before Runnir sends it to GitHub. Cancelling sends nothing. Off by default." : {
+
+    },
+    "Run Workflow..." : {
+
+    },
     "Run..." : {
 
     },
@@ -2051,10 +3652,75 @@
     "Runnir %@" : {
 
     },
+    "Runnir %@ is available. macOS runs this copy from a temporary folder, so Runnir can't replace it." : {
+
+    },
+    "Runnir %@ is ready" : {
+
+    },
+    "Runnir adds the block only to a workflow written as a plain YAML mapping. Add it by hand." : {
+
+    },
+    "Runnir can't open %@: it has no access to %@ anymore. Locate the folder to give access again; open windows stay as they are." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Runnir can't open %1$@: it has no access to %2$@ anymore. Locate the folder to give access again; open windows stay as they are."
+          }
+        }
+      }
+    },
+    "Runnir can't reach %@'s repositories until an owner of %@ resumes the app on GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Runnir can't reach %1$@'s repositories until an owner of %2$@ resumes the app on GitHub."
+          }
+        }
+      }
+    },
+    "Runnir can't read this file." : {
+
+    },
+    "Runnir can't read this repository on GitHub. Give Runnir Desktop access to it, then try again." : {
+
+    },
+    "Runnir can't read this run from Runnir Core, so what is shown may be out of date. Still trying. Reason: %@" : {
+
+    },
+    "Runnir can't see %@" : {
+
+    },
+    "Runnir can't see this repository on GitHub. Give Runnir Desktop access to it." : {
+
+    },
+    "Runnir can't see this repository or the workflow on that ref." : {
+
+    },
+    "Runnir can't write to the folder it is in. Download the new version and move it to Applications." : {
+
+    },
+    "Runnir cannot save this workspace's data." : {
+
+    },
+    "Runnir checks that the download is signed and notarized by its developer." : {
+
+    },
     "Runnir Core could not add the block. Try again once it is ready." : {
 
     },
     "Runnir Core did not answer, so the search could not run. The list is not narrowed by it." : {
+
+    },
+    "Runnir Core does not know this workflow file yet. Refresh, then save again." : {
+
+    },
+    "Runnir Core does not know this workflow file yet. Refresh, then try again." : {
+
+    },
+    "Runnir Core has too many runs waiting. Try again when one finishes." : {
 
     },
     "Runnir Core is not ready" : {
@@ -2066,10 +3732,25 @@
     "Runnir Core is not ready. Files are renamed by the Core." : {
 
     },
+    "Runnir Core is not ready. Files are saved by the Core; your changes are still in the editor." : {
+
+    },
+    "Runnir Core is not ready. Local runs are reviewed and started by the Core." : {
+
+    },
+    "Runnir Core is not ready. Nothing was started." : {
+
+    },
     "Runnir Core is not ready. Try again in a moment." : {
 
     },
+    "Runnir Core is not ready. Validation runs in the Core." : {
+
+    },
     "Runnir Core is not running, so MCP clients cannot reach Runnir." : {
+
+    },
+    "Runnir Core is not running, so only settings were searched." : {
 
     },
     "Runnir Core is not running, so tools can't be checked." : {
@@ -2081,10 +3762,53 @@
     "Runnir Core is not running. %@" : {
 
     },
+    "Runnir Core isn't answering, so your runs can't be read." : {
+
+    },
     "Runnir Core or the GitHub account is not set up in this build." : {
 
     },
+    "Runnir Core stopped during this run, so its result is unknown. Runnir does not resume runs." : {
+
+    },
     "Runnir Core stopped or stopped responding. Workflow data may be out of date." : {
+
+    },
+    "Runnir could not build the signature check." : {
+
+    },
+    "Runnir could not confirm that %@ started: the confirmation expired or Runnir Core did not answer. Check Runs before trying again." : {
+
+    },
+    "Runnir could not confirm the approval: the confirmation expired or Runnir Core did not answer. Check run #%@ before trying again." : {
+
+    },
+    "Runnir could not open %@: its folder needs access again. Choose Locate in Runnir, then try again." : {
+
+    },
+    "Runnir could not open %@." : {
+
+    },
+    "Runnir could not read %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Runnir could not read %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Runnir could not read its list of Enterprise servers." : {
+
+    },
+    "Runnir could not replace itself: %@" : {
+
+    },
+    "Runnir could not save its list of Enterprise servers." : {
+
+    },
+    "Runnir could not save the server or its token in your Keychain." : {
 
     },
     "Runnir Desktop can't read Actions here yet: an owner has not accepted its permissions, or your account lacks access." : {
@@ -2094,6 +3818,9 @@
 
     },
     "Runnir Desktop is suspended on %@" : {
+
+    },
+    "Runnir Desktop is suspended on %@, so its repositories' pull requests are not listed." : {
 
     },
     "Runnir Desktop needs new permissions on %@" : {
@@ -2109,29 +3836,16 @@
         }
       }
     },
+    "Runnir Desktop sign-in" : {
+
+    },
     "Runnir Dev: built without a tag, with its own data and sign-in" : {
 
     },
-    "Runnir Local: signed on this Mac, with its own data and sign-in" : {
+    "Runnir did not finish reading %@ in time. Try again." : {
 
     },
-    "Runnir can't reach %@'s repositories until an owner of %@ resumes the app on GitHub." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Runnir can't reach %1$@'s repositories until an owner of %2$@ resumes the app on GitHub."
-          }
-        }
-      }
-    },
-    "Runnir can't read this repository on GitHub. Give Runnir Desktop access to it, then try again." : {
-
-    },
-    "Runnir can't see %@" : {
-
-    },
-    "Runnir can't see this repository on GitHub. Give Runnir Desktop access to it." : {
+    "Runnir does not know" : {
 
     },
     "Runnir forgets this server and deletes its token from your Keychain. The token stays valid on the server until you revoke it." : {
@@ -2147,10 +3861,19 @@
         }
       }
     },
+    "Runnir is closing." : {
+
+    },
     "Runnir is licensed under the Apache License 2.0." : {
 
     },
+    "Runnir is still starting. Try again in a moment." : {
+
+    },
     "Runnir is up to date" : {
+
+    },
+    "Runnir keeps at most %lld windows open. Close a window to open another." : {
 
     },
     "Runnir lists here what it notifies you about: finished pull request checks and local runs." : {
@@ -2159,7 +3882,23 @@
     "Runnir lists the repositories where the Runnir Desktop app is installed, with their workflows and runs." : {
 
     },
+    "Runnir local run %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Runnir local run %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Runnir Local: signed on this Mac, with its own data and sign-in" : {
+
+    },
     "Runnir never installs tools by itself, starts an engine or switches your Docker context. Install with Homebrew opens Terminal with the command for you to run; Setup opens the vendor's official instructions." : {
+
+    },
+    "Runnir never sends code, repository, workflow or branch names, paths, logs or anything you type." : {
 
     },
     "Runnir on GitHub" : {
@@ -2186,6 +3925,16 @@
     "Runnir signs in with a one-time code that you confirm on github.com. Runnir never sees your password, and the authorization is stored only in your Keychain." : {
 
     },
+    "Runnir's %@ menu command uses %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Runnir's %1$@ menu command uses %2$@."
+          }
+        }
+      }
+    },
     "Runs" : {
 
     },
@@ -2210,25 +3959,19 @@
     "Runs on this Mac with act, not on GitHub" : {
 
     },
+    "Runs only when started by hand" : {
+
+    },
     "Runs started from Runnir on this Mac; GitHub keeps no mark of them" : {
 
     },
     "Runs that GitHub no longer has, or that the saved runs dropped, can no longer be found by search. Saved activity and everything else stay." : {
 
     },
-    "SAVED" : {
+    "Runs, logs and local run history shown here are lost when Runnir quits." : {
 
     },
-    "SAVED, NOT USED BY ANY WORKFLOW" : {
-
-    },
-    "SECRETS" : {
-
-    },
-    "SECRETS AND VARIABLES" : {
-
-    },
-    "STATUS" : {
+    "Runs, pull requests, workflows and local runs of your workspaces, and settings. Try branch:main status:failed, a commit hash, or #142. Nothing is sent to GitHub." : {
 
     },
     "Save" : {
@@ -2237,10 +3980,16 @@
     "Save Anyway" : {
 
     },
-    "Save Preset" : {
+    "Save as New Preset..." : {
 
     },
-    "Save as New Preset..." : {
+    "Save entered values to %@" : {
+
+    },
+    "Save entered values to this workspace" : {
+
+    },
+    "Save Preset" : {
 
     },
     "Save this workflow file and check it again" : {
@@ -2249,7 +3998,37 @@
     "Save values for local runs?" : {
 
     },
+    "SAVED" : {
+
+    },
+    "Saved data of this workspace was recovered." : {
+
+    },
+    "Saved favorites could not be read, so favorites are off for now. The file was left as it is." : {
+
+    },
+    "Saved for %@" : {
+
+    },
+    "Saved for the Repository" : {
+
+    },
+    "Saved presets could not be read, so presets are off for now. The file was left as it is." : {
+
+    },
     "Saved runs, jobs, workflows and kept logs are deleted and download again. Local run history, presets, favorites and your sign-in stay." : {
+
+    },
+    "Saved secret" : {
+
+    },
+    "Saved value" : {
+
+    },
+    "Saved variable" : {
+
+    },
+    "SAVED, NOT USED BY ANY WORKFLOW" : {
 
     },
     "Saves the whole log to a temporary file and opens it" : {
@@ -2273,10 +4052,10 @@
     "Scope: repo. For an organization that uses single sign-on, authorize the token for it afterwards (Configure SSO)." : {
 
     },
-    "Search" : {
+    "Sealed, waiting to be sent" : {
 
     },
-    "Search Index" : {
+    "Search" : {
 
     },
     "Search again" : {
@@ -2291,10 +4070,19 @@
     "Search deeper" : {
 
     },
+    "Search everything saved on this Mac" : {
+
+    },
     "Search everything saved on this Mac (⌘K)" : {
 
     },
+    "Search GitHub" : {
+
+    },
     "Search in" : {
+
+    },
+    "Search Index" : {
 
     },
     "Search log" : {
@@ -2346,7 +4134,16 @@
     "Secrets" : {
 
     },
+    "SECRETS" : {
+
+    },
     "Secrets and Variables" : {
+
+    },
+    "SECRETS AND VARIABLES" : {
+
+    },
+    "see workflows and runs" : {
 
     },
     "Select a job to read its log" : {
@@ -2355,7 +4152,19 @@
     "Select a run" : {
 
     },
+    "Sending is off in this build: %@ counts, but only builds from a tag send." : {
+
+    },
+    "Sending the request to GitHub..." : {
+
+    },
+    "set for this workspace" : {
+
+    },
     "Settings" : {
+
+    },
+    "Settings › %@" : {
 
     },
     "Settings..." : {
@@ -2379,6 +4188,15 @@
     "Show %@" : {
 
     },
+    "Show all %lld runs" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show line %lld in the source" : {
+
+    },
     "Show Log" : {
 
     },
@@ -2389,15 +4207,6 @@
 
     },
     "Show Run" : {
-
-    },
-    "Show Whole Job" : {
-
-    },
-    "Show in Finder" : {
-
-    },
-    "Show line %lld in the source" : {
 
     },
     "Show runs" : {
@@ -2415,16 +4224,64 @@
     "Show this job" : {
 
     },
+    "Show Whole Job" : {
+
+    },
+    "Showing %lld of %lld changes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$lld of %2$lld changes"
+          }
+        }
+      }
+    },
+    "Showing %lld of %lld saved runs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing %1$lld of %#@arg2@"
+          },
+          "substitutions" : {
+            "arg2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg saved run"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg saved runs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Showing activity from %@" : {
+
+    },
+    "Showing saved activity" : {
+
+    },
+    "Showing saved activity · synced %@" : {
+
+    },
+    "Showing the last data. " : {
+
+    },
     "Sign In Again..." : {
-
-    },
-    "Sign Out" : {
-
-    },
-    "Sign Out removes the authorization from this Mac's Keychain. To revoke Runnir's access entirely, use Manage Authorization on GitHub." : {
-
-    },
-    "Sign Out removes the token from this Mac's Keychain; the token itself stays valid on GitHub until it expires or you revoke it." : {
 
     },
     "Sign in to %@" : {
@@ -2439,10 +4296,22 @@
     "Sign in with a personal access token: Runnir checks what it can do first" : {
 
     },
+    "Sign in with GitHub, see which repositories Runnir reaches, sign out" : {
+
+    },
     "Sign in with it; what it lacks shows up where it is needed" : {
 
     },
     "Sign in with this token" : {
+
+    },
+    "Sign Out" : {
+
+    },
+    "Sign Out removes the authorization from this Mac's Keychain. To revoke Runnir's access entirely, use Manage Authorization on GitHub." : {
+
+    },
+    "Sign Out removes the token from this Mac's Keychain; the token itself stays valid on GitHub until it expires or you revoke it." : {
 
     },
     "Signed in as %@" : {
@@ -2467,6 +4336,12 @@
     "Signed in; GitHub is unreachable right now." : {
 
     },
+    "Skipped in the latest run: its condition was not met, or a job it needs did not succeed" : {
+
+    },
+    "Skipped on GitHub: %@" : {
+
+    },
     "Some values missing" : {
 
     },
@@ -2476,11 +4351,30 @@
     "Star" : {
 
     },
+    "Star repositories in the Workspace Manager's GitHub tab, or link a workspace to its GitHub repository, to see your failed and running runs here." : {
+
+    },
     "Star this repository" : {
 
     },
     "Starred" : {
 
+    },
+    "Starred repositories could not be read, so stars are off for now. The file was left as it is." : {
+
+    },
+    "Stars are not available." : {
+
+    },
+    "Start %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Start %1$@ on %2$@"
+          }
+        }
+      }
     },
     "Start %@, then press Recheck" : {
 
@@ -2494,15 +4388,11 @@
     "Start this workflow by hand if it has a workflow_dispatch trigger" : {
 
     },
-    "Started %@ on %@ with %@. The run has not shown up yet; check Runs before starting it again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Started %1$@ on %2$@ with %3$@. The run has not shown up yet; check Runs before starting it again."
-          }
-        }
-      }
+    "start workflows" : {
+
+    },
+    "Started %@ ago" : {
+
     },
     "Started %@ on %@ with %@: run #%lld." : {
       "localizations" : {
@@ -2514,12 +4404,12 @@
         }
       }
     },
-    "Started %@ on %@. The run has not shown up yet; check Runs before starting it again." : {
+    "Started %@ on %@ with %@. The run has not shown up yet; check Runs before starting it again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Started %1$@ on %2$@. The run has not shown up yet; check Runs before starting it again."
+            "value" : "Started %1$@ on %2$@ with %3$@. The run has not shown up yet; check Runs before starting it again."
           }
         }
       }
@@ -2534,10 +4424,38 @@
         }
       }
     },
+    "Started %@ on %@. The run has not shown up yet; check Runs before starting it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Started %1$@ on %2$@. The run has not shown up yet; check Runs before starting it again."
+          }
+        }
+      }
+    },
     "Started by %@" : {
 
     },
     "Started by hand" : {
+
+    },
+    "Started by hand on GitHub" : {
+
+    },
+    "started from Runnir" : {
+
+    },
+    "started manually, outside the scenario" : {
+
+    },
+    "Static validation" : {
+
+    },
+    "STATUS" : {
+
+    },
+    "Status unknown: the latest run's jobs could not be read from GitHub" : {
 
     },
     "Statuses are from %@, not the commit checked out" : {
@@ -2546,13 +4464,10 @@
     "Statuses are the newest saved run of each workflow in this scenario; columns follow the jobs' needs in the working tree file." : {
 
     },
+    "Still works without an engine." : {
+
+    },
     "Stop" : {
-
-    },
-    "Stop Run and Close" : {
-
-    },
-    "Stop Run and Switch" : {
 
     },
     "Stop act and remove this run's containers" : {
@@ -2565,6 +4480,12 @@
 
     },
     "Stop keeping job logs?" : {
+
+    },
+    "Stop Run and Close" : {
+
+    },
+    "Stop Run and Switch" : {
 
     },
     "Stopping removes the run's containers and temporary files. Quitting Runnir or closing this workspace asks what to do with this run." : {
@@ -2598,10 +4519,23 @@
     "Templates (.sample, .example) and node_modules are left out. Nothing is saved until you press Save." : {
 
     },
-    "The Core's diagnostics for this and the previous launch" : {
+    "Terms of Use" : {
 
     },
-    "The Runnir Desktop app is not installed on %@, or the repository was not chosen when it was installed. Give Runnir access to it on GitHub, then try again." : {
+    "That Runnir was installed, and how many minutes local runs and cancelled runs saved. No id." : {
+
+    },
+    "The %@'s branch %@ no longer exists on GitHub; %@ is kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$@'s branch %2$@ no longer exists on GitHub; %3$@ is kept."
+          }
+        }
+      }
+    },
+    "The app and Core versions, Runnir's license, and links to the website, privacy policy and terms" : {
 
     },
     "The app now asks for %@. %@ reviews and accepts them on GitHub." : {
@@ -2644,13 +4578,82 @@
         }
       }
     },
+    "The backup/reset failed. The original session has been preserved." : {
+
+    },
     "The branch and input values are saved on this Mac." : {
+
+    },
+    "The bundled Core is missing from the app." : {
+
+    },
+    "The check failed in Runnir Core: %@" : {
+
+    },
+    "The code expired before it was entered. Start again to get a new one." : {
 
     },
     "The confirmation expired or the Core was not reachable. Nothing was sent; try again." : {
 
     },
+    "The Core cannot read this folder. Use Locate / Grant Access to renew access." : {
+
+    },
+    "The Core could not be launched." : {
+
+    },
+    "The Core could not use this folder." : {
+
+    },
+    "The Core did not become ready in time." : {
+
+    },
+    "The Core exited with status %d." : {
+
+    },
+    "The Core is busy. Try again." : {
+
+    },
+    "The Core is not available." : {
+
+    },
+    "The Core request failed." : {
+
+    },
+    "The Core speaks protocol %lld, which this app does not support." : {
+
+    },
+    "The Core took too long to answer. Press Refresh to try again." : {
+
+    },
+    "The Core's diagnostics for this and the previous launch" : {
+
+    },
+    "The Core's socket path is too long for this system." : {
+
+    },
+    "The current session could not be saved. Quit was cancelled; retry after checking available storage." : {
+
+    },
     "The damaged databases Runnir set aside are deleted from this Mac. The workspace's current data and local run history stay." : {
+
+    },
+    "The download of %@ could not be unpacked." : {
+
+    },
+    "The download of %@ does not hold one app." : {
+
+    },
+    "The download of %@ was interrupted." : {
+
+    },
+    "The downloaded app has no code signature." : {
+
+    },
+    "The downloaded app is not signed and notarized by Runnir's developer." : {
+
+    },
+    "The downloaded app is not version %@." : {
 
     },
     "The engine has not said what it has" : {
@@ -2659,28 +4662,110 @@
     "The event act gets for this workflow" : {
 
     },
+    "The favorite could not be saved. Check available storage and try again." : {
+
+    },
     "The file changed while the block was prepared, so it was not added. Try again." : {
 
     },
     "The file has a problem: %@" : {
 
     },
+    "The file is larger than 1 MiB." : {
+
+    },
     "The folder is missing or its access needs to be renewed. Your saved workspace has been retained." : {
+
+    },
+    "The GitHub request could not be created." : {
+
+    },
+    "The GitHub resource was not found." : {
+
+    },
+    "The history could not be cleared." : {
 
     },
     "The index keeps what Runnir has read of a repository's runs, so a search still finds runs that GitHub deleted or that fell out of the saved runs. Clearing the cache keeps it." : {
 
     },
+    "The job has just finished and GitHub is still storing its log. Runnir checks again every few seconds." : {
+
+    },
     "The last check failed: %@" : {
+
+    },
+    "The license of Runnir" : {
+
+    },
+    "The log appears when this job finishes" : {
+
+    },
+    "The log could not be loaded" : {
+
+    },
+    "The log could not be saved." : {
 
     },
     "The log follows the run." : {
 
     },
+    "The log is not ready yet" : {
+
+    },
+    "The open-source components the app, the Core and act include, with their licenses" : {
+
+    },
+    "The preset could not be saved. Check available storage and try again." : {
+
+    },
+    "The preset needs a name of at most %lld characters, and values of at most %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The preset needs a name of at most %1$lld characters, and values of at most %2$lld."
+          }
+        }
+      }
+    },
+    "The repository could not be opened. Check folder access or choose Locate to grant access again." : {
+
+    },
+    "The repository is not open in the Core." : {
+
+    },
     "The repository's actionlint config was not used: %@" : {
 
     },
+    "The Repository's value" : {
+
+    },
+    "the Repository's values" : {
+
+    },
     "The run's containers and temporary files were removed when it ended." : {
+
+    },
+    "The Runnir Desktop app is not installed on %@, or the repository was not chosen when it was installed. Give Runnir access to it on GitHub, then try again." : {
+
+    },
+    "The runs Runnir keeps for search, also those GitHub deleted" : {
+
+    },
+    "The saved session could not be read. Workspaces were restored from a backup; windows were not reopened." : {
+
+    },
+    "The scenario appears once Runnir Core has read this repository." : {
+
+    },
+    "The sign-in could not be saved to the Keychain. Allow Runnir to use the Keychain and try again." : {
+
+    },
+    "The star could not be saved. Check available storage and try again." : {
+
+    },
+    "The stop request did not reach Runnir Core. Try again." : {
 
     },
     "The token lacks a permission" : {
@@ -2689,10 +4774,25 @@
     "The unreadable file will be preserved as a backup. Repository files, Keychain and other workspace data will not be deleted." : {
 
     },
+    "The window could not be removed from the saved session. It will stay open so you can retry." : {
+
+    },
+    "The workspace was closed." : {
+
+    },
     "These results are for the saved file. Save to check your edits." : {
 
     },
+    "Third-party licenses" : {
+
+    },
     "Third-party software" : {
+
+    },
+    "This confirmation expired or was already used, so nothing was sent. Review the run again." : {
+
+    },
+    "This copy of Runnir is not signed, so it cannot check an update." : {
 
     },
     "This file is read-only" : {
@@ -2704,13 +4804,31 @@
     "This file was not part of the last check. Validate again." : {
 
     },
+    "This folder is already registered as another workspace. Open that workspace instead." : {
+
+    },
+    "This folder is not a Git working tree. Choose a folder containing a .git marker." : {
+
+    },
     "This job has not started" : {
+
+    },
+    "This job wrote no output" : {
+
+    },
+    "this repository" : {
 
     },
     "This repository has no workflows on GitHub." : {
 
     },
     "This review is valid until %@." : {
+
+    },
+    "This run can't start yet." : {
+
+    },
+    "This run had" : {
 
     },
     "This run has no jobs yet." : {
@@ -2725,7 +4843,19 @@
     "This window" : {
 
     },
+    "This workflow already has a concurrency setting, so nothing was added." : {
+
+    },
+    "This workflow can't be read as YAML. Fix it first, then try again." : {
+
+    },
+    "This workflow file is larger than 1 MiB." : {
+
+    },
     "This workflow file is read-only, so the concurrency block can't be added." : {
+
+    },
+    "This workflow has no jobs key, so there is nowhere to add the block." : {
 
     },
     "This workflow has no jobs." : {
@@ -2762,6 +4892,9 @@
 
     },
     "Tick to run" : {
+
+    },
+    "ticked" : {
 
     },
     "Ticked workflows run one after another, each with act. A job brings the jobs it needs." : {
@@ -2805,16 +4938,31 @@
     "Tools" : {
 
     },
-    "Try Again" : {
+    "Tools and container engine" : {
+
+    },
+    "Touch ID and the password are not available." : {
 
     },
     "Try again" : {
 
     },
+    "Try Again" : {
+
+    },
+    "Type a shortcut…" : {
+
+    },
     "Undo" : {
 
     },
+    "unread" : {
+
+    },
     "Untick" : {
+
+    },
+    "Up to date · checked %@" : {
 
     },
     "Update" : {
@@ -2823,25 +4971,43 @@
     "Update \"%@\"" : {
 
     },
+    "Update available" : {
+
+    },
+    "Update restarts Runnir into the new version." : {
+
+    },
+    "Updated " : {
+
+    },
     "Updated %@" : {
+
+    },
+    "Updated just now" : {
 
     },
     "Updates" : {
 
     },
-    "Use Anyway" : {
-
-    },
-    "Use This Token" : {
+    "Usage analytics" : {
 
     },
     "Use a Token Instead..." : {
 
     },
+    "Use an https:// URL." : {
+
+    },
+    "Use Anyway" : {
+
+    },
+    "Use Command, Control or Option with a key." : {
+
+    },
     "Use installed act" : {
 
     },
-    "VARIABLES" : {
+    "Use This Token" : {
 
     },
     "Validate" : {
@@ -2856,10 +5022,25 @@
     "Validation runs in Runnir Core, which has not opened this repository yet" : {
 
     },
+    "Value" : {
+
+    },
+    "Value for this run" : {
+
+    },
+    "Values for local runs, kept in Keychain on this Mac." : {
+
+    },
+    "Values from the dispatch sent %@." : {
+
+    },
     "Values stay on this Mac in Keychain and are used only for local runs. GitHub Actions secrets stay on GitHub." : {
 
     },
     "Variable" : {
+
+    },
+    "VARIABLES" : {
 
     },
     "Version %@" : {
@@ -2875,16 +5056,10 @@
         }
       }
     },
+    "Very large log · %@" : {
+
+    },
     "View License" : {
-
-    },
-    "WHAT THIS RUN CAN ACCESS" : {
-
-    },
-    "WORKFLOWS" : {
-
-    },
-    "WORKFLOWS AND JOBS" : {
 
     },
     "Wait for the file to open" : {
@@ -2896,12 +5071,6 @@
     "Wait until the file has loaded and saved, then rename it." : {
 
     },
-    "Waiting for GitHub to store the log" : {
-
-    },
-    "Waiting for Runnir Core" : {
-
-    },
     "Waiting for approval (GitHub asked Runnir to check less often)..." : {
 
     },
@@ -2911,13 +5080,41 @@
     "Waiting for approval..." : {
 
     },
+    "Waiting for GitHub to store the log" : {
+
+    },
     "Waiting for output..." : {
+
+    },
+    "Waiting for Runnir Core" : {
 
     },
     "Waiting for the job to finish" : {
 
     },
+    "Waiting for your approval to deploy · ▶ approves it" : {
+
+    },
+    "Waiting to start" : {
+
+    },
+    "Watching %lld of %lld repositories: workspaces first, then starred ones in the order you starred them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Watching %1$lld of %2$lld repositories: workspaces first, then starred ones in the order you starred them."
+          }
+        }
+      }
+    },
     "Web URL" : {
+
+    },
+    "Web URL: %@ is already in the list." : {
+
+    },
+    "What GitHub would have billed for the jobs of local runs that succeeded or failed on this Mac: each job's time rounded up to a whole minute. Cancelled runs are not counted." : {
 
     },
     "What happens to the branch's change: the workflows GitHub would start for it are ticked" : {
@@ -2938,16 +5135,34 @@
     "What is shown is from the last read. Try again in a moment." : {
 
     },
+    "WHAT THIS RUN CAN ACCESS" : {
+
+    },
     "When a run with act on this Mac finishes or fails." : {
 
     },
     "When the checks of a pull request you opened finish." : {
 
     },
+    "When this is on and an act %@ or newer is installed, runs use it instead." : {
+
+    },
+    "When this is on and an act is installed, runs use it instead." : {
+
+    },
     "Whose values this run takes" : {
 
     },
     "Why %@ did not run" : {
+
+    },
+    "Why %@ was skipped" : {
+
+    },
+    "Window navigation could not be saved." : {
+
+    },
+    "Window positions could not be saved." : {
 
     },
     "With your permission, Runnir also counts which screens, panels and actions you use and how runs and syncs turn out, with a random id that is not linked to you, your Mac or GitHub. This shows how many people use each feature." : {
@@ -2959,13 +5174,25 @@
     "Workflow analysis is not implemented yet." : {
 
     },
+    "Workflow defaults" : {
+
+    },
     "Workflow files could not be read. Check access and keep files inside this repository." : {
 
     },
     "Workflow files in .github/workflows of this working tree appear here." : {
 
     },
+    "Workflow source" : {
+
+    },
     "Workflows" : {
+
+    },
+    "WORKFLOWS" : {
+
+    },
+    "WORKFLOWS AND JOBS" : {
 
     },
     "Workflows appear here after they are pushed to GitHub. Local files are in the Workspace section." : {
@@ -2983,10 +5210,10 @@
     "Workspace %@" : {
 
     },
-    "Workspace Manager..." : {
+    "Workspace actions" : {
 
     },
-    "Workspace actions" : {
+    "Workspace Manager..." : {
 
     },
     "Workspaces" : {
@@ -3005,6 +5232,12 @@
         }
       }
     },
+    "your account" : {
+
+    },
+    "Your changes will be lost if you don't save them." : {
+
+    },
     "Your GitHub account can read %@ but not write to it, and GitHub allows only people with write access to %@. Ask a maintainer of %@ for write access." : {
       "localizations" : {
         "en" : {
@@ -3015,107 +5248,13 @@
         }
       }
     },
-    "Your changes will be lost if you don't save them." : {
+    "Your GitHub authorization is no longer valid. Sign in again." : {
 
     },
     "Your pull requests, with their CI" : {
 
     },
-    "actionlint gave no position" : {
-
-    },
-    "after %@" : {
-
-    },
-    "at %@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "at %1$@%2$@"
-          }
-        }
-      }
-    },
-    "cancel or re-run runs" : {
-
-    },
-    "github_pat_… or ghp_…" : {
-
-    },
-    "https://github.company.com" : {
-
-    },
-    "https://github.company.com/api/v3" : {
-
-    },
-    "if: %@" : {
-
-    },
-    "ignored by Git" : {
-
-    },
-    "macOS has notifications from Runnir turned off." : {
-
-    },
-    "matching “%@”" : {
-
-    },
-    "needs %@" : {
-
-    },
-    "none" : {
-
-    },
-    "none unread" : {
-
-    },
-    "not ticked" : {
-
-    },
-    "partly ticked" : {
-
-    },
-    "read" : {
-
-    },
-    "see workflows and runs" : {
-
-    },
-    "set for this workspace" : {
-
-    },
-    "start workflows" : {
-
-    },
-    "started from Runnir" : {
-
-    },
-    "started manually, outside the scenario" : {
-
-    },
-    "the Repository's values" : {
-
-    },
-    "this repository" : {
-
-    },
-    "ticked" : {
-
-    },
-    "unread" : {
-
-    },
-    "your account" : {
-
-    },
-    "·" : {
-
-    },
-    "↩ open   ⌘↩ new window   esc close" : {
-
-    },
-    "⌘K" : {
+    "Your runs in %@." : {
 
     }
   },

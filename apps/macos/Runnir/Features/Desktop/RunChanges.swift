@@ -100,8 +100,8 @@ enum RunPresentation {
     /// "2 earlier runs on 2 older commits"; nil without any.
     static func olderText(_ change: CoreRunChange) -> String? {
         guard !change.olderRunIDs.isEmpty else { return nil }
-        let runs = change.olderRunIDs.count == 1 ? "1 earlier run" : "\(change.olderRunIDs.count) earlier runs"
-        let commits = change.olderCommits == 1 ? "1 older commit" : "\(change.olderCommits) older commits"
+        let runs = String(localized: "\(change.olderRunIDs.count) earlier runs")
+        let commits = String(localized: "\(change.olderCommits) older commits")
         return "\(runs) on \(commits)"
     }
 
@@ -164,7 +164,7 @@ enum RunPresentation {
 
     /// "3 runs of CI on older commits kept running after a newer push (about 18 min)."
     static func hintText(_ hint: CoreConcurrencyHint, workflowName: String) -> String {
-        let runs = hint.runs == 1 ? "1 run" : "\(hint.runs) runs"
+        let runs = String(localized: "\(hint.runs) runs")
         return "\(runs) of \(workflowName) on older commits kept running after a newer push (about \(hint.overlapMinutes) min)."
     }
 
@@ -210,8 +210,6 @@ extension RunPresentation {
         let starts = run.runnirStarts.filter { $0.attempt <= run.runAttempt }.sorted { $0.attempt < $1.attempt }
         guard !starts.isEmpty else { return nil }
         let formatter = RelativeDateTimeFormatter()
-        // The sentence is English, so is its time.
-        formatter.locale = Locale(identifier: "en_US")
         formatter.unitsStyle = .abbreviated
         formatter.dateTimeStyle = .named
         var sentences = starts.map { start in
@@ -220,9 +218,10 @@ extension RunPresentation {
         let started = Set(starts.map(\.attempt))
         let others = (1...max(run.runAttempt, 1)).filter { !started.contains($0) }
         if let last = others.last {
+            let earlier = others.dropLast().map(String.init).joined(separator: ", ")
             sentences.append(others.count == 1
                 ? String(localized: "Attempt \(last) was not started from this Mac.")
-                : String(localized: "Attempts \(others.dropLast().map(String.init).joined(separator: "), String(localized: ")) and \(last) were not started from this Mac."))
+                : String(localized: "Attempts \(earlier) and \(last) were not started from this Mac."))
         }
         return sentences.joined(separator: " ") + "\n" + onlyThisMacKnows
     }

@@ -540,7 +540,7 @@ struct GitHubRepositoriesView: View {
 
     private var countText: String {
         let count = model.repositories.count
-        let base = count == 1 ? "1 repository" : "\(count) repositories"
+        let base = String(localized: "\(count) repositories")
         return model.truncated ? base + " (the first 1,000)" : base
     }
 

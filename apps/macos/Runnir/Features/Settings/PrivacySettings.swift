@@ -148,7 +148,7 @@ struct PrivacySettingsSection: View {
                 Text("What is sent")
                 Spacer()
                 if !showingSent {
-                    Text(waiting == 1 ? "1 count waiting" : "\(waiting) counts waiting")
+                    Text(String(localized: "\(waiting) counts waiting"))
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
             }

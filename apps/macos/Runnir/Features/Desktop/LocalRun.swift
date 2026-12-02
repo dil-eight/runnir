@@ -96,7 +96,7 @@ struct LocalRunStopPrompt: Equatable {
 
     var title: LocalizedStringResource {
         switch action {
-        case .quit: runs.count == 1 ? "Quit Runnir and stop the local run?" : "Quit Runnir and stop \(runs.count) local runs?"
+        case .quit: "Quit Runnir and stop \(runs.count) local runs?"
         case .closeWindow: "Close the window and stop the local run?"
         case .switchWorkspace: "Switch workspaces and stop the local run?"
         }
@@ -636,8 +636,7 @@ final class LocalRunReviewModel {
                     if let text = typed(key) { try await values.save(workspaceID: workspaceID, key: key.in(environment), value: text) }
                 }
             } catch {
-                self.error = "Keychain did not save the entered values, so the run did not start. \(error.localizedDescription) "
-                    + "Turn off \u{201C}\(saveEnteredTitle)\u{201D} to run without saving them."
+                self.error = String(localized: "Keychain did not save the entered values, so the run did not start. \(error.localizedDescription) Turn off \u{201C}\(saveEnteredTitle)\u{201D} to run without saving them.")
                 return nil
             }
         }

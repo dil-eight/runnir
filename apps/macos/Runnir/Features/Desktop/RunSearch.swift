@@ -12,7 +12,7 @@ enum RunSearch {
     /// "Showing 3 of 812 saved runs · 12,340 in the search index", and where
     /// the rest is when the saved runs are not the whole history.
     static func summary(matches: Int, saved: Int, indexed: Int = 0, historyComplete: Bool) -> String {
-        var base = "Showing \(matches) of \(saved) saved \(saved == 1 ? "run" : "runs")"
+        var base = String(localized: "Showing \(matches) of \(saved) saved runs")
         if indexed > 0 { base += " · \(indexed.formatted()) in the search index" }
         return historyComplete ? base : base + ". Older runs are on GitHub."
     }

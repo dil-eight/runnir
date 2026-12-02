@@ -131,7 +131,7 @@ final class RepositorySession: Identifiable {
     var summary: String {
         switch phase {
         case .ready:
-            let count = workflows.count == 1 ? "1 workflow" : "\(workflows.count) workflows"
+            let count = String(localized: "\(workflows.count) workflows")
             let base = branch.isEmpty ? count : "\(branch) · \(count)"
             return refreshError == nil ? base : base + " · refresh failed"
         case .failed: return String(localized: "Core could not open this repository")

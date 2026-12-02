@@ -219,13 +219,11 @@ enum WatchedRunText {
 
     /// After "Updated …": the number of repositories watched.
     static func updated(count: Int) -> String {
-        " · \(count) " + (count == 1 ? "repository" : "repositories")
+        String(localized: " · \(count) repositories")
     }
 
     static func skipped(_ count: Int) -> String {
-        count == 1
-            ? "1 repository skipped: Runnir can't read its Actions."
-            : "\(count) repositories skipped: Runnir can't read their Actions."
+        String(localized: "\(count) repositories skipped: Runnir can't read their Actions.")
     }
 
     static func budget(watched: Int, total: Int) -> String {
@@ -235,9 +233,9 @@ enum WatchedRunText {
     /// Under "No failed or running runs"; nil when nothing was read.
     static func scope(workspaces: Int, starred: Int) -> String? {
         var parts: [String] = []
-        if workspaces > 0 { parts.append("\(workspaces) " + (workspaces == 1 ? "workspace" : "workspaces")) }
-        if starred > 0 { parts.append("\(starred) starred " + (starred == 1 ? "repository" : "repositories")) }
-        return parts.isEmpty ? nil : String(localized: "Your runs in ") + parts.joined(separator: String(localized: " and ")) + "."
+        if workspaces > 0 { parts.append(String(localized: "\(workspaces) workspaces")) }
+        if starred > 0 { parts.append(String(localized: "\(starred) starred repositories")) }
+        return parts.isEmpty ? nil : String(localized: "Your runs in \(ListFormatter.localizedString(byJoining: parts)).")
     }
 
     /// The Core did not answer the last ask.

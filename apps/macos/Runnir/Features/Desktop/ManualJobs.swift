@@ -66,8 +66,7 @@ enum ManualJobRunner {
             let known = await hub.knownRunIDs(.workspace(workspaceID))
             guard let result = await hub.confirmDispatch(workspaceID: workspaceID, dispatchID: dispatchID) else {
                 // A call that timed out may have reached GitHub.
-                return "Runnir could not confirm that \(workflowName) started: the confirmation expired or Runnir Core did not answer. "
-                    + "Check Runs before trying again."
+                return String(localized: "Runnir could not confirm that \(workflowName) started: the confirmation expired or Runnir Core did not answer. Check Runs before trying again.")
             }
             if let rejection = result.rejection { return String(localized: "GitHub refused to start \(workflowName): \(rejection)") }
             guard result.access == .ok, let dispatchedAt = result.dispatchedAt else {
@@ -92,8 +91,7 @@ enum ManualJobRunner {
             guard await ask("Approve the deployment to \(environments)?",
                       "Run #\(runNumber) of \(workflowName) waits for it; \(jobName) and the jobs after it go on.", "Approve") else { return nil }
             guard let result = await hub.confirmRunAction(workspaceID: workspaceID, actionID: actionID) else {
-                return "Runnir could not confirm the approval: the confirmation expired or Runnir Core did not answer. "
-                    + "Check run #\(runNumber) before trying again."
+                return String(localized: "Runnir could not confirm the approval: the confirmation expired or Runnir Core did not answer. Check run #\(String(runNumber)) before trying again.")
             }
             if let rejection = result.rejection { return String(localized: "GitHub refused the approval: \(rejection)") }
             if result.access != .ok { return RunActionModel.describe(result.access) }

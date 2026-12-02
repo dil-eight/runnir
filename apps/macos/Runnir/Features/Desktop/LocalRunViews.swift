@@ -104,9 +104,10 @@ enum LocalRunText {
     /// it gets here instead, and what may break. nil for any other lane.
     static func outsideWarning(_ lane: CoreLocalRunLane, ticked: Bool) -> String? {
         guard lane.kind == .outside, ticked else { return nil }
-        let event = lane.event.isEmpty ? "another event" : "the \(lane.event) event of this branch"
-        return "GitHub would not start it in this scenario. Here it gets \(event), so a step that checks what started it, "
-            + "such as a tag name, may fail. To run it as GitHub would, choose a scenario that starts it."
+        if lane.event.isEmpty {
+            return String(localized: "GitHub would not start it in this scenario. Here it gets another event, so a step that checks what started it, such as a tag name, may fail. To run it as GitHub would, choose a scenario that starts it.")
+        }
+        return String(localized: "GitHub would not start it in this scenario. Here it gets the \(lane.event) event of this branch, so a step that checks what started it, such as a tag name, may fail. To run it as GitHub would, choose a scenario that starts it.")
     }
 
     static func tool(_ status: CoreToolStatus) -> String {
@@ -127,12 +128,12 @@ enum LocalRunText {
                 ? "\(engine.name) installed but stopped · context \(engine.context)"
                 : engine.detail
         default:
-            engine.detail.isEmpty ? "No Docker-compatible engine found" : engine.detail
+            engine.detail.isEmpty ? String(localized: "No Docker-compatible engine found") : engine.detail
         }
     }
 
     static func limits(_ plan: CoreLocalRunPlan) -> String {
-        "\(plan.cpus) CPU\(plan.cpus == 1 ? "" : "s") · \(memory(plan.memoryBytes)) memory · \(duration(seconds: plan.timeoutSeconds)) timeout"
+        String(localized: "\(plan.cpus) CPUs · \(memory(plan.memoryBytes)) memory · \(duration(seconds: plan.timeoutSeconds)) timeout")
     }
 
     /// Memory as the engines word it: "5.85 GB".
@@ -385,7 +386,7 @@ struct LocalRunSheet: View {
                 }
                 let summary = model.tickedSummary
                 if model.prepared != nil {
-                    Text("\(summary.workflows) \(summary.workflows == 1 ? "workflow" : "workflows") · \(summary.jobs) \(summary.jobs == 1 ? "job" : "jobs") ticked")
+                    Text(String(localized: "\(summary.workflows) workflows") + " · " + String(localized: "\(summary.jobs) jobs ticked"))
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
                 if model.isPreparing { ProgressView().controlSize(.small) }
@@ -420,14 +421,15 @@ struct LocalRunSheet: View {
         if !model.hostJobs.isEmpty {
             let unsandboxed = model.runsUnsandboxed
             let jobs = ListFormatter.localizedString(byJoining: model.hostJobs)
-            let verb = model.hostJobs.count == 1 ? "runs" : "run"
             let tint = unsandboxed ? RunnirTheme.destructive : RunnirTheme.warning
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: unsandboxed ? "exclamationmark.octagon.fill" : "laptopcomputer.trianglebadge.exclamationmark")
                         .foregroundStyle(tint)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(unsandboxed ? "\(jobs) \(verb) on this Mac without any isolation" : "\(jobs) \(verb) on this Mac, not in a container")
+                        Text(unsandboxed
+                                ? (model.hostJobs.count == 1 ? "\(jobs) runs on this Mac without any isolation" : "\(jobs) run on this Mac without any isolation")
+                                : (model.hostJobs.count == 1 ? "\(jobs) runs on this Mac, not in a container" : "\(jobs) run on this Mac, not in a container"))
                             .font(.system(size: 13, weight: .semibold))
                         Text(unsandboxed ? Self.unsandboxedWarning : Self.sandboxedWarning)
                             .font(.system(size: 12)).foregroundStyle(unsandboxed ? RunnirTheme.foreground : RunnirTheme.secondaryForeground)
@@ -449,17 +451,21 @@ struct LocalRunSheet: View {
         }
     }
 
-    static let sandboxedWarning = "macOS jobs cannot run in a container, so act runs them on this Mac in the macOS sandbox. "
-        + "They cannot read your home folder outside this repository, write outside the run's folder or use your Keychain. "
-        + "They do use this Mac's macOS, Xcode and tools and the network, CPU and memory limits do not apply, "
-        + "and processes they leave running keep running. Steps that need root, another Xcode or your signing certificates fail, "
-        + "and so does xcodebuild test: Xcode's tests cannot reach Xcode from inside the sandbox. swift test works."
+    static let sandboxedWarning = String(localized: """
+        macOS jobs cannot run in a container, so act runs them on this Mac in the macOS sandbox. \
+        They cannot read your home folder outside this repository, write outside the run's folder or use your Keychain. \
+        They do use this Mac's macOS, Xcode and tools and the network, CPU and memory limits do not apply, \
+        and processes they leave running keep running. Steps that need root, another Xcode or your signing certificates fail, \
+        and so does xcodebuild test: Xcode's tests cannot reach Xcode from inside the sandbox. swift test works.
+        """)
 
-    static let unsandboxedWarning = "Nothing stands between these jobs and your Mac. Their steps, and every action and script they pull in, run as you: "
-        + "they can read, change and delete any file you can, including your SSH keys, cloud credentials, browser data and other repositories, "
-        + "use your Keychain (macOS may ask you first), install software, keep processes running after the run, and send any of it over the network. "
-        + "A careless or malicious workflow or action can do lasting damage. Only use this for workflows you wrote or reviewed, from this repository. "
-        + "Root stays out of reach: sudo still does not run."
+    static let unsandboxedWarning = String(localized: """
+        Nothing stands between these jobs and your Mac. Their steps, and every action and script they pull in, run as you: \
+        they can read, change and delete any file you can, including your SSH keys, cloud credentials, browser data and other repositories, \
+        use your Keychain (macOS may ask you first), install software, keep processes running after the run, and send any of it over the network. \
+        A careless or malicious workflow or action can do lasting damage. Only use this for workflows you wrote or reviewed, from this repository. \
+        Root stays out of reach: sudo still does not run.
+        """)
 
     private func laneCard(_ lanes: [CoreLocalRunLane]) -> some View {
         VStack(spacing: 0) {
@@ -527,10 +533,10 @@ struct LocalRunSheet: View {
     private func compatibilityRows(_ plan: CoreLocalRunPlan) -> [CompatibilityRow] {
         var rows: [CompatibilityRow] = []
         for blocker in plan.blockers {
-            rows.append(CompatibilityRow(symbol: String(localized: "xmark.octagon"), tint: RunnirTheme.destructive, title: String(localized: "Cannot start"), detail: blocker))
+            rows.append(CompatibilityRow(symbol: "xmark.octagon", tint: RunnirTheme.destructive, title: String(localized: "Cannot start"), detail: blocker))
         }
         if let engine = model.prepared?.readiness.engine, engine.state != .found || !engine.local {
-            rows.append(CompatibilityRow(symbol: String(localized: "info.circle"), tint: RunnirTheme.secondaryForeground, title: String(localized: "Static validation"),
+            rows.append(CompatibilityRow(symbol: "info.circle", tint: RunnirTheme.secondaryForeground, title: String(localized: "Static validation"),
                                          detail: String(localized: "Still works without an engine."), verdict: String(localized: "No engine needed")))
         }
         for lane in plan.selectedLanes {
@@ -553,8 +559,8 @@ struct LocalRunSheet: View {
         if let plan = model.prepared?.plan {
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(title: "WHAT THIS RUN CAN ACCESS", large: true)
-                accessRow(String(localized: "folder"), String(localized: "Workspace"), String(localized: "Copy of \(LocalRunText.abbreviated(repositoryPath)) made by actions/checkout, with uncommitted changes and without .gitignore'd files; not mounted live"))
-                accessRow(String(localized: "globe"), String(localized: "Network"), String(localized: "On (bridge network): downloads images and actions; workflow steps may send data"))
+                accessRow("folder", String(localized: "Workspace"), String(localized: "Copy of \(LocalRunText.abbreviated(repositoryPath)) made by actions/checkout, with uncommitted changes and without .gitignore'd files; not mounted live"))
+                accessRow("globe", String(localized: "Network"), String(localized: "On (bridge network): downloads images and actions; workflow steps may send data"))
                 accessRow(model.runKeys.isEmpty ? "key.slash" : "key", "Secrets", model.accessSummary)
                 limitsRow(plan)
                 if !model.hostJobs.isEmpty {
@@ -562,7 +568,7 @@ struct LocalRunSheet: View {
                               ? "macOS jobs run here without the sandbox: everything your user can reach, the network and your Keychain"
                               : "macOS jobs run here in the macOS sandbox: a copy of the repository, the run's folder and the network; not your home folder or Keychain")
                 }
-                accessRow("nosign", "Never mounted", "Docker socket · home directory")
+                accessRow("nosign", String(localized: "Never mounted"), String(localized: "Docker socket · home directory"))
             }
         }
     }
@@ -772,7 +778,7 @@ struct LocalRunView: View {
                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(RunnirTheme.secondaryForeground)
             Text("No GitHub token injected")
             if let client = run.startedBy {
-                Label(String(localized: "Started by \(McpClientName.display(client))"), systemImage: String(localized: "terminal"))
+                Label(String(localized: "Started by \(McpClientName.display(client))"), systemImage: "terminal")
                     .help("An agent started this run through Runnir's MCP server")
             }
             Spacer()
@@ -880,7 +886,7 @@ struct LocalRunView: View {
             }.padding(.horizontal, 16).frame(height: 40)
             DesignDivider()
             if run.visibleDiscarded {
-                Label(String(localized: "Output is bounded: showing the last \(LocalRunModel.maxLines.formatted()) lines. Earlier output was discarded."), systemImage: String(localized: "info.circle"))
+                Label(String(localized: "Output is bounded: showing the last \(LocalRunModel.maxLines.formatted()) lines. Earlier output was discarded."), systemImage: "info.circle")
                     .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
                     .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 26, alignment: .leading).background(RunnirTheme.surface)
             }
@@ -1152,12 +1158,12 @@ struct LocalRunLimitsPanel: View {
         HStack(spacing: 12) {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(RunnirTheme.secondaryForeground).frame(width: 70, alignment: .leading)
             HStack(spacing: 0) {
-                stepButton(String(localized: "minus"), enabled: canLess, label: String(localized: "Less \(title.lowercased())")) { step(-1) }
+                stepButton("minus", enabled: canLess, label: String(localized: "Less \(title.lowercased())")) { step(-1) }
                 Rectangle().fill(RunnirTheme.border).frame(width: 1)
                 Text(value).font(.system(size: 13, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(atCeiling ? RunnirTheme.warning : RunnirTheme.foreground).frame(width: 82)
                 Rectangle().fill(RunnirTheme.border).frame(width: 1)
-                stepButton(String(localized: "plus"), enabled: canMore, label: String(localized: "More \(title.lowercased())")) { step(1) }
+                stepButton("plus", enabled: canMore, label: String(localized: "More \(title.lowercased())")) { step(1) }
             }
             .frame(height: 30)
             .background(RunnirTheme.background, in: RoundedRectangle(cornerRadius: 6))
@@ -1258,8 +1264,8 @@ struct LocalRunLaneRow: View {
         let caption: String = switch job.support {
         case .unsupported: job.reason
         case .unknown: job.reason
-        case .host: job.skipped.isEmpty ? "\(job.runsOn.joined(separator: ", ")) · on this Mac, in the macOS sandbox" : "Skipped on GitHub: \(job.skipped)"
-        case .supported: job.skipped.isEmpty ? "\(job.runsOn.joined(separator: ", ")) · \(job.image)" : "Skipped on GitHub: \(job.skipped)"
+        case .host: job.skipped.isEmpty ? String(localized: "\(job.runsOn.joined(separator: ", ")) · on this Mac, in the macOS sandbox") : String(localized: "Skipped on GitHub: \(job.skipped)")
+        case .supported: job.skipped.isEmpty ? "\(job.runsOn.joined(separator: ", ")) · \(job.image)" : String(localized: "Skipped on GitHub: \(job.skipped)")
         }
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             TickBox(state: ticked ? .on : .off, label: job.name.isEmpty ? job.id : job.name) { toggleJob(job) }

@@ -583,7 +583,7 @@ struct RunWorkflowSheet: View {
         guard !leftOut.isEmpty else {
             return String(localized: "Presets stay on this Mac. Inputs that look like secrets are never saved; do not put secrets in other inputs.")
         }
-        return "Presets stay on this Mac. Not saved because they look secret: \(leftOut.joined(separator: ", "))."
+        return String(localized: "Presets stay on this Mac. Not saved because they look secret: \(leftOut.joined(separator: ", ")).")
     }
 
     @ViewBuilder private var presetControl: some View {

@@ -640,19 +640,19 @@ struct JobLogView: View {
         case nil:
             HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Loading log...").font(.system(size: 12)) }
         case .some(let log) where log.access != .ok:
-            placeholder(String(localized: "exclamationmark.triangle"), String(localized: "The log could not be loaded"), RunActionModel.describeRead(log.access))
+            placeholder("exclamationmark.triangle", String(localized: "The log could not be loaded"), RunActionModel.describeRead(log.access))
         case .some(let log) where log.availability == .notReady && job.outcome.isActive:
-            placeholder(String(localized: "hourglass"), String(localized: "The log appears when this job finishes"),
+            placeholder("hourglass", String(localized: "The log appears when this job finishes"),
                         String(localized: "GitHub serves a job's log once the job has completed. The step list on the left updates while it runs; Open on GitHub shows the live output."))
         case .some(let log) where log.availability == .notReady:
-            placeholder(String(localized: "hourglass"), String(localized: "The log is not ready yet"),
+            placeholder("hourglass", String(localized: "The log is not ready yet"),
                         String(localized: "The job has just finished and GitHub is still storing its log. Runnir checks again every few seconds."))
         case .some(let log) where log.availability == .expired:
-            placeholder(String(localized: "clock.arrow.circlepath"), String(localized: "Logs for this job have expired"),
+            placeholder("clock.arrow.circlepath", String(localized: "Logs for this job have expired"),
                         String(localized: "GitHub keeps logs for a limited time. The job result and step list are still available."))
         case .some:
             if visible.isEmpty {
-                placeholder(String(localized: "text.alignleft"), step == nil ? String(localized: "This job wrote no output") : String(localized: "No output from this step"),
+                placeholder("text.alignleft", step == nil ? String(localized: "This job wrote no output") : String(localized: "No output from this step"),
                             step == nil ? "" : String(localized: "Lines are matched to steps by time, so a step's output can appear under a neighbouring step."),
                             showAll: step != nil)
             } else {
@@ -706,9 +706,9 @@ struct JobLogView: View {
     private var earlierText: String {
         let shownFrom = visible.first?.number ?? 1
         let earlier = step == nil ? Int(shownFrom - 1) : selectedCount - visible.count
-        let lines = earlier == 1 ? "1 earlier line" : "\(earlier.formatted()) earlier lines"
+        let lines = String(localized: "\(earlier) earlier lines")
         return step == nil || log?.truncated != true
-            ? "\(lines) · the whole log opens in \(LogEditor.name)"
+            ? String(localized: "\(lines) · the whole log opens in \(LogEditor.name)")
             : String(localized: "Earlier lines · the whole log opens in \(LogEditor.name)")
     }
 
@@ -781,7 +781,7 @@ struct JobLogView: View {
         case .some(let log):
             if let scope = LogFilter.scope(shown: visible.count, selected: selectedCount, lastNumber: log.lines.last?.number ?? 0,
                                            truncated: log.truncated, step: stepName) {
-                Label(log.stoppedEarly ? String(localized: "Very large log · \(scope)") : scope, systemImage: String(localized: "scissors"))
+                Label(log.stoppedEarly ? String(localized: "Very large log · \(scope)") : scope, systemImage: "scissors")
             } else {
                 let scope = stepName.map { "\(visible.count) of \(totalLines) lines · \($0)" } ?? "\(totalLines) lines"
                 Label("Log complete · \(scope)", systemImage: "checkmark.circle")

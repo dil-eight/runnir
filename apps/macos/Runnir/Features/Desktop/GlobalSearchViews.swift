@@ -124,14 +124,13 @@ struct GlobalSearchLayer: View {
 
     @ViewBuilder private var content: some View {
         if model.query.isEmpty {
-            note(symbol: String(localized: "magnifyingglass"), title: String(localized: "Search everything saved on this Mac"),
-                 detail: "Runs, pull requests, workflows and local runs of your workspaces, and settings. "
-                    + "Try branch:main status:failed, a commit hash, or #142. Nothing is sent to GitHub.")
+            note(symbol: "magnifyingglass", title: String(localized: "Search everything saved on this Mac"),
+                 detail: String(localized: "Runs, pull requests, workflows and local runs of your workspaces, and settings. Try branch:main status:failed, a commit hash, or #142. Nothing is sent to GitHub."))
         } else if model.visible.isEmpty {
             if model.status == .searching {
                 note(symbol: "hourglass", title: "Searching\u{2026}", detail: nil)
             } else {
-                note(symbol: String(localized: "questionmark.circle"), title: String(localized: "Nothing found for \u{201C}\(model.query)\u{201D}"),
+                note(symbol: "questionmark.circle", title: String(localized: "Nothing found for \u{201C}\(model.query)\u{201D}"),
                      detail: model.status == .unavailable ? String(localized: "Runnir Core is not running, so only settings were searched.")
                         : String(localized: "Only what is saved on this Mac is searched. Runs older than the saved ones can be searched on GitHub from the Runs list."))
             }
@@ -226,7 +225,7 @@ struct GlobalSearchLayer: View {
         HStack(spacing: 14) {
             if !model.query.isEmpty {
                 Button { choose(Self.githubRow(model.query, workspace: model.currentWorkspaceID)) } label: {
-                    Label(String(localized: "Runs older than the saved ones: search GitHub\u{2026}"), systemImage: String(localized: "network"))
+                    Label(String(localized: "Runs older than the saved ones: search GitHub\u{2026}"), systemImage: "network")
                 }
                 .buttonStyle(.link).pointerStyle(.link)
                 .help("Opens the Runs list with this search; the deep search on GitHub starts there, from a button")
@@ -251,7 +250,7 @@ struct GlobalSearchLayer: View {
     /// The row that stands for the footer's link: the Runs list of the
     /// window's workspace with the typed query.
     static func githubRow(_ query: String, workspace: UUID) -> SearchResult {
-        SearchResult(id: String(localized: "github-search"), kind: .run, title: String(localized: "Search GitHub"), detail: query, workspaceID: workspace, workspaceName: nil,
+        SearchResult(id: "github-search", kind: .run, title: String(localized: "Search GitHub"), detail: query, workspaceID: workspace, workspaceName: nil,
                      age: nil, outcome: nil, destination: .runsList(query: query), isMore: true)
     }
 }

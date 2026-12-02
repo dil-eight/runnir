@@ -124,7 +124,7 @@ final class ScenarioFlowModel {
     static func changesText(_ changes: CoreFlowChanges) -> String? {
         guard changes.applies else { return nil }
         guard changes.known else { return changes.note.isEmpty ? nil : changes.note }
-        let files = changes.count == 1 ? "1 file" : "\(changes.count) files"
+        let files = String(localized: "\(changes.count) files")
         return "\(files) changed against \(changes.against)"
     }
 

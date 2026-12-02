@@ -60,7 +60,7 @@ import Testing
 
     @Test func theSummarySaysWhatWasSearched() {
         #expect(RunSearch.summary(matches: 3, saved: 812, historyComplete: true) == "Showing 3 of 812 saved runs")
-        #expect(RunSearch.summary(matches: 3, saved: 5000, historyComplete: false) == "Showing 3 of 5000 saved runs. Older runs are on GitHub.")
+        #expect(RunSearch.summary(matches: 3, saved: 5000, historyComplete: false) == "Showing 3 of 5,000 saved runs. Older runs are on GitHub.")
         #expect(RunSearch.summary(matches: 1, saved: 1, historyComplete: true) == "Showing 1 of 1 saved run")
         #expect(RunSearch.summary(matches: 3, saved: 812, indexed: 12_340, historyComplete: true)
                 == "Showing 3 of 812 saved runs · \(12_340.formatted()) in the search index")

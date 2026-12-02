@@ -241,7 +241,7 @@ struct RunGraphView: View {
 
     private var jobCount: String {
         guard let count = model.jobs?.items.count, count > 0 else { return "" }
-        return " · \(count) \(count == 1 ? "job" : "jobs")"
+        return String(localized: " · \(count) jobs")
     }
 
     @ViewBuilder private var content: some View {

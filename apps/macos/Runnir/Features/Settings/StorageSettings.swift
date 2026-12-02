@@ -90,12 +90,11 @@ final class StorageSettingsModel {
     /// "12 saved runs · 1 local run · 3 MB", or why nothing is saved.
     static func summary(_ storage: CoreWorkspaceStorage?) -> String {
         guard let storage, storage.state != .absent else { return String(localized: "Nothing saved on this Mac") }
-        var parts = ["\(storage.cachedRuns) saved \(storage.cachedRuns == 1 ? "run" : "runs")",
-                     "\(storage.localRuns) local \(storage.localRuns == 1 ? "run" : "runs")"]
-        if storage.logBytes > 0 { parts.append("logs " + ByteCountFormatter.string(fromByteCount: Int64(storage.logBytes), countStyle: .file)) }
-        if storage.indexedRuns > 0 { parts.append("\(storage.indexedRuns.formatted()) in the search index") }
+        var parts = [String(localized: "\(storage.cachedRuns) saved runs"), String(localized: "\(storage.localRuns) local runs")]
+        if storage.logBytes > 0 { parts.append(String(localized: "logs \(ByteCountFormatter.string(fromByteCount: Int64(storage.logBytes), countStyle: .file))")) }
+        if storage.indexedRuns > 0 { parts.append(String(localized: "\(storage.indexedRuns) in the search index")) }
         parts.append(ByteCountFormatter.string(fromByteCount: Int64(storage.databaseBytes), countStyle: .file))
-        if storage.recoveryCopies > 0 { parts.append("\(storage.recoveryCopies) recovery \(storage.recoveryCopies == 1 ? "copy" : "copies")") }
+        if storage.recoveryCopies > 0 { parts.append(String(localized: "\(storage.recoveryCopies) recovery copies")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -166,7 +165,7 @@ struct StorageSettingsSection: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Runs kept for search")
-                    Text("\(model.indexedRuns.formatted()) \(model.indexedRuns == 1 ? "run" : "runs") · titles, commits, branches and authors")
+                    Text("\(model.indexedRuns) runs · titles, commits, branches and authors")
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
                 Spacer()

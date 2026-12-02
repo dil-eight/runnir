@@ -49,7 +49,7 @@ enum PipelineLayout {
     /// run, and the jobs it needs.
     static func hint(for job: CoreJob, matched: [CoreRunJob], readFailed: Bool, now: Date, start: ManualJobStart? = nil) -> String {
         var lines: [String] = []
-        let byHand = String(localized: "Runs only when started by hand") + (job.manualInputs.isEmpty ? "" : String(localized: " with \(ManualJobStart.describe(job.manualInputs))"))
+        let byHand = String(localized: "Runs only when started by hand") + (job.manualInputs.isEmpty ? "" : " with \(ManualJobStart.describe(job.manualInputs))")
         switch start {
         case .approve:
             lines.append(String(localized: "Waiting for your approval to deploy · ▶ approves it"))
@@ -73,7 +73,7 @@ enum PipelineLayout {
         } else {
             lines.append(String(localized: "Not in the latest run"))
         }
-        if !job.needs.isEmpty { lines.append("Needs \(job.needs.joined(separator: ", "))") }
+        if !job.needs.isEmpty { lines.append(String(localized: "Needs \(job.needs.joined(separator: ", "))")) }
         return lines.joined(separator: "\n")
     }
 
@@ -230,7 +230,7 @@ struct WorkspaceOverview: View {
                 GitHubAccessNotice(help: blocker, style: .note, github: github).padding(.vertical, 6)
             }
             if !shared.isEmpty {
-                presetGroup(String(localized: "IN THIS REPOSITORY"), symbol: String(localized: "folder.badge.gearshape"), source: String(localized: ".runnir/launches"))
+                presetGroup(String(localized: "IN THIS REPOSITORY"), symbol: "folder.badge.gearshape", source: ".runnir/launches")
                 ForEach(shared) { row in
                     sharedRow(row, available: available)
                     DesignDivider()
@@ -292,7 +292,7 @@ struct WorkspaceOverview: View {
         case .problem(let preset):
             problemRow(title: preset.fileName, detail: preset.problem ?? "")
         case .unreadable(let reason):
-            problemRow(title: String(localized: ".runnir/launches"), detail: String(localized: "Repository presets could not be read. \(reason)"))
+            problemRow(title: ".runnir/launches", detail: String(localized: "Repository presets could not be read. \(reason)"))
         }
     }
 
@@ -373,16 +373,15 @@ enum SavingText {
 
     static func detail(_ saving: CoreSaving) -> String {
         switch saving.kind {
-        case .localRuns: "GitHub Actions minutes · \(saving.count) \(saving.count == 1 ? "run" : "runs")"
+        case .localRuns: String(localized: "GitHub Actions minutes · \(saving.count) runs")
         }
     }
 
     static func help(_ saving: CoreSaving) -> String {
-        let since = saving.since.map { " Counted since \($0.formatted(date: .abbreviated, time: .omitted))." } ?? ""
+        let since = saving.since.map { String(localized: " Counted since \($0.formatted(date: .abbreviated, time: .omitted)).") } ?? ""
         switch saving.kind {
         case .localRuns:
-            return "What GitHub would have billed for the jobs of local runs that succeeded or failed on this Mac: "
-                + "each job's time rounded up to a whole minute. Cancelled runs are not counted." + since
+            return String(localized: "What GitHub would have billed for the jobs of local runs that succeeded or failed on this Mac: each job's time rounded up to a whole minute. Cancelled runs are not counted.") + since
         }
     }
 }
