@@ -5714,7 +5714,10 @@ nonisolated struct Runnir_Core_V1_ConfirmLocalRunRequest: Sendable {
   /// Values for the plan's secrets and variables, by name (any case). Only
   /// names in the plan are accepted: at most 100 of each, each value at most
   /// 48 KiB. They reach act through pipes, never a file, its command line or
-  /// its environment, and are not logged or stored.
+  /// its environment, and are not logged or stored. The largest request, 200
+  /// values of 48 KiB, is about 9.6 MiB: the Core's socket accepts messages of
+  /// up to 16 MiB, and the app sends with the same limit (gRPC's default is 4
+  /// MiB).
   var secrets: Dictionary<String,String> = [:]
 
   var variables: Dictionary<String,String> = [:]

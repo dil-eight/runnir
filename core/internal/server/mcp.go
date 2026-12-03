@@ -64,7 +64,7 @@ func startMcp(dataDir string, tools *mcptools.Tools, log io.Writer) (stop func()
 		return nothing
 	}
 	// A call carries up to 100 values of 48 KiB; an answer a bounded log.
-	server := grpc.NewServer(grpc.MaxRecvMsgSize(16 << 20))
+	server := grpc.NewServer(grpc.MaxRecvMsgSize(maxMessageBytes))
 	corev1.RegisterMcpBridgeServer(server, &mcpBridge{tools: tools})
 	done := make(chan struct{})
 	go func() { defer close(done); _ = server.Serve(samePeerUser{listener}) }()

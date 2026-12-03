@@ -201,8 +201,12 @@ final class CoreHub {
     @ObservationIgnored private var closing: [UUID: Task<Void, Never>] = [:]
     /// Returns the GitHub token to hand to the Core, or nil when signed out.
     @ObservationIgnored var githubTokenProvider: (@MainActor () async -> String?)?
-    /// Called when GitHub refused the token, so the account can sign out.
-    @ObservationIgnored var onGitHubTokenRejected: (@MainActor () async -> Void)?
+    /// Called when GitHub refused the token, so the account can sign out,
+    /// with the credential epoch (`githubCredentialEpoch`) the refused
+    /// request was made under: a token saved since is not the one refused.
+    @ObservationIgnored var onGitHubTokenRejected: (@MainActor (Int?) async -> Void)?
+    /// The account's credential epoch now (GitHubSession.credentialEpoch).
+    @ObservationIgnored var githubCredentialEpoch: (@MainActor () -> Int)?
     /// A local run finished, with its workspace's name.
     @ObservationIgnored var onLocalRunFinished: (@MainActor (LocalRunModel, String) -> Void)?
     /// First wait before subscribing to events again after the stream ended
@@ -321,6 +325,9 @@ final class CoreHub {
     private(set) var credentialGeneration = 0
     /// When tokens were last handed to the Core.
     @ObservationIgnored private var credentialPushedAt: Date?
+    /// The credential epoch the tokens last handed to the Core were read
+    /// under; a rejection of them is held against that epoch.
+    @ObservationIgnored private var credentialPushedEpoch: Int?
 
     /// The Enterprise servers to sign in to, with their tokens.
     @ObservationIgnored var enterpriseCredentialsProvider: (@MainActor () async -> [(server: GitHubServerRef, token: String)])?
@@ -365,6 +372,9 @@ final class CoreHub {
 
     private func pushGitHubCredential() async {
         guard isReady, let service = try? await provider.service() else { return }
+        // Read before the token is: a token saved meanwhile bumps the epoch,
+        // so a rejection of it is at worst not held against it once.
+        let epoch = githubCredentialEpoch?()
         var kinds: [String: CoreGitHubCredentialKind] = [:]
         var servers: [GitHubServerRef] = []
         if let kind = (try? await service.setGitHubCredential(await githubTokenProvider?(), server: .dotCom)) ?? nil {
@@ -392,6 +402,7 @@ final class CoreHub {
         signedInServers = servers
         credentialGeneration += 1
         credentialPushedAt = Date()
+        credentialPushedEpoch = epoch
         // The Core syncs again on its own when a token changes. Which server
         // a working tree is on depends on the servers it holds: when they
         // changed, open repositories are read again.
@@ -410,24 +421,26 @@ final class CoreHub {
         }
     }
 
-    private func tokenRejected(on target: GitHubTarget) async {
-        if isDotCom(target) { await onGitHubTokenRejected?() }
+    private func tokenRejected(on target: GitHubTarget, askedAt epoch: Int?) async {
+        if isDotCom(target) { await onGitHubTokenRejected?(epoch) }
     }
 
     /// Asks the Core about target; nil when it is not ready or the call
     /// failed. A github.com sign-in GitHub rejected is forgotten.
     private func ask<Answer: CoreGitHubAnswer>(_ target: GitHubTarget,
                                                _ call: (any CoreServicing, CoreGitHubTarget) async throws -> Answer) async -> Answer? {
+        let epoch = githubCredentialEpoch?()
         guard let (service, coreTarget) = await serviceAndTarget(target), let answer = try? await call(service, coreTarget) else { return nil }
-        if answer.access == .tokenRejected { await tokenRejected(on: target) }
+        if answer.access == .tokenRejected { await tokenRejected(on: target, askedAt: epoch) }
         return answer
     }
 
     /// `ask` about a workspace's repository, by its Core id.
     private func ask<Answer: CoreGitHubAnswer>(workspace workspaceID: UUID,
                                                _ call: (any CoreServicing, String) async throws -> Answer) async -> Answer? {
+        let epoch = githubCredentialEpoch?()
         guard let (service, coreID) = await serviceAndCoreID(workspaceID), let answer = try? await call(service, coreID) else { return nil }
-        if answer.access == .tokenRejected { await tokenRejected(on: .workspace(workspaceID)) }
+        if answer.access == .tokenRejected { await tokenRejected(on: .workspace(workspaceID), askedAt: epoch) }
         return answer
     }
 
@@ -497,7 +510,7 @@ final class CoreHub {
         // Only a rejection of the token the Core holds now signs out: one
         // checked before the last hand-over was about an earlier token.
         if access == .tokenRejected, (activity.freshness.checkedAt ?? .distantPast) >= (credentialPushedAt ?? .distantPast) {
-            await tokenRejected(on: .workspace(session.workspaceID))
+            await tokenRejected(on: .workspace(session.workspaceID), askedAt: credentialPushedEpoch)
         }
         // Whether an owner has to accept permissions, or the user lacks
         // access, decides what the notice asks for.
@@ -726,6 +739,7 @@ final class CoreHub {
     /// failure.
     func pullRequests(closedSince: Date) async -> CorePullRequests {
         guard isReady, let service = try? await provider.service() else { return .failed(.unavailable) }
+        let epoch = githubCredentialEpoch?()
         // Before the first push github.com is asked, and says if it has no token.
         let servers = signedInServers.isEmpty ? [GitHubServerRef.dotCom] : signedInServers
         var open: [CorePullRequest] = [], closed: [CorePullRequest] = []
@@ -737,7 +751,7 @@ final class CoreHub {
                 firstFailure = firstFailure ?? .unavailable
                 continue
             }
-            if result.access == .tokenRejected, server.isDotCom { await onGitHubTokenRejected?() }
+            if result.access == .tokenRejected, server.isDotCom { await onGitHubTokenRejected?(epoch) }
             guard result.access == .ok else {
                 firstFailure = firstFailure ?? result.access
                 continue
@@ -761,10 +775,11 @@ final class CoreHub {
     /// The user's failed and running runs of the watched repositories
     /// (B39); nil when the Core is not ready or did not answer.
     func watchedRuns(_ repositories: [CoreWatchedRepository], refresh: Bool) async -> CoreWatchedRunsList? {
+        let epoch = githubCredentialEpoch?()
         guard isReady, let service = try? await provider.service(),
               let result = try? await service.listWatchedRuns(repositories, refresh: refresh) else { return nil }
         if result.repositories.contains(where: { $0.access == .tokenRejected && $0.repository.repository.serverID.isEmpty }) {
-            await onGitHubTokenRejected?()
+            await onGitHubTokenRejected?(epoch)
         }
         return result
     }
@@ -792,8 +807,9 @@ final class CoreHub {
     /// The repositories a server's token reaches; "" is github.com.
     func accountRepositories(server: String = "") async -> CoreGitHubAccount {
         guard isReady, let service = try? await provider.service() else { return .failed(.unavailable) }
+        let epoch = githubCredentialEpoch?()
         guard let account = try? await service.listGitHubRepositories(server: server) else { return .failed(.unavailable) }
-        if account.access == .tokenRejected, server.isEmpty { await onGitHubTokenRejected?() }
+        if account.access == .tokenRejected, server.isEmpty { await onGitHubTokenRejected?(epoch) }
         return account
     }
 
@@ -811,10 +827,11 @@ final class CoreHub {
     /// token, kept in the session's `githubDetails`.
     @discardableResult
     func githubRepository(workspaceID: UUID) async -> CoreGitHubRepository {
+        let epoch = githubCredentialEpoch?()
         guard let (service, coreID) = await serviceAndCoreID(workspaceID) else { return .failed(.unavailable) }
         do {
             let repository = try await service.gitHubRepository(repositoryID: coreID)
-            if repository.access == .tokenRejected { await tokenRejected(on: .workspace(workspaceID)) }
+            if repository.access == .tokenRejected { await tokenRejected(on: .workspace(workspaceID), askedAt: epoch) }
             if let session = sessions[workspaceID], session.coreID == coreID { session.githubDetails = repository }
             return repository
         } catch {

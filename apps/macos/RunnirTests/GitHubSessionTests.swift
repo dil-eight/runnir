@@ -47,9 +47,17 @@ private actor FakeGitHubAPI: GitHubService {
     var queue: [Result<GitHubUser, GitHubAPIError>] = []
     func set(_ result: Result<GitHubUser, GitHubAPIError>) { userResult = result }
     func set(queue: [Result<GitHubUser, GitHubAPIError>]) { self.queue = queue }
+    /// Keeps the first call waiting after it has taken its answer, so a test
+    /// can change the credential while a request is out.
+    var holdFirstCall = false
+    private(set) var calls = 0
+    func set(holdFirstCall: Bool) { self.holdFirstCall = holdFirstCall }
     func getCurrentUser() async throws -> GitHubUser {
-        if !queue.isEmpty { return try queue.removeFirst().get() }
-        return try userResult.get()
+        calls += 1
+        let isFirst = calls == 1
+        let answer = queue.isEmpty ? userResult : queue.removeFirst()
+        if isFirst { while holdFirstCall { try await Task.sleep(for: .milliseconds(5)) } }
+        return try answer.get()
     }
 }
 
@@ -473,5 +481,48 @@ struct GitHubSessionTests {
         await rejection.value
         #expect(rig.session.user?.login == "octocat", "the new sign-in stays")
         #expect(try await rig.credentials.token() == "github_pat_new")
+    }
+
+    @Test
+    func aRejectionFromTheCoreOfAReplacedTokenKeepsTheNewOne() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(token: "github_pat_a"))
+        await rig.session.restore()
+        let askedAt = rig.session.credentialEpoch
+
+        await rig.session.useToken("github_pat_b")
+        #expect(rig.session.user?.login == "octocat")
+        var changes = 0
+        rig.session.onCredentialChange = { changes += 1 }
+
+        // The Core asked GitHub with A; the answer comes after B was saved.
+        await rig.session.tokenWasRejected(epoch: askedAt)
+        #expect(rig.session.user?.login == "octocat")
+        #expect(try await rig.credentials.token() == "github_pat_b")
+        #expect(changes == 1, "the Core is handed the current token again")
+
+        // A rejection of the token that is saved now still ends the sign-in.
+        await rig.session.tokenWasRejected(epoch: rig.session.credentialEpoch)
+        #expect(rig.session.connection == .signedOut(.sessionExpired))
+        #expect(try await rig.credentials.token() == nil)
+    }
+
+    @Test
+    func aRequestWithTheOldTokenThatGitHubRefusesLateKeepsTheNewToken() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(token: "github_pat_a"))
+        // The request with A is answered 401, the one with B succeeds.
+        await rig.api.set(queue: [.failure(.authenticationFailed), .success(GitHubUser(id: 1, login: "octocat", name: nil))])
+        await rig.api.set(holdFirstCall: true)
+        let session = rig.session
+        let restoring = Task { await session.restore() }
+        #expect(await eventuallyAsync { await rig.api.calls == 1 })
+
+        await rig.session.useToken("github_pat_b")
+        #expect(rig.session.user?.login == "octocat")
+
+        await rig.api.set(holdFirstCall: false)
+        await restoring.value
+        #expect(rig.session.user?.login == "octocat", "the sign-in with the new token stays")
+        #expect(try await rig.credentials.token() == "github_pat_b")
+        #expect(await rig.flow.refreshedWith.isEmpty)
     }
 }

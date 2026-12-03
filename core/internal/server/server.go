@@ -180,6 +180,7 @@ func RunWithOptions(ctx context.Context, socketPath string, options Options) err
 	})
 	defer repositories.Shutdown()
 	grpcServer := grpc.NewServer(
+		grpc.MaxRecvMsgSize(maxMessageBytes),
 		grpc.UnaryInterceptor(authUnary(options.ClientSecret)),
 		grpc.StreamInterceptor(authStream(options.ClientSecret)),
 	)

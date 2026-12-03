@@ -633,7 +633,7 @@ func (c *Client) exchangeWith(ctx context.Context, method, path string, query ur
 	case status >= 200 && status < 300:
 		return data, status, response.Header, nil
 	case status == http.StatusUnauthorized:
-		return nil, status, response.Header, ErrUnauthorized
+		return nil, status, response.Header, &UnauthorizedError{Generation: generation}
 	case status == http.StatusTooManyRequests, status == http.StatusForbidden && isRateLimited(response):
 		return nil, status, response.Header, &RateLimitError{Reset: rateLimitReset(response)}
 	case status == http.StatusForbidden && missingAccess(data):
@@ -655,6 +655,16 @@ func (c *Client) exchangeWith(ctx context.Context, method, path string, query ur
 		return nil, status, response.Header, ErrInvalid
 	}
 }
+
+// UnauthorizedError is ErrUnauthorized for the token of one generation: the
+// one the rejected request carried. A token set since then is not rejected;
+// Credential.ClearIf forgets the token only while it still has Generation.
+type UnauthorizedError struct{ Generation uint64 }
+
+func (e *UnauthorizedError) Error() string { return ErrUnauthorized.Error() }
+
+// Is makes errors.Is(err, ErrUnauthorized) true.
+func (e *UnauthorizedError) Is(target error) bool { return target == ErrUnauthorized }
 
 func problemMessage(data []byte) string {
 	var problem struct {

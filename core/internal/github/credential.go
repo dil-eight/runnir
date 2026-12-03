@@ -54,6 +54,20 @@ func (c *Credential) Clear() {
 	c.mu.Unlock()
 }
 
+// ClearIf forgets the token only while it is still the one of generation: a
+// rejection answers the token a request carried, and a token set since then
+// is another one. It reports whether the token was cleared.
+func (c *Credential) ClearIf(generation uint64) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.token == "" || c.generation != generation {
+		return false
+	}
+	c.token = ""
+	c.generation = changes.Add(1)
+	return true
+}
+
 // Generation changes whenever the token is set to another or cleared, so
 // what was read with a token can be kept until then. A later change has a
 // higher number.

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -20,6 +21,11 @@ var (
 	ErrInvalidPath = errors.New("path is not an absolute existing directory")
 	// ErrNotFound means no open repository has the given id.
 	ErrNotFound = errors.New("repository not found")
+	// ErrFolderChanged means the folder at the repository's path is no longer
+	// the one the repository was opened with (it was moved, replaced or
+	// removed). Nothing is written there: close the repository and open it
+	// again.
+	ErrFolderChanged = errors.New("the repository folder was replaced since it was opened")
 	// ErrAccessDenied means the operating system refuses the Core read access
 	// to the folder, for example a protected location the user has not allowed.
 	ErrAccessDenied = errors.New("folder is not readable by the Core")
@@ -174,6 +180,13 @@ func (e *entry) info() Info {
 		WorkflowCount: len(e.snap.Workflows), LastRefresh: e.last}
 }
 
+// folder is the entry's current path.
+func (e *entry) folder() string {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.path
+}
+
 func (e *entry) isReady() bool {
 	select {
 	case <-e.ready:
@@ -195,14 +208,21 @@ func (m *Manager) Open(ctx context.Context, path string) (Info, error) {
 
 	m.mu.Lock()
 	for _, existing := range m.entries {
-		if existing.path == resolved || os.SameFile(existing.fileInfo, fileInfo) {
+		sameFolder := os.SameFile(existing.fileInfo, fileInfo)
+		if existing.folder() == resolved || sameFolder {
+			if sameFolder && existing.folder() != resolved {
+				// The same folder under another path: it was moved.
+				existing.mu.Lock()
+				existing.path = resolved
+				existing.mu.Unlock()
+			}
 			m.mu.Unlock()
 			return existing.awaitInfo(ctx)
 		}
 	}
 	scope, cancel := context.WithCancel(context.Background())
 	created := &entry{
-		id: idFor(resolved), path: resolved, fileInfo: fileInfo,
+		id: m.freeID(resolved), path: resolved, fileInfo: fileInfo,
 		ctx: scope, cancel: cancel,
 		ready: make(chan struct{}), refresh: make(chan struct{}, 1),
 	}
@@ -232,6 +252,19 @@ func (m *Manager) Open(ctx context.Context, path string) (Info, error) {
 	return created.info(), nil
 }
 
+// freeID is the id of a repository first opened at path: derived from the
+// path, so it stays the same across close and reopen. A repository moved from
+// that path keeps its id there, so when another repository is opened at the
+// old path its id is already taken: the next free one is used, and neither
+// entry is replaced. The caller holds m.mu.
+func (m *Manager) freeID(path string) string {
+	id := idFor(path)
+	for n := 2; m.entries[id] != nil; n++ {
+		id = idFor(path + "#" + strconv.Itoa(n))
+	}
+	return id
+}
+
 func (e *entry) awaitInfo(ctx context.Context) (Info, error) {
 	select {
 	case <-e.ready:
@@ -252,6 +285,28 @@ func (m *Manager) Get(id string) (Info, error) {
 		return Info{}, err
 	}
 	return e.info(), nil
+}
+
+// OpenRoot opens the repository's folder for writing and returns it only if
+// it is the very folder the repository was opened with (the same device and
+// inode), else ErrFolderChanged. The check is on the handle returned, not on
+// the path, so the caller writes in the folder it checked even when the path
+// is swapped right after. The caller closes it.
+func (m *Manager) OpenRoot(id string) (*os.Root, error) {
+	e, err := m.lookupReady(id)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(e.folder())
+	if err != nil {
+		return nil, ErrFolderChanged
+	}
+	info, err := root.Stat(".")
+	if err != nil || !info.IsDir() || !os.SameFile(e.fileInfo, info) {
+		_ = root.Close()
+		return nil, ErrFolderChanged
+	}
+	return root, nil
 }
 
 // Workflows returns the workflows of the latest published snapshot.
@@ -302,7 +357,7 @@ func (m *Manager) Refresh(ctx context.Context, id string) (Info, error) {
 	stop := context.AfterFunc(ctx, cancel)
 	defer stop()
 
-	snapshot, scanErr := m.scanner.Scan(scanCtx, e.path)
+	snapshot, scanErr := m.scanner.Scan(scanCtx, e.folder())
 
 	e.mu.Lock()
 	if e.closed {
@@ -418,6 +473,10 @@ func resolve(path string) (string, os.FileInfo, error) {
 	if err != nil || !info.IsDir() {
 		return "", nil, fmt.Errorf("%w: %q", ErrInvalidPath, path)
 	}
+	// On Windows a FileInfo reads its file identity from the path the first
+	// time it is compared, so a folder moved before that would never match
+	// itself again. Reading it now fixes the identity at the time of opening.
+	os.SameFile(info, info)
 	return resolved, info, nil
 }
 

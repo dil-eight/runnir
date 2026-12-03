@@ -48,6 +48,18 @@ func SHA256(data []byte) string {
 // next to it first and replaces the file in one rename, so a reader never
 // sees half a file; the file keeps its permissions.
 func SaveWorkflowFile(root, id string, content []byte, baseSHA256 string, overwrite bool) (SaveResult, error) {
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return SaveResult{}, ErrNoWorkflowFile
+	}
+	defer repo.Close()
+	return SaveWorkflowFileIn(repo, id, content, baseSHA256, overwrite)
+}
+
+// SaveWorkflowFileIn is SaveWorkflowFile in a repository folder that is
+// already open, so the caller decides which folder it writes in (the one it
+// checked) and the path is never opened again.
+func SaveWorkflowFileIn(repo *os.Root, id string, content []byte, baseSHA256 string, overwrite bool) (SaveResult, error) {
 	name, err := workflowName(id)
 	if err != nil {
 		return SaveResult{}, err
@@ -58,11 +70,6 @@ func SaveWorkflowFile(root, id string, content []byte, baseSHA256 string, overwr
 	if !utf8.Valid(content) {
 		return SaveResult{}, ErrNotText
 	}
-	repo, err := os.OpenRoot(root)
-	if err != nil {
-		return SaveResult{}, ErrNoWorkflowFile
-	}
-	defer repo.Close()
 	for _, dir := range []string{".github", workflowsDir} {
 		info, err := repo.Lstat(dir)
 		if err != nil || !info.IsDir() {

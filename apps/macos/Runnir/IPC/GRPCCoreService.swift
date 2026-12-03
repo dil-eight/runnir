@@ -1159,15 +1159,22 @@ struct GRPCCoreService: CoreServicing {
         )
     }
 
+    /// The largest message the app sends the Core and the Core receives
+    /// (core/internal/server maxMessageBytes): a run takes up to 100 secrets
+    /// and 100 variables of 48 KiB, 9.6 MiB, more than gRPC's default 4 MiB.
+    static let maxMessageBytes = 16 << 20
+
     func confirmLocalRun(confirmationID: String, secrets: [String: String], variables: [String: String],
                          startedBy: String?) async throws -> CoreExecution {
+        var options = Self.options(Self.callTimeout)
+        options.maxRequestMessageBytes = Self.maxMessageBytes
         let response = try await call {
             try await client.confirmLocalRun(.with {
                 $0.confirmationID = confirmationID
                 $0.secrets = secrets
                 $0.variables = variables
                 $0.startedBy = startedBy ?? ""
-            }, options: Self.options(Self.callTimeout))
+            }, options: options)
         }
         return CoreExecution(id: response.execution.executionID, repositoryID: response.execution.repositoryID,
                              state: Self.map(response.execution.state))

@@ -335,7 +335,20 @@ func (s *service) askedLimits(ctx context.Context, repositoryID string, request 
 const (
 	maxRunValues    = 100
 	maxRunValueSize = 48 << 10
+	// maxRunValueNameSize is what a value's name and the message around it
+	// may add to its value when the transport limit is sized.
+	maxRunValueNameSize = 1 << 10
 )
+
+// maxMessageBytes is the largest message the Core's gRPC servers receive and
+// the app sends: ConfirmLocalRun may carry maxRunValues secrets and as many
+// variables of maxRunValueSize each, which is more than gRPC's default 4 MiB.
+// The app's calls that carry values allow the same size
+// (GRPCCoreService.maxMessageBytes) and the contract says so.
+const maxMessageBytes = 16 << 20
+
+// The largest request the contract allows must fit the transport limit.
+const _ = uint(maxMessageBytes - 2*maxRunValues*(maxRunValueSize+maxRunValueNameSize))
 
 // runValues checks values against the names the plan reads and upper-cases them.
 func runValues(kind string, values map[string]string, names []string) (map[string]string, error) {

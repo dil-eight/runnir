@@ -139,6 +139,9 @@ func batchEvents(env Env, b Batch) ([]event, error) {
 	}
 	local, counted := map[string]any{}, false
 	for _, p := range localRunProperties {
+		if IsOutcomeCounter(p.counter) && b.Level != Full {
+			continue // outcomes are Usage analytics: left in Counts, they refuse the batch below
+		}
 		value := take(p.counter)
 		local[p.property], counted = value, counted || value != 0
 	}

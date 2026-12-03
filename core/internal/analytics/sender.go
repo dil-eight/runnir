@@ -30,6 +30,10 @@ type Sender struct {
 	Log io.Writer
 	// Now is the clock for Run; nil is time.Now.
 	Now func() time.Time
+
+	// beforeRequest is a test hook: called with the send's context after the
+	// batches are read and the body built, before the request starts.
+	beforeRequest func(ctx context.Context)
 }
 
 // Enabled: a token, a host and a ledger kept on disk.
@@ -45,32 +49,51 @@ func (s *Sender) Flush(ctx context.Context) error {
 		return nil
 	}
 	for ctx.Err() == nil {
-		due, err := s.Ledger.Due(maxBatchesPerRequest)
-		if err != nil || len(due) == 0 {
-			return err
-		}
-		ids := make([]string, len(due))
-		for i, b := range due {
-			ids[i] = b.ID
-		}
-		body, err := Body(s.Token, s.Env, due)
-		if err != nil {
-			// Never sendable: a counter this build no longer allows.
-			_ = s.Ledger.Remove(ids)
-			return err
-		}
-		if err := s.post(ctx, body); err != nil {
-			_ = s.Ledger.Failed(ids)
-			if s.Log != nil {
-				fmt.Fprintf(s.Log, "analytics: %v; %d batches wait for the next send\n", err, len(ids))
-			}
-			return err
-		}
-		if err := s.Ledger.Remove(ids); err != nil {
+		done, err := s.flushOne(ctx)
+		if err != nil || done {
 			return err
 		}
 	}
 	return ctx.Err()
+}
+
+// flushOne sends one request of due batches. The batches are read, the body
+// built and the request made while the ledger's send lock is held, so a level
+// change waits for the request to end (it cancels the request first) and a
+// request that starts after the change reads the batches as the change left
+// them. done is true when nothing is due, or a level change ended the send:
+// the next flush sends what remains.
+func (s *Sender) flushOne(ctx context.Context) (done bool, err error) {
+	sendCtx, end := s.Ledger.beginSend(ctx)
+	defer end()
+	due, err := s.Ledger.Due(maxBatchesPerRequest)
+	if err != nil || len(due) == 0 {
+		return true, err
+	}
+	ids := make([]string, len(due))
+	for i, b := range due {
+		ids[i] = b.ID
+	}
+	body, err := Body(s.Token, s.Env, due)
+	if err != nil {
+		// Never sendable: a counter this build no longer allows.
+		_ = s.Ledger.Remove(ids)
+		return true, err
+	}
+	if s.beforeRequest != nil {
+		s.beforeRequest(sendCtx)
+	}
+	if err := s.post(sendCtx, body); err != nil {
+		if sendCtx.Err() != nil && ctx.Err() == nil {
+			return true, nil // the level changed: these batches are read again
+		}
+		_ = s.Ledger.Failed(ids)
+		if s.Log != nil {
+			fmt.Fprintf(s.Log, "analytics: %v; %d batches wait for the next send\n", err, len(ids))
+		}
+		return true, err
+	}
+	return false, s.Ledger.Remove(ids)
 }
 
 // Run flushes after first, then every every, or sooner when a failed

@@ -345,6 +345,98 @@ struct WorkflowEditingTests {
         #expect(!model.isDirty)
     }
 
+    /// A second workflow beside ci.yml, listed by the model.
+    private func addSecondWorkflow(_ root: URL, _ model: WorkspaceFilesModel, _ reader: RepositoryReader) async -> LocalWorkflowFile {
+        try? "name: Two\non: push\njobs: {}\n".write(to: root.appendingPathComponent(".github/workflows/two.yml"), atomically: true, encoding: .utf8)
+        await model.load(reader)
+        return LocalWorkflowFile(relativePath: ".github/workflows/two.yml")
+    }
+
+    @Test func textTypedWhileSavingBeforeASwitchIsNotLost() async throws {
+        let (root, reader, hub, _, workspace) = try await setUp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = await loaded(reader)
+        let two = await addSecondWorkflow(root, model, reader)
+        let one = try #require(model.selected)
+        model.source = Self.original + "# first\n"
+
+        let opened = await model.open(two, reader: reader, confirm: { _ in .save }, save: {
+            let saved = await model.save(hub: hub, workspaceID: workspace)
+            model.source += "# typed during the save\n"
+            return saved
+        })
+        #expect(!opened)
+        #expect(model.selected == one)
+        #expect(model.source == Self.original + "# first\n# typed during the save\n")
+        #expect(model.isDirty)
+    }
+
+    @Test func textTypedWhileCheckingBeforeASwitchIsNotLost() async throws {
+        let (root, reader, hub, core, workspace) = try await setUp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = await loaded(reader)
+        let two = await addSecondWorkflow(root, model, reader)
+        let one = try #require(model.selected)
+        model.source = Self.original + "# first\n"
+
+        let opened = await model.open(two, reader: reader, confirm: { _ in .save }, save: {
+            let saved = await model.save(hub: hub, workspaceID: workspace)
+            await model.validate(hub: hub, workspaceID: workspace)
+            model.source += "# typed during the check\n"
+            return saved
+        })
+        #expect(!opened)
+        #expect(model.selected == one)
+        #expect(model.source.hasSuffix("# typed during the check\n"))
+        // What was asked about was saved.
+        #expect(core.saves.last?.content == Self.original + "# first\n")
+    }
+
+    @Test func textTypedWhileTheQuestionIsOpenIsNotDiscarded() async throws {
+        let (root, reader, _, _, _) = try await setUp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = await loaded(reader)
+        let two = await addSecondWorkflow(root, model, reader)
+        let one = try #require(model.selected)
+        model.source = Self.original + "# first\n"
+
+        let opened = await model.open(two, reader: reader, confirm: { _ in
+            model.source += "# typed while asked\n"
+            return .discard
+        }, save: { true })
+        #expect(!opened)
+        #expect(model.selected == one)
+        #expect(model.source.hasSuffix("# typed while asked\n"))
+    }
+
+    @Test func aSwitchWithNothingTypedMeanwhileOpensTheFile() async throws {
+        let (root, reader, hub, core, workspace) = try await setUp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = await loaded(reader)
+        let two = await addSecondWorkflow(root, model, reader)
+        model.source = Self.original + "# first\n"
+
+        #expect(await model.open(two, reader: reader, confirm: { _ in .save }, save: {
+            await model.save(hub: hub, workspaceID: workspace)
+        }))
+        #expect(model.selected == two)
+        #expect(!model.isDirty)
+        #expect(core.saves.last?.content == Self.original + "# first\n")
+
+        // Discarding drops the edits and opens the file as well.
+        let one = LocalWorkflowFile(relativePath: ".github/workflows/ci.yml")
+        model.source += "# lost\n"
+        #expect(await model.open(one, reader: reader, confirm: { _ in .discard }, save: { false }))
+        #expect(model.selected == one)
+        #expect(!model.isDirty)
+
+        // Cancel keeps the file and the edits.
+        model.source += "# kept\n"
+        #expect(await model.open(two, reader: reader, confirm: { _ in .cancel }, save: { false }) == false)
+        #expect(model.selected == one)
+        #expect(model.isDirty)
+    }
+
     @Test func locatingTheSameWorkspaceKeepsTheEdits() async throws {
         let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

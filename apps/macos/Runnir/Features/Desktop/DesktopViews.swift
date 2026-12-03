@@ -503,6 +503,35 @@ final class WorkspaceFilesModel {
         }
     }
 
+    /// Opens `file`, asking first (`confirm`, about the open file) when the
+    /// open one has edits, and saving them (`save`, which may also check the
+    /// files again) when the answer is Save. Text typed while the question,
+    /// the save or the check is going on is not part of what was answered
+    /// for: the switch is not made and the editor keeps it. True once `file`
+    /// is loaded.
+    func open(_ file: LocalWorkflowFile, reader: RepositoryReader,
+              confirm: (LocalWorkflowFile) async -> UnsavedChoice,
+              save: () async -> Bool) async -> Bool {
+        if file != selected {
+            if isDirty, let current = selected {
+                let asked = source
+                let choice = await confirm(current)
+                guard selected == current, source == asked else { return false }
+                switch choice {
+                case .save:
+                    guard await save() else { return false }
+                    guard selected == current, !isDirty else { return false }
+                case .discard:
+                    break
+                case .cancel:
+                    return false
+                }
+            }
+            select(file, reader: reader)
+        }
+        return await waitUntilLoaded(file)
+    }
+
     /// Drops the edits and loads the file as it is on disk.
     func reloadFromDisk(reader: RepositoryReader) {
         guard let selected else { return }
@@ -844,23 +873,9 @@ struct DesktopWorkspaceView: View {
     /// when the open one has unsaved edits; true once that file is loaded.
     private func openAndLoad(_ file: LocalWorkflowFile) async -> Bool {
         guard let reader else { return false }
-        if file != files.selected {
-            if files.isDirty, let current = files.selected {
-                let choice = await desktop.confirmUnsavedChanges(desktop, [current.name], windowID)
-                // Answered for the file that was open when asked.
-                guard files.selected == current else { return false }
-                switch choice {
-                case .save:
-                    guard await saveAndRevalidate() else { return false }
-                case .discard:
-                    break
-                case .cancel:
-                    return false
-                }
-            }
-            files.select(file, reader: reader)
-        }
-        return await files.waitUntilLoaded(file)
+        return await files.open(file, reader: reader,
+                                confirm: { current in await desktop.confirmUnsavedChanges(desktop, [current.name], windowID) },
+                                save: { await saveAndRevalidate() })
     }
 
     private func open(_ file: LocalWorkflowFile) {

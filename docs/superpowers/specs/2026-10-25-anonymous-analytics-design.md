@@ -119,7 +119,7 @@ The `timestamp` is midnight UTC of the day. `distinct_id` is the `batch_id` at `
 | --- | --- | --- | --- |
 | `first_launch` | `basic`, `full` | install | none |
 | `minutes_saved` | `basic`, `full` | day and source | `source`: `local_run`, `local_run_without_dispatch`, `superseded_cancel` or `concurrency_cancel`; `minutes`; `runs` |
-| `local_runs` | `basic`, `full` | day | `jobs_succeeded`, `jobs_failed`, `jobs_cancelled`, `job_seconds`, `workflow_runs`, `workflow_wall_seconds`, `gh_ref_jobs_matched`, `gh_ref_billed_minutes`, `local_billed_minutes_matched`, `gh_ref_runs_matched`, `gh_ref_run_wall_seconds` |
+| `local_runs` | `basic`, `full` | day | `jobs_succeeded`, `jobs_failed`, `jobs_cancelled` (only at `full`), `job_seconds`, `workflow_runs`, `workflow_wall_seconds`, `gh_ref_jobs_matched`, `gh_ref_billed_minutes`, `local_billed_minutes_matched`, `gh_ref_runs_matched`, `gh_ref_run_wall_seconds` |
 | `concurrency_inserted` | `basic`, `full` | day | `count` |
 | `screen_viewed` | `full` | day and screen | `area`, `name`, `count` |
 | `overlay_viewed` | `full` | day and overlay | `area`, `name`, `count` |
@@ -136,7 +136,7 @@ The events are shaped for PostHog's Trends insights; a dashboard needs no SQL:
 | --- | --- |
 | Installs | `first_launch`, total count, weekly; breakdown by `app_version`, `os_version` or `arch` |
 | Minutes saved | `minutes_saved`, sum of `minutes`, breakdown by `source`; `local_run_without_dispatch` is what GitHub could not have started by hand |
-| Local runs | `local_runs`, sum of `jobs_succeeded`, `jobs_failed` and `jobs_cancelled`; success rate as a formula |
+| Local runs | `local_runs`, sum of `jobs_succeeded`, `jobs_failed` and `jobs_cancelled`; success rate as a formula; only the `full` events carry them |
 | Waiting saved | `local_runs`, sum of `gh_ref_run_wall_seconds` minus sum of `workflow_wall_seconds` (formula) |
 | Screens, overlays, actions | `screen_viewed`, `overlay_viewed` or `action_used`, sum of `count` and unique users, breakdown by `name`, filtered by `area` |
 | An area across categories | All four usage events, filtered by one `area` |
@@ -147,14 +147,14 @@ At `basic` there is no id that lasts beyond a day, so there are no daily or week
 
 ## Metrics
 
-Minute counters (`basic` and `full`). Raw parts; totals and differences are computed when reading.
+Minute counters (`basic` and `full`, but for the three job results below, `full` only). Raw parts; totals and differences are computed when reading.
 
 | Counter | Meaning |
 | --- | --- |
 | `local_runs` | Local runs on this Mac that ended succeeded or failed: B31's `LOCAL_RUNS` count, added at the same moment as `AddSaving` |
 | `local_billed_minutes` | Their jobs' time, each job rounded up to a whole minute (at least one), as GitHub bills hosted runners: B31's `LOCAL_RUNS` minutes, the number on the Saved tile |
 | `local_runs_without_dispatch`, `local_billed_minutes_without_dispatch` | Of those, the runs of a workflow without a `workflow_dispatch` trigger: GitHub cannot start it by hand, only on a push, a pull request or another event, while Runnir runs it directly |
-| `local_jobs_succeeded`, `local_jobs_failed`, `local_jobs_cancelled` | Jobs run by act on this Mac, by result |
+| `local_jobs_succeeded`, `local_jobs_failed`, `local_jobs_cancelled` | Jobs run by act on this Mac, by result. The consent question files how runs turn out under Usage analytics, so these three count and send at `full` only: the ledger does not count them at `basic`, dropping to `basic` removes them from the counters and the outbox, and a `basic` batch that holds one is refused |
 | `local_job_seconds` | Those jobs' total local time |
 | `gh_ref_jobs_matched` | How many of the succeeded or failed local jobs have a reference on GitHub: the latest completed run of a job with the same name in the same workflow file, in the workspace cache |
 | `gh_ref_billed_minutes` | The references' GitHub durations, each rounded up to a whole minute |
