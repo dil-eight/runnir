@@ -141,7 +141,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, scoped tasks, native/Core chec
 
 Runnir is licensed under the [Apache License 2.0](LICENSE) ([ADR 0008](docs/decisions/0008-apache-2-license.md)). The licenses of the third-party code it ships (the app's Swift packages, the Core's Go modules, act and its modules, and Go) are in Settings › About, in `Contents/Resources/Licenses/notices.json`, printed by `runnir licenses`, and published with each release ([B49](docs/superpowers/specs/2026-11-06-license-notices-design.md)); `scripts/update-notices.sh` regenerates them and CI fails when they are out of date.
 
-Releases are tag-based:
+Releases are tag-based. Before a tag is pushed, the user documentation on the website (`www.runnir.com/docs`, repository `runnir-landing`), its changelog and [landing-status.json](docs/product/landing-status.json) are updated for that tag and merged (see [AGENTS.md](AGENTS.md)):
 
 ```bash
 git tag v0.1.0
