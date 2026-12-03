@@ -51,19 +51,14 @@ func TestRootReadsAWorkingTree(t *testing.T) {
 	if got := Detect(Root(dir)); got != Jenkins {
 		t.Fatalf("Jenkinsfile: %v", got)
 	}
-	// A .circleci folder without its config.yml is not CircleCI.
+	// A .circleci folder is enough, as it is for a repository read through
+	// the API, which lists the root only.
 	other := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(other, ".circleci"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if got := Detect(Root(other)); got != None {
-		t.Fatalf("empty .circleci: %v", got)
-	}
-	if err := os.WriteFile(filepath.Join(other, ".circleci", "config.yml"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	if got := Detect(Root(other)); got != CircleCI {
-		t.Fatalf(".circleci/config.yml: %v", got)
+		t.Fatalf(".circleci: %v", got)
 	}
 	if Root(filepath.Join(dir, "missing")) != nil {
 		t.Fatal("a missing folder has no entries")

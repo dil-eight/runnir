@@ -23,6 +23,7 @@ func TestActionsStateTellsTheEmptyCasesApart(t *testing.T) {
 		"a remote workflow, no runs": {workspace.Snapshot{Access: ok, SyncedAt: synced, Workflows: workflow}, 0, corev1.ActionsState_ACTIONS_STATE_NO_RUNS},
 		"runs":                       {workspace.Snapshot{Access: ok, SyncedAt: synced, CachedRuns: 3}, 0, corev1.ActionsState_ACTIONS_STATE_HAS_RUNS},
 		"actions off":                {workspace.Snapshot{Access: ok, SyncedAt: synced, Actions: workspace.ActionsDisabled}, 0, corev1.ActionsState_ACTIONS_STATE_DISABLED},
+		"list refused, cached":       {workspace.Snapshot{Access: ok, SyncedAt: synced, Workflows: workflow, Actions: workspace.ActionsListFailed}, 0, corev1.ActionsState_ACTIONS_STATE_NO_RUNS},
 		"list refused":               {workspace.Snapshot{Access: ok, SyncedAt: synced, Actions: workspace.ActionsListFailed}, 1, corev1.ActionsState_ACTIONS_STATE_LIST_FAILED},
 		"old runs outlive the error": {workspace.Snapshot{Access: ok, SyncedAt: synced, CachedRuns: 2, Actions: workspace.ActionsDisabled}, 0, corev1.ActionsState_ACTIONS_STATE_HAS_RUNS},
 		// Access and network problems keep their banners: no state is claimed.

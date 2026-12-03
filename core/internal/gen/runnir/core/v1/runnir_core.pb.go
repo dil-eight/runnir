@@ -5272,7 +5272,11 @@ func (x *GitHubRequirement) GetBreaks() string {
 type GetGitHubTokenSetupRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The server the token is for; unset is github.com.
-	Server        *GithubServer `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
+	Server *GithubServer `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
+	// The web URL as the user wrote it, for an Enterprise server whose web
+	// address has a port, which `server.web_host` leaves out. Used only when
+	// it names that server's host; empty uses the host alone.
+	WebUrl        string `protobuf:"bytes,2,opt,name=web_url,json=webUrl,proto3" json:"web_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5312,6 +5316,13 @@ func (x *GetGitHubTokenSetupRequest) GetServer() *GithubServer {
 		return x.Server
 	}
 	return nil
+}
+
+func (x *GetGitHubTokenSetupRequest) GetWebUrl() string {
+	if x != nil {
+		return x.WebUrl
+	}
+	return ""
 }
 
 type GetGitHubTokenSetupResponse struct {
@@ -16392,9 +16403,10 @@ const file_runnir_core_v1_runnir_core_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12>\n" +
 	"\x06access\x18\x03 \x01(\x0e2&.runnir.core.v1.GithubPermissionAccessR\x06access\x12\x10\n" +
 	"\x03why\x18\x04 \x01(\tR\x03why\x12\x16\n" +
-	"\x06breaks\x18\x05 \x01(\tR\x06breaks\"R\n" +
+	"\x06breaks\x18\x05 \x01(\tR\x06breaks\"k\n" +
 	"\x1aGetGitHubTokenSetupRequest\x124\n" +
-	"\x06server\x18\x01 \x01(\v2\x1c.runnir.core.v1.GithubServerR\x06server\"\xf0\x01\n" +
+	"\x06server\x18\x01 \x01(\v2\x1c.runnir.core.v1.GithubServerR\x06server\x12\x17\n" +
+	"\aweb_url\x18\x02 \x01(\tR\x06webUrl\"\xf0\x01\n" +
 	"\x1bGetGitHubTokenSetupResponse\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.runnir.core.v1.GithubCredentialKindR\x04kind\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12E\n" +

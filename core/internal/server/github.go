@@ -477,7 +477,7 @@ func (s *service) GetGitHubTokenSetup(ctx context.Context, request *corev1.GetGi
 		dotcom, _ := s.accounts.Get("")
 		server = dotcom.Server
 	}
-	setup := checker.TokenSetupFor(ctx, server)
+	setup := checker.TokenSetupFor(ctx, server, request.GetWebUrl())
 	out := &corev1.GetGitHubTokenSetupResponse{Kind: credentialKind(setup.Kind), Url: setup.URL}
 	switch setup.Reason {
 	case github.SetupServerTooOld:

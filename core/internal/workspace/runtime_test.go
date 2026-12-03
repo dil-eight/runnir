@@ -294,6 +294,55 @@ func TestARepositoryWithNothingAskedWhetherActionsIsOn(t *testing.T) {
 	}
 }
 
+// Actions turned on or off without a new run leaves both lists unchanged
+// (304): the finding is still asked for again once the interval has run out.
+func TestAnEmptyRepositoryWhoseListsDoNotChangeIsAskedAboutActionsAgain(t *testing.T) {
+	fake, accounts := newFake(t)
+	fake.set(func(f *fakeGitHub) {
+		f.runs = `{"workflow_runs":[]}`
+		f.workflows = `{"total_count":0,"workflows":[]}`
+		f.workflowsTag = `"w1"`
+		f.extra["/repos/o/r/actions/permissions"] = `{"enabled":false}`
+	})
+	r := startRuntime(t, t.TempDir(), fixedResolver(accounts, "o", "r"), nil)
+	waitRefresh(t, r)
+	if snap, _ := r.Snapshot(context.Background(), 50); snap.Actions != ActionsDisabled {
+		t.Fatalf("disabled: %+v", snap)
+	}
+	// Still inside the interval: not asked again, and still disabled.
+	waitRefresh(t, r)
+	if snap, _ := r.Snapshot(context.Background(), 50); snap.Actions != ActionsDisabled || fake.count("/repos/o/r/actions/permissions") != 1 {
+		t.Fatalf("inside the interval: %+v, asked %d times", snap, fake.count("/repos/o/r/actions/permissions"))
+	}
+	fake.set(func(f *fakeGitHub) { f.extra["/repos/o/r/actions/permissions"] = `{"enabled":true}` })
+	r.mu.Lock()
+	r.actionsProbedAt = time.Time{}
+	r.mu.Unlock()
+	waitRefresh(t, r)
+	if snap, _ := r.Snapshot(context.Background(), 50); snap.Actions != ActionsFine {
+		t.Fatalf("turned on, lists unchanged: %+v", snap)
+	}
+}
+
+// A refusal of the workflow list ends when GitHub answers it again, also
+// with 304 for the list the cache holds.
+func TestARefusedWorkflowListIsOverWhenItIsUnchangedAgain(t *testing.T) {
+	fake, accounts := newFake(t)
+	fake.set(func(f *fakeGitHub) { f.workflowsTag = `"w1"` })
+	r := startRuntime(t, t.TempDir(), fixedResolver(accounts, "o", "r"), nil)
+	waitRefresh(t, r)
+	fake.set(func(f *fakeGitHub) { f.workflowsStatus = http.StatusNotFound })
+	waitRefresh(t, r)
+	if snap, _ := r.Snapshot(context.Background(), 50); snap.Actions != ActionsListFailed {
+		t.Fatalf("refused: %+v", snap)
+	}
+	fake.set(func(f *fakeGitHub) { f.workflowsStatus = 0 })
+	waitRefresh(t, r)
+	if snap, _ := r.Snapshot(context.Background(), 50); snap.Actions != ActionsFine || len(snap.Workflows) != 1 {
+		t.Fatalf("answering again: %+v", snap)
+	}
+}
+
 func TestAWorkflowListThatIsRefusedDoesNotFailThePass(t *testing.T) {
 	fake, accounts := newFake(t)
 	fake.set(func(f *fakeGitHub) { f.workflowsStatus = http.StatusNotFound })

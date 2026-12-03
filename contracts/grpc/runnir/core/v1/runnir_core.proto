@@ -688,6 +688,10 @@ enum GithubPermissionAccess {
 message GetGitHubTokenSetupRequest {
   // The server the token is for; unset is github.com.
   GithubServer server = 1;
+  // The web URL as the user wrote it, for an Enterprise server whose web
+  // address has a port, which `server.web_host` leaves out. Used only when
+  // it names that server's host; empty uses the host alone.
+  string web_url = 2;
 }
 
 message GetGitHubTokenSetupResponse {

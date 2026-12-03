@@ -376,6 +376,9 @@ func (r *Runtime) read(resolve Resolver) (store.Pass, *Target) {
 	switch {
 	case errors.Is(err, github.ErrNotModified):
 		p.Workflows = &store.WorkflowsUpdate{NotModified: true, ETag: tags.Workflows}
+		// Unchanged lists are counted from the cache; a refusal of the list
+		// found earlier is over, as GitHub answers it again.
+		r.setActions(r.actionsProblem(client, target, -1, p.Runs))
 	case errors.Is(err, github.ErrPermissionMissing), errors.Is(err, github.ErrNotVisible):
 		// The runs could be read: the repository is reachable, only its
 		// workflow list is refused. The pass goes on without it, and the
@@ -418,28 +421,44 @@ func (r *Runtime) setActions(problem ActionsProblem) {
 
 // actionsProblem tells, for a repository with neither workflows nor runs,
 // whether Actions is turned off. A repository that has either is fine, and
-// GitHub's answer is asked for at most every actionsProbeEvery.
-func (r *Runtime) actionsProblem(client *github.Client, target Target, workflows int, runs *store.RunsUpdate) ActionsProblem {
-	if workflows > 0 {
+// GitHub's answer is asked for at most every actionsProbeEvery, whether or
+// not the lists changed since the last pass. listed is the number of
+// workflows read now, or -1 when GitHub said they are unchanged; unchanged
+// runs likewise. What did not change is counted from the cache.
+func (r *Runtime) actionsProblem(client *github.Client, target Target, listed int, runs *store.RunsUpdate) ActionsProblem {
+	workflows, runCount := listed, -1
+	if runs != nil && !runs.NotModified {
+		runCount = len(runs.Runs)
+	}
+	if workflows < 0 || runCount < 0 {
+		cached, err := r.cfg.store.Activity(r.ctx, 1)
+		if err != nil {
+			r.mu.Lock()
+			last := r.actions
+			r.mu.Unlock()
+			return last
+		}
+		if workflows < 0 {
+			workflows = len(cached.Workflows)
+		}
+		if runCount < 0 {
+			runCount = cached.CachedRuns
+		}
+	}
+	if workflows > 0 || runCount > 0 {
 		return ActionsFine
 	}
-	// Runs that did not change are the runs of the last pass: so is the finding.
-	unchanged := runs != nil && runs.NotModified
-	empty := runs != nil && !unchanged && len(runs.Runs) == 0
 	r.mu.Lock()
 	recently := !r.actionsProbedAt.IsZero() && r.cfg.now().Sub(r.actionsProbedAt) < actionsProbeEvery
 	last := r.actions
-	if empty && !recently {
+	if !recently {
 		r.actionsProbedAt = r.cfg.now()
 	}
 	r.mu.Unlock()
-	switch {
-	case unchanged || (empty && recently):
+	if recently {
 		if last == ActionsDisabled {
 			return ActionsDisabled
 		}
-		return ActionsFine
-	case !empty:
 		return ActionsFine
 	}
 	if enabled, known := client.ActionsEnabled(r.ctx, target.Owner, target.Name); known && !enabled {

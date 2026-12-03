@@ -103,9 +103,13 @@ func (s *service) snapshotMessage(ctx context.Context, rt *workspace.Runtime, li
 	localWorkflows := len(s.localWorkflows(repositoryID))
 	out.ActionsState = actionsState(snap, localWorkflows)
 	if out.ActionsState == corev1.ActionsState_ACTIONS_STATE_NO_WORKFLOWS {
-		if info, err := s.repositories.Get(repositoryID); err == nil {
-			out.OtherCi = s.noteOtherCI("local:"+repositoryID, ci.Detect(ci.Root(info.Path)))
-		}
+		out.OtherCi = s.otherCIOf("local:"+repositoryID, localRootTTL, func() (ci.Kind, bool) {
+			info, err := s.repositories.Get(repositoryID)
+			if err != nil {
+				return ci.None, false
+			}
+			return ci.Detect(ci.Root(info.Path)), true
+		})
 	}
 	for _, r := range snap.Runs {
 		message := runMessage(r)
@@ -135,9 +139,13 @@ func actionsState(snap workspace.Snapshot, localWorkflows int) corev1.ActionsSta
 		return corev1.ActionsState_ACTIONS_STATE_HAS_RUNS
 	case snap.Actions == workspace.ActionsDisabled:
 		return corev1.ActionsState_ACTIONS_STATE_DISABLED
+	case len(snap.Workflows) > 0:
+		// The cache holds the workflows, so a refusal of the list now does
+		// not leave the screen without them.
+		return corev1.ActionsState_ACTIONS_STATE_NO_RUNS
 	case snap.Actions == workspace.ActionsListFailed:
 		return corev1.ActionsState_ACTIONS_STATE_LIST_FAILED
-	case len(snap.Workflows) > 0 || localWorkflows > 0:
+	case localWorkflows > 0:
 		return corev1.ActionsState_ACTIONS_STATE_NO_RUNS
 	}
 	return corev1.ActionsState_ACTIONS_STATE_NO_WORKFLOWS

@@ -3177,6 +3177,11 @@ nonisolated struct Runnir_Core_V1_GetGitHubTokenSetupRequest: Sendable {
   /// Clears the value of `server`. Subsequent reads from it will return its default value.
   mutating func clearServer() {self._server = nil}
 
+  /// The web URL as the user wrote it, for an Enterprise server whose web
+  /// address has a port, which `server.web_host` leaves out. Used only when
+  /// it names that server's host; empty uses the host alone.
+  var webURL: String = String()
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -9396,7 +9401,7 @@ nonisolated extension Runnir_Core_V1_GitHubRequirement: SwiftProtobuf.Message, S
 
 nonisolated extension Runnir_Core_V1_GetGitHubTokenSetupRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetGitHubTokenSetupRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0\u{3}web_url\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9405,6 +9410,7 @@ nonisolated extension Runnir_Core_V1_GetGitHubTokenSetupRequest: SwiftProtobuf.M
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._server) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.webURL) }()
       default: break
       }
     }
@@ -9418,11 +9424,15 @@ nonisolated extension Runnir_Core_V1_GetGitHubTokenSetupRequest: SwiftProtobuf.M
     try { if let v = self._server {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
+    if !self.webURL.isEmpty {
+      try visitor.visitSingularStringField(value: self.webURL, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Runnir_Core_V1_GetGitHubTokenSetupRequest, rhs: Runnir_Core_V1_GetGitHubTokenSetupRequest) -> Bool {
     if lhs._server != rhs._server {return false}
+    if lhs.webURL != rhs.webURL {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

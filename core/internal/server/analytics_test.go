@@ -196,11 +196,12 @@ func TestAnotherCISeenInARepositoryIsNamedAndCountedOnceAtUsageAnalytics(t *test
 		t.Fatal(err)
 	}
 	// Seen before consent did not spend the count: the first sight at Usage analytics counts,
-	// and the same repository again does not, whatever it shows.
+	// and the same repository again does not, whatever it shows. Within the
+	// time the root is remembered, the answer does not ask GitHub again.
 	list()
 	contents = `[{"name":".gitlab-ci.yml","type":"file"}]`
-	if got := list().OtherCi; got != corev1.OtherCi_OTHER_CI_GITLAB_CI {
-		t.Fatalf("second read = %v", got)
+	if got := list().OtherCi; got != corev1.OtherCi_OTHER_CI_JENKINS {
+		t.Fatalf("second read = %v, want the remembered root", got)
 	}
 	a, _ = client.GetAnalytics(ctx, &corev1.GetAnalyticsRequest{})
 	if counted(a.GetToday(), "async:ci.detected_jenkins") != 1 || counted(a.GetToday(), "async:ci.detected_gitlab_ci") != 0 || len(a.GetToday()) != 1 {
@@ -213,6 +214,10 @@ func TestAnotherCISeenInARepositoryIsNamedAndCountedOnceAtUsageAnalytics(t *test
 		}
 	}
 
+	// Once the remembered root has run out, what the repository shows now counts.
+	previous := remoteRootTTL
+	remoteRootTTL = 0
+	t.Cleanup(func() { remoteRootTTL = previous })
 	contents = `[{"name":"main.go","type":"file"}]`
 	if got := list().OtherCi; got != corev1.OtherCi_OTHER_CI_UNSPECIFIED {
 		t.Fatalf("nothing = %v", got)

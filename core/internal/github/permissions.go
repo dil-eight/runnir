@@ -122,11 +122,35 @@ func (s Server) WebURL() string {
 	return scheme + "://" + s.WebHost
 }
 
-// FineGrainedTokenURL opens GitHub's new fine-grained token form with the
-// name, description and permissions filled in.
-func FineGrainedTokenURL(server Server) string {
+// WebBase is the address the token forms open on. For an Enterprise server it
+// is the web URL the user wrote, so a port is kept (the server itself holds
+// the host only), when that URL is for this server: its host, no user info,
+// query or path, https or http on a loopback host. Otherwise it is WebURL.
+func (s Server) WebBase(webURL string) string {
+	if s.ID == "" || webURL == "" {
+		return s.WebURL()
+	}
+	u, err := url.Parse(webURL)
+	if err != nil || u.User != nil || u.Opaque != "" || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
+		return s.WebURL()
+	}
+	switch {
+	case u.Scheme == "https":
+	case u.Scheme == "http" && isLoopback(u.Hostname()):
+	default:
+		return s.WebURL()
+	}
+	if strings.ToLower(u.Hostname()) != s.WebHost {
+		return s.WebURL()
+	}
+	return u.Scheme + "://" + strings.ToLower(u.Host)
+}
+
+// FineGrainedTokenURL opens GitHub's new fine-grained token form, on the web
+// address base, with the name, description and permissions filled in.
+func FineGrainedTokenURL(base string) string {
 	var b strings.Builder
-	b.WriteString(server.WebURL() + "/settings/personal-access-tokens/new")
+	b.WriteString(base + "/settings/personal-access-tokens/new")
 	b.WriteString("?name=" + url.QueryEscape(tokenName))
 	b.WriteString("&description=" + url.QueryEscape(tokenDescription))
 	for _, r := range FineGrainedRequirements {
@@ -135,14 +159,14 @@ func FineGrainedTokenURL(server Server) string {
 	return b.String()
 }
 
-// ClassicTokenURL opens GitHub's new classic token form with the scopes and
-// description filled in.
-func ClassicTokenURL(server Server) string {
+// ClassicTokenURL opens GitHub's new classic token form, on the web address
+// base, with the scopes and description filled in.
+func ClassicTokenURL(base string) string {
 	scopes := make([]string, len(ClassicRequirements))
 	for i, r := range ClassicRequirements {
 		scopes[i] = r.Key
 	}
-	return server.WebURL() + "/settings/tokens/new?scopes=" + url.QueryEscape(strings.Join(scopes, ",")) +
+	return base + "/settings/tokens/new?scopes=" + url.QueryEscape(strings.Join(scopes, ",")) +
 		"&description=" + url.QueryEscape(tokenName)
 }
 
@@ -199,29 +223,31 @@ func (c *Client) ServerVersion(ctx context.Context) string {
 // TokenSetupFor decides the token form for a server. github.com always has
 // fine-grained links; an Enterprise server only from 3.21, and the classic
 // form, with its checklist, is the fallback when it is older or its version
-// is unknown.
-func (c *Client) TokenSetupFor(ctx context.Context, server Server) TokenSetup {
+// is unknown. webURL is the web address as the user wrote it, when known (see
+// WebBase).
+func (c *Client) TokenSetupFor(ctx context.Context, server Server, webURL string) TokenSetup {
+	base := server.WebBase(webURL)
 	if server.ID == "" {
-		return fineGrainedSetup(server)
+		return fineGrainedSetup(base)
 	}
 	version := c.ServerVersion(ctx)
 	switch {
 	case SupportsTokenTemplates(version):
-		return fineGrainedSetup(server)
+		return fineGrainedSetup(base)
 	case version == "":
-		return classicSetup(server, SetupVersionUnknown)
+		return classicSetup(base, SetupVersionUnknown)
 	default:
 		if _, _, ok := parseVersion(version); !ok {
-			return classicSetup(server, SetupVersionUnknown)
+			return classicSetup(base, SetupVersionUnknown)
 		}
-		return classicSetup(server, SetupServerTooOld)
+		return classicSetup(base, SetupServerTooOld)
 	}
 }
 
-func fineGrainedSetup(server Server) TokenSetup {
-	return TokenSetup{Kind: TokenFineGrained, URL: FineGrainedTokenURL(server), Requirements: FineGrainedRequirements}
+func fineGrainedSetup(base string) TokenSetup {
+	return TokenSetup{Kind: TokenFineGrained, URL: FineGrainedTokenURL(base), Requirements: FineGrainedRequirements}
 }
 
-func classicSetup(server Server, reason SetupReason) TokenSetup {
-	return TokenSetup{Kind: TokenClassic, URL: ClassicTokenURL(server), Requirements: ClassicRequirements, Reason: reason}
+func classicSetup(base string, reason SetupReason) TokenSetup {
+	return TokenSetup{Kind: TokenClassic, URL: ClassicTokenURL(base), Requirements: ClassicRequirements, Reason: reason}
 }

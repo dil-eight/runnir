@@ -33,6 +33,7 @@ type fakeGitHub struct {
 	status          int               // non-zero: answer every request with it
 	workflows       string            // JSON body for /actions/workflows; empty is one workflow
 	workflowsStatus int               // non-zero: /actions/workflows answers it
+	workflowsTag    string            // non-empty: /actions/workflows has this ETag and answers 304 to it
 	gate            chan struct{}
 	requests        map[string]int
 }
@@ -61,13 +62,20 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 		f.requests[path]++
 	}
 	status, body, etag, gate := f.status, f.runs, f.etag, f.gate
-	workflowsBody, workflowsStatus := f.workflows, f.workflowsStatus
+	workflowsBody, workflowsStatus, workflowsTag := f.workflows, f.workflowsStatus, f.workflowsTag
 	olderBody, pulls, pullsTag, pullsStatus := f.older, f.pulls, f.pullsTag, f.pullsStatus
 	extra, hasExtra := f.extra[path]
 	f.mu.Unlock()
 	if status != 0 {
 		w.WriteHeader(status)
 		return
+	}
+	if path == "/repos/o/r/actions/workflows" && workflowsTag != "" && workflowsStatus == 0 {
+		w.Header().Set("ETag", workflowsTag)
+		if r.Header.Get("If-None-Match") == workflowsTag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
 	}
 	pullRead := path == "/repos/o/r/pulls" || strings.HasPrefix(path, "/repos/o/r/pulls/") || strings.HasPrefix(path, "/repos/o/r/commits/")
 	switch {

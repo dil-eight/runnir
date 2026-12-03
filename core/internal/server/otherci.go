@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"sync"
+	"time"
 
 	"runnir/core/internal/analytics"
 	"runnir/core/internal/ci"
@@ -75,16 +76,72 @@ func (s *service) countsUsage() bool {
 	return err == nil && state.Level == analytics.Full
 }
 
+// How long a repository's root is trusted before it is read again: a working
+// tree is a read of the disk, a repository on GitHub costs a request.
+// They are variables only so a test can let them run out.
+var (
+	localRootTTL  = 30 * time.Second
+	remoteRootTTL = 10 * time.Minute
+)
+
+type ciRoot struct {
+	kind ci.Kind
+	at   time.Time
+}
+
+// ciRoots keeps what each repository's root showed, bounded like ciCounted.
+// The keys never leave this process.
+type ciRoots struct {
+	mu   sync.Mutex
+	seen map[string]ciRoot
+}
+
+func (c *ciRoots) get(key string, ttl time.Duration) (ci.Kind, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	entry, ok := c.seen[key]
+	if !ok || time.Since(entry.at) >= ttl {
+		return ci.None, false
+	}
+	return entry.kind, true
+}
+
+func (c *ciRoots) put(key string, kind ci.Kind) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.seen == nil || len(c.seen) >= maxCountedCIs {
+		c.seen = map[string]ciRoot{}
+	}
+	c.seen[key] = ciRoot{kind: kind, at: time.Now()}
+}
+
+// otherCIOf names the other CI a repository uses. Within ttl it answers from
+// memory; otherwise load reads the root, and a root that could not be read
+// (ok false) is not remembered.
+func (s *service) otherCIOf(key string, ttl time.Duration, load func() (ci.Kind, bool)) corev1.OtherCi {
+	kind, known := s.ciRoots.get(key, ttl)
+	if !known {
+		var ok bool
+		if kind, ok = load(); !ok {
+			return corev1.OtherCi_OTHER_CI_UNSPECIFIED
+		}
+		s.ciRoots.put(key, kind)
+	}
+	return s.noteOtherCI(key, kind)
+}
+
 // remoteOtherCI reads a repository's root with one request, for one that
 // has no local copy.
 func (s *service) remoteOtherCI(ctx context.Context, client *github.Client, owner, name, key string) corev1.OtherCi {
-	entries, err := client.RootEntries(ctx, owner, name)
-	if err != nil {
-		return corev1.OtherCi_OTHER_CI_UNSPECIFIED
-	}
-	roots := make([]ci.Entry, len(entries))
-	for i, e := range entries {
-		roots[i] = ci.Entry{Name: e.Name, Dir: e.Dir}
-	}
-	return s.noteOtherCI(key, ci.Detect(roots))
+	return s.otherCIOf(key, remoteRootTTL, func() (ci.Kind, bool) {
+		entries, err := client.RootEntries(ctx, owner, name)
+		if err != nil {
+			return ci.None, false
+		}
+		roots := make([]ci.Entry, len(entries))
+		for i, e := range entries {
+			roots[i] = ci.Entry{Name: e.Name, Dir: e.Dir}
+		}
+		return ci.Detect(roots), true
+	})
 }

@@ -89,9 +89,9 @@ func Detect(entries []Entry) Kind {
 	return None
 }
 
-// Root reads the entries of a working tree's root. A .circleci folder
-// counts only with its config.yml, as CircleCI needs it. An unreadable root
-// has no entries.
+// Root reads the entries of a working tree's root, the way a repository's
+// root is listed through the API: names and whether each is a folder. An
+// unreadable root has no entries.
 func Root(dir string) []Entry {
 	items, err := os.ReadDir(dir)
 	if err != nil {
@@ -104,11 +104,6 @@ func Root(dir string) []Entry {
 			// A link is judged by what it points at, without leaving the tree's own files unread.
 			if info, err := os.Stat(filepath.Join(dir, item.Name())); err == nil {
 				isDir = info.IsDir()
-			}
-		}
-		if item.Name() == ".circleci" && isDir {
-			if info, err := os.Stat(filepath.Join(dir, ".circleci", "config.yml")); err != nil || info.IsDir() {
-				continue
 			}
 		}
 		out = append(out, Entry{Name: item.Name(), Dir: isDir})

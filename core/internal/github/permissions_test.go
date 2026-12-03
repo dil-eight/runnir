@@ -11,7 +11,7 @@ import (
 // The link, the checklist and the token check are built from one list: a
 // right added to the list shows in all three, and none holds one of its own.
 func TestLinkChecklistAndCheckComeFromOneList(t *testing.T) {
-	link, err := url.Parse(FineGrainedTokenURL(DotCom("")))
+	link, err := url.Parse(FineGrainedTokenURL(DotCom("").WebURL()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestLinkChecklistAndCheckComeFromOneList(t *testing.T) {
 	if strings.Join(keys, ",") != strings.Join(want, ",") {
 		t.Errorf("classic rows = %v, want %v", keys, want)
 	}
-	if classicLink := ClassicTokenURL(DotCom("")); !strings.Contains(classicLink, "scopes="+strings.Join(want, "%2C")) || !strings.HasSuffix(classicLink, "&description=Runnir") {
+	if classicLink := ClassicTokenURL(DotCom("").WebURL()); !strings.Contains(classicLink, "scopes="+strings.Join(want, "%2C")) || !strings.HasSuffix(classicLink, "&description=Runnir") {
 		t.Errorf("classic link = %s", classicLink)
 	}
 }
@@ -129,22 +129,36 @@ func TestTokenSetupPicksTheFormByServerVersion(t *testing.T) {
 	})
 	ctx := context.Background()
 
-	setup := client.TokenSetupFor(ctx, server)
+	setup := client.TokenSetupFor(ctx, server, "")
 	if setup.Kind != TokenFineGrained || !strings.HasPrefix(setup.URL, "https://ghe.example.com/settings/personal-access-tokens/new?") || setup.Reason != SetupNone {
 		t.Fatalf("3.21 = %+v", setup)
 	}
+	// The web URL the user wrote keeps its port, when it is for this server.
+	setup = client.TokenSetupFor(ctx, server, "https://GHE.example.com:8443/")
+	if !strings.HasPrefix(setup.URL, "https://ghe.example.com:8443/settings/personal-access-tokens/new?") {
+		t.Fatalf("with a port = %s", setup.URL)
+	}
+	for _, other := range []string{"https://evil.example.com:8443", "https://ghe.example.com/path", "https://user@ghe.example.com", "http://ghe.example.com", "ftp://ghe.example.com", "::"} {
+		if got := client.TokenSetupFor(ctx, server, other).URL; !strings.HasPrefix(got, "https://ghe.example.com/settings/") {
+			t.Errorf("web URL %q gave %s", other, got)
+		}
+	}
 	version = `{"installed_version":"3.19.2"}`
-	setup = client.TokenSetupFor(ctx, server)
+	setup = client.TokenSetupFor(ctx, server, "https://ghe.example.com:8443")
+	if !strings.HasPrefix(setup.URL, "https://ghe.example.com:8443/settings/tokens/new?scopes=repo") {
+		t.Fatalf("classic with a port = %s", setup.URL)
+	}
+	setup = client.TokenSetupFor(ctx, server, "")
 	if setup.Kind != TokenClassic || !strings.HasPrefix(setup.URL, "https://ghe.example.com/settings/tokens/new?scopes=repo") || setup.Reason != SetupServerTooOld || len(setup.Requirements) == 0 {
 		t.Fatalf("3.19 = %+v", setup)
 	}
 	status, version = http.StatusUnauthorized, `{}`
-	setup = client.TokenSetupFor(ctx, server)
+	setup = client.TokenSetupFor(ctx, server, "")
 	if setup.Kind != TokenClassic || setup.Reason != SetupVersionUnknown {
 		t.Fatalf("unknown = %+v", setup)
 	}
 	// github.com never asks for a version.
-	if setup := client.TokenSetupFor(ctx, DotCom("")); setup.Kind != TokenFineGrained || !strings.HasPrefix(setup.URL, "https://github.com/") {
+	if setup := client.TokenSetupFor(ctx, DotCom(""), ""); setup.Kind != TokenFineGrained || !strings.HasPrefix(setup.URL, "https://github.com/") {
 		t.Fatalf("github.com = %+v", setup)
 	}
 }

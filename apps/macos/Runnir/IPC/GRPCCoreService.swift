@@ -627,7 +627,11 @@ struct GRPCCoreService: CoreServicing {
     func gitHubTokenSetup(server: GitHubServerRef) async throws -> CoreGitHubTokenSetup {
         let response = try await call {
             try await client.getGitHubTokenSetup(.with {
-                if !server.isDotCom { $0.server = Self.message(server) }
+                if !server.isDotCom {
+                    $0.server = Self.message(server)
+                    // The host alone loses a port; the Core uses the URL only where it names this server.
+                    if let webURL = server.webURL { $0.webURL = webURL.absoluteString }
+                }
             }, options: Self.options(.seconds(15)))
         }
         guard let url = URL(string: response.url) else { throw CoreServiceError.invalidArgument("token form URL") }
