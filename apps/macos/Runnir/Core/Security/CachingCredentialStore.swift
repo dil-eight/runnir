@@ -7,7 +7,7 @@ import Foundation
 actor CachingCredentialStore: CredentialStoring {
     private let backing: any CredentialStoring
     /// `.none`: not loaded yet. `.some(nil)`: loaded, no token.
-    private var cached: String??
+    private var cached: StoredCredential??
 
     init(wrapping backing: any CredentialStoring) {
         self.backing = backing
@@ -16,16 +16,16 @@ actor CachingCredentialStore: CredentialStoring {
     /// The app's single Keychain-backed store.
     static let keychain = CachingCredentialStore(wrapping: KeychainCredentialStore())
 
-    func token() async throws -> String? {
+    func credential() async throws -> StoredCredential? {
         if let cached { return cached }
-        let loaded = try await backing.token()
+        let loaded = try await backing.credential()
         cached = .some(loaded)
         return loaded
     }
 
-    func saveToken(_ token: String) async throws {
-        try await backing.saveToken(token)
-        cached = .some(token)
+    func saveCredential(_ credential: StoredCredential) async throws {
+        try await backing.saveCredential(credential)
+        cached = .some(credential)
     }
 
     func removeToken() async throws {

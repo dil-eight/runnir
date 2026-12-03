@@ -3,17 +3,17 @@ import Testing
 @testable import Runnir
 
 private actor CountingStore: CredentialStoring {
-    var stored: String?
+    var stored: StoredCredential?
     var reads = 0
     var failReads = false
-    init(token: String?) { stored = token }
+    init(token: String?) { stored = token.map { StoredCredential(accessToken: $0) } }
     func setFailReads(_ value: Bool) { failReads = value }
-    func token() async throws -> String? {
+    func credential() async throws -> StoredCredential? {
         reads += 1
         if failReads { throw KeychainError.unhandledStatus(-128) }
         return stored
     }
-    func saveToken(_ token: String) async throws { stored = token }
+    func saveCredential(_ credential: StoredCredential) async throws { stored = credential }
     func removeToken() async throws { stored = nil }
 }
 
@@ -52,7 +52,7 @@ struct CachingCredentialStoreTests {
         let store = CachingCredentialStore(wrapping: backing)
         try await store.saveToken("new")
         #expect(try await store.token() == "new")
-        #expect(await backing.stored == "new")
+        #expect(await backing.stored?.accessToken == "new")
         #expect(await backing.reads == 0)
         try await store.removeToken()
         #expect(try await store.token() == nil)

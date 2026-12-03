@@ -72,6 +72,15 @@ final class GitHubSession {
     @ObservationIgnored private var signInID: UUID?
     @ObservationIgnored private let offlineRetryDelays: [Duration]
     @ObservationIgnored private var offlineRetry: Task<Void, Never>?
+    /// The renewal in flight: concurrent rejections share it, because a
+    /// refresh token works once.
+    @ObservationIgnored private var renewal: Task<RenewalOutcome, Never>?
+    /// Renews the token a little before it expires.
+    @ObservationIgnored private var proactiveRenewal: Task<Void, Never>?
+    @ObservationIgnored private var lastRenewal: Date?
+    /// Counts sign-ins and sign-outs, so a renewal that finishes after one
+    /// does not bring a removed credential back.
+    @ObservationIgnored private var credentialEpoch = 0
     /// Called whenever the usable token appears or goes away.
     @ObservationIgnored var onCredentialChange: (@MainActor () -> Void)?
     /// Asks what a pasted token can do before it is used; the app sets it to
@@ -84,6 +93,12 @@ final class GitHubSession {
     /// Where a user revokes Runnir's authorization at GitHub.
     static let authorizationsURL = URL(string: "https://github.com/settings/apps/authorizations")!
     static let maxConsecutiveNetworkFailures = 3
+    /// How long before the token expires it is renewed.
+    static let renewalLeeway: TimeInterval = 600
+    /// After a failed renewal that may work later (no network), when to retry.
+    static let renewalRetryDelay: Duration = .seconds(60)
+    /// A rejection this soon after a renewal comes from the old token.
+    static let staleRejectionWindow: TimeInterval = 10
     /// How long the code shows, already copied, before GitHub opens.
     static let verificationDelay: Duration = .seconds(3)
 
@@ -236,16 +251,17 @@ final class GitHubSession {
             case .denied:
                 connection = .signedOut(.denied)
                 return
-            case .authorized(let token):
-                await finishSignIn(token: token)
+            case .authorized(let grant):
+                await finishSignIn(grant: grant)
                 return
             }
         }
     }
 
-    private func finishSignIn(token: String) async {
+    private func finishSignIn(grant: DeviceTokenGrant) async {
+        credentialEpoch += 1
         do {
-            try await credentials.saveToken(token)
+            try await credentials.saveCredential(grant.credential(now: Date()))
         } catch {
             connection = .signedOut(.keychain)
             return
@@ -278,12 +294,34 @@ final class GitHubSession {
         offlineRetry = nil
     }
 
-    private func confirmUser(onRejected problem: GitHubSignInProblem, retryWhenOffline: Bool = true) async {
+    private func confirmUser(onRejected problem: GitHubSignInProblem, retryWhenOffline: Bool = true,
+                             mayRenew: Bool = true) async {
         do {
             connection = .signedIn(try await api.getCurrentUser())
+            scheduleProactiveRenewal()
             onCredentialChange?()
         } catch GitHubAPIError.authenticationFailed {
-            try? await credentials.removeToken()
+            if mayRenew {
+                // An expired token is not a lost sign-in: the refresh token
+                // gets a new one, and only its refusal ends the sign-in.
+                switch await renew() {
+                case .renewed:
+                    await confirmUser(onRejected: problem, retryWhenOffline: retryWhenOffline, mayRenew: false)
+                    return
+                case .unavailable:
+                    connection = .offline
+                    if retryWhenOffline { scheduleOfflineRetry() }
+                    return
+                case .keychain:
+                    connection = .signedOut(.keychain)
+                    return
+                case .superseded:
+                    return
+                case .refused:
+                    break
+                }
+            }
+            await forgetCredential()
             connection = .signedOut(problem)
             onCredentialChange?()
         } catch GitHubAPIError.networkUnavailable, GitHubAPIError.rateLimited,
@@ -296,14 +334,120 @@ final class GitHubSession {
         }
     }
 
+    // MARK: Renewing the token
+
+    private enum RenewalOutcome {
+        /// A new token pair is saved.
+        case renewed
+        /// There is nothing to renew with, or GitHub refused: signing in again is the way on.
+        case refused
+        /// GitHub could not be reached; the refresh token is still good.
+        case unavailable
+        case keychain
+        /// The user signed in or out meanwhile; nothing was saved.
+        case superseded
+    }
+
+    private func forgetCredential() async {
+        credentialEpoch += 1
+        proactiveRenewal?.cancel()
+        proactiveRenewal = nil
+        try? await credentials.removeToken()
+    }
+
+    /// Exchanges the saved refresh token for a new pair and saves both
+    /// together. One renewal runs at a time.
+    private func renew() async -> RenewalOutcome {
+        if let renewal { return await renewal.value }
+        let task = Task { await self.performRenewal() }
+        renewal = task
+        let outcome = await task.value
+        renewal = nil
+        return outcome
+    }
+
+    private func performRenewal() async -> RenewalOutcome {
+        let epoch = credentialEpoch
+        let current: StoredCredential?
+        do { current = try await credentials.credential() } catch { return .unavailable }
+        guard let refreshToken = current?.refreshToken else { return .refused }
+        if let expires = current?.refreshExpiresAt, expires <= Date() { return .refused }
+        let grant: DeviceTokenGrant
+        do {
+            grant = try await deviceFlow.refresh(refreshToken: refreshToken)
+        } catch DeviceFlowError.rejected, DeviceFlowError.notConfigured {
+            return .refused
+        } catch {
+            return .unavailable
+        }
+        guard epoch == credentialEpoch else { return .superseded }
+        do {
+            try await credentials.saveCredential(grant.credential(now: Date()))
+        } catch {
+            return .keychain
+        }
+        lastRenewal = Date()
+        scheduleProactiveRenewal()
+        return .renewed
+    }
+
+    /// Renews shortly before the saved token expires, so requests rarely meet
+    /// a 401. Only a token with a refresh token and an expiry has this.
+    private func scheduleProactiveRenewal() {
+        proactiveRenewal?.cancel()
+        proactiveRenewal = Task { [weak self] in
+            guard let self else { return }
+            guard let credential = try? await self.credentials.credential(), credential.refreshToken != nil,
+                  let expiresAt = credential.expiresAt else { return }
+            while !Task.isCancelled {
+                let wait = expiresAt.timeIntervalSinceNow - Self.renewalLeeway
+                if wait > 0 {
+                    do { try await self.sleep(.seconds(wait)) } catch { return }
+                }
+                guard !Task.isCancelled, self.user != nil else { return }
+                switch await self.renew() {
+                case .renewed:
+                    // `renew` has scheduled the next one.
+                    self.onCredentialChange?()
+                    return
+                case .unavailable:
+                    do { try await self.sleep(Self.renewalRetryDelay) } catch { return }
+                case .refused, .keychain, .superseded:
+                    // The next 401 meets the same answer and ends the sign-in.
+                    return
+                }
+            }
+        }
+    }
+
     /// GitHub refused the token on some request: forget it and ask the user
     /// to sign in again.
     func tokenWasRejected() async {
         guard user != nil else { return }
-        stopOfflineRetry()
-        try? await credentials.removeToken()
-        connection = .signedOut(.sessionExpired)
-        onCredentialChange?()
+        if let last = lastRenewal, Date().timeIntervalSince(last) < Self.staleRejectionWindow {
+            // The Core asked with the token that was just replaced: it only
+            // needs the new one.
+            onCredentialChange?()
+            return
+        }
+        switch await renew() {
+        case .renewed:
+            onCredentialChange?()
+        case .unavailable:
+            stopOfflineRetry()
+            connection = .offline
+            scheduleOfflineRetry()
+        case .keychain:
+            connection = .signedOut(.keychain)
+            onCredentialChange?()
+        case .superseded:
+            break
+        case .refused:
+            stopOfflineRetry()
+            await forgetCredential()
+            connection = .signedOut(.sessionExpired)
+            onCredentialChange?()
+        }
     }
 
     // MARK: Personal access token
@@ -314,6 +458,7 @@ final class GitHubSession {
     func useToken(_ token: String) async {
         cancelSignInIfRunning()
         stopOfflineRetry()
+        credentialEpoch += 1
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         do {
@@ -334,6 +479,9 @@ final class GitHubSession {
     func signOut() async {
         cancelSignInIfRunning()
         stopOfflineRetry()
+        credentialEpoch += 1
+        proactiveRenewal?.cancel()
+        proactiveRenewal = nil
         do {
             try await credentials.removeToken()
             connection = .signedOut(nil)

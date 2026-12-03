@@ -40,7 +40,7 @@ No requirement is accepted yet: each still lacks the controlled real-GitHub or s
 | Hardening | FR-08, FR-09 | B29, crash and power-loss injection, multiple monitors, a recovery UI, UI automation across windows |
 | Feedback delivery | FR-07 | B18 to B21 with consent and allowlist tests before any transmission |
 | Third-party notices | Public release | Runnir is Apache-2.0 ([ADR 0008](../decisions/0008-apache-2-license.md)); the license texts and NOTICE files of act's dependencies, the Core's Go modules and the app's Swift packages still have to ship with each release |
-| Authentication details | FR-01 | Rate-limit scheduling review; confirm the no-expiry user-token choice against GitHub's current documentation |
+| Authentication details | FR-01 | Rate-limit scheduling review; user tokens expire after 8 hours when the GitHub App has token expiration on, and the app renews them with the refresh token; confirm on github.com that renewing a Device Flow token needs no client secret (the Enterprise Server 3.15 documentation says so) |
 | Field research candidates | Not a gate | B33 to B39 ([findings](../research/github-actions-pain-points.md), [pain tracker](../research/pain-tracker.md)) |
 
 ## Closed Since The Previous Version

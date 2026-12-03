@@ -1,21 +1,25 @@
 import Foundation
 
 actor InMemoryCredentialStore: CredentialStoring {
-    private var storedToken: String?
+    private var stored: StoredCredential?
 
     init(token: String? = nil) {
-        self.storedToken = token
+        self.stored = token.map { StoredCredential(accessToken: $0) }
     }
 
-    func token() async throws -> String? {
-        storedToken
+    init(credential: StoredCredential) {
+        self.stored = credential
     }
 
-    func saveToken(_ token: String) async throws {
-        storedToken = token
+    func credential() async throws -> StoredCredential? {
+        stored
+    }
+
+    func saveCredential(_ credential: StoredCredential) async throws {
+        stored = credential
     }
 
     func removeToken() async throws {
-        storedToken = nil
+        stored = nil
     }
 }

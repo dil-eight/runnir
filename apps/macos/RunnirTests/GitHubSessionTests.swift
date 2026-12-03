@@ -10,10 +10,19 @@ private actor ScriptedDeviceFlow: DeviceFlowServicing {
     var answers: [Result<DeviceTokenPoll, DeviceFlowError>] = []
     var polls = 0
     var requests = 0
+    var refreshAnswers: [Result<DeviceTokenGrant, DeviceFlowError>] = []
+    var refreshedWith: [String] = []
 
     func set(answers: [Result<DeviceTokenPoll, DeviceFlowError>]) { self.answers = answers }
     func set(requestError: DeviceFlowError?) { self.requestError = requestError }
     func set(authorization: DeviceAuthorization) { self.authorization = authorization }
+    func set(refreshAnswers: [Result<DeviceTokenGrant, DeviceFlowError>]) { self.refreshAnswers = refreshAnswers }
+
+    func refresh(refreshToken: String) async throws -> DeviceTokenGrant {
+        refreshedWith.append(refreshToken)
+        guard !refreshAnswers.isEmpty else { throw DeviceFlowError.network }
+        return try refreshAnswers.removeFirst().get()
+    }
 
     func requestAuthorization() async throws -> DeviceAuthorization {
         requests += 1
@@ -30,13 +39,19 @@ private actor ScriptedDeviceFlow: DeviceFlowServicing {
 
 private actor FakeGitHubAPI: GitHubService {
     var userResult: Result<GitHubUser, GitHubAPIError> = .success(GitHubUser(id: 1, login: "octocat", name: nil))
+    /// Answers given once, in order, before `userResult` applies.
+    var queue: [Result<GitHubUser, GitHubAPIError>] = []
     func set(_ result: Result<GitHubUser, GitHubAPIError>) { userResult = result }
-    func getCurrentUser() async throws -> GitHubUser { try userResult.get() }
+    func set(queue: [Result<GitHubUser, GitHubAPIError>]) { self.queue = queue }
+    func getCurrentUser() async throws -> GitHubUser {
+        if !queue.isEmpty { return try queue.removeFirst().get() }
+        return try userResult.get()
+    }
 }
 
 private actor FailingCredentialStore: CredentialStoring {
-    func token() async throws -> String? { throw KeychainError.unhandledStatus(-25293) }
-    func saveToken(_ token: String) async throws { throw KeychainError.unhandledStatus(-25293) }
+    func credential() async throws -> StoredCredential? { throw KeychainError.unhandledStatus(-25293) }
+    func saveCredential(_ credential: StoredCredential) async throws { throw KeychainError.unhandledStatus(-25293) }
     func removeToken() async throws { throw KeychainError.unhandledStatus(-25293) }
 }
 
@@ -93,7 +108,7 @@ struct GitHubSessionTests {
     @Test
     func signInStoresTheTokenOnlyInTheCredentialStoreAndShowsTheUser() async throws {
         let rig = Rig()
-        await rig.flow.set(answers: [.success(.pending), .success(.authorized(token: "ghu_secret"))])
+        await rig.flow.set(answers: [.success(.pending), .success(.authorized(.init(accessToken: "ghu_secret")))])
         rig.session.signIn()
 
         #expect(await eventually { rig.session.user?.login == "octocat" })
@@ -166,7 +181,7 @@ struct GitHubSessionTests {
     func slowDownIncreasesTheIntervalAndIsShown() async throws {
         let rig = Rig()
         await rig.flow.set(answers: [.success(.slowDown(interval: nil)), .success(.slowDown(interval: .seconds(20))),
-                                     .success(.authorized(token: "t"))])
+                                     .success(.authorized(.init(accessToken: "t")))])
         rig.session.signIn()
         #expect(await eventually { rig.session.user != nil })
         #expect(rig.sleeper.sleeps == [GitHubSession.verificationDelay, .seconds(5), .seconds(10), .seconds(20)])
@@ -196,7 +211,7 @@ struct GitHubSessionTests {
     @Test
     func briefNetworkDropsAreRetriedButRepeatedOnesStop() async throws {
         let rig = Rig()
-        await rig.flow.set(answers: [.failure(.network), .failure(.network), .success(.authorized(token: "t"))])
+        await rig.flow.set(answers: [.failure(.network), .failure(.network), .success(.authorized(.init(accessToken: "t")))])
         rig.session.signIn()
         #expect(await eventually { rig.session.user != nil })
 
@@ -218,7 +233,7 @@ struct GitHubSessionTests {
     @Test
     func aKeychainFailureDoesNotLeaveYouSignedIn() async throws {
         let rig = Rig(credentials: FailingCredentialStore())
-        await rig.flow.set(answers: [.success(.authorized(token: "t"))])
+        await rig.flow.set(answers: [.success(.authorized(.init(accessToken: "t")))])
         rig.session.signIn()
         #expect(await eventually { rig.session.connection == .signedOut(.keychain) })
     }
@@ -307,5 +322,131 @@ struct GitHubSessionTests {
         await rig.session.signOut()
         #expect(rig.session.connection == .signedOut(nil))
         #expect(try await rig.credentials.token() == nil)
+    }
+    // MARK: Renewing the token
+
+    private static let octocat = GitHubUser(id: 1, login: "octocat", name: nil)
+    private static func stored(expiresIn seconds: TimeInterval) -> StoredCredential {
+        StoredCredential(accessToken: "old", refreshToken: "r1",
+                         expiresAt: Date().addingTimeInterval(seconds),
+                         refreshExpiresAt: Date().addingTimeInterval(86_400))
+    }
+    private static let newGrant = DeviceTokenGrant(accessToken: "new", refreshToken: "r2",
+                                                   expiresIn: .seconds(28_800), refreshTokenExpiresIn: .seconds(15_000_000))
+
+    @Test
+    func anExpiredTokenIsRenewedAtLaunchInsteadOfSigningOut() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: -60)))
+        rig.sleeper.hold = true
+        await rig.api.set(queue: [.failure(.authenticationFailed), .success(Self.octocat)])
+        await rig.flow.set(refreshAnswers: [.success(Self.newGrant)])
+        await rig.session.restore()
+        #expect(rig.session.user?.login == "octocat")
+        #expect(await rig.flow.refreshedWith == ["r1"])
+        let saved = try #require(try await rig.credentials.credential())
+        #expect(saved.accessToken == "new" && saved.refreshToken == "r2", "both halves of the new pair are saved")
+        #expect(saved.expiresAt != nil)
+    }
+
+    @Test
+    func aRefusedRefreshTokenEndsTheSignIn() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: -60)))
+        rig.sleeper.hold = true
+        await rig.api.set(.failure(.authenticationFailed))
+        await rig.flow.set(refreshAnswers: [.failure(.rejected("bad_refresh_token"))])
+        await rig.session.restore()
+        #expect(rig.session.connection == .signedOut(.sessionExpired))
+        #expect(try await rig.credentials.credential() == nil)
+    }
+
+    @Test
+    func anUnreachableGitHubKeepsTheRefreshToken() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: -60)))
+        rig.sleeper.hold = true
+        await rig.api.set(.failure(.authenticationFailed))
+        await rig.flow.set(refreshAnswers: [.failure(.network)])
+        await rig.session.restore()
+        #expect(rig.session.connection == .offline)
+        #expect(try await rig.credentials.credential()?.refreshToken == "r1")
+    }
+
+    @Test
+    func aRejectionFromTheCoreRenewsTheTokenAndStaysSignedIn() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: 3600)))
+        rig.sleeper.hold = true
+        await rig.session.restore()
+        var changes = 0
+        rig.session.onCredentialChange = { changes += 1 }
+        await rig.flow.set(refreshAnswers: [.success(Self.newGrant)])
+
+        await rig.session.tokenWasRejected()
+        #expect(rig.session.user?.login == "octocat")
+        #expect(changes == 1, "the Core gets the new token")
+        #expect(await rig.session.currentToken() == "new")
+
+        // A second rejection that was already on its way carries the old token.
+        await rig.session.tokenWasRejected()
+        #expect(await rig.flow.refreshedWith == ["r1"], "the rotated refresh token is not spent twice")
+        #expect(rig.session.user != nil)
+    }
+
+    @Test
+    func aRejectionWithoutARefreshTokenSignsOut() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(token: "github_pat_x"))
+        await rig.session.restore()
+        await rig.session.tokenWasRejected()
+        #expect(rig.session.connection == .signedOut(.sessionExpired))
+        #expect(try await rig.credentials.credential() == nil)
+        #expect(await rig.flow.refreshedWith.isEmpty)
+    }
+
+    @Test
+    func aRejectionWithARefusedRefreshTokenSignsOut() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: 3600)))
+        rig.sleeper.hold = true
+        await rig.session.restore()
+        await rig.flow.set(refreshAnswers: [.failure(.rejected("bad_refresh_token"))])
+        await rig.session.tokenWasRejected()
+        #expect(rig.session.connection == .signedOut(.sessionExpired))
+        #expect(try await rig.credentials.credential() == nil)
+    }
+
+    @Test
+    func theTokenIsRenewedBeforeItExpires() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: 120)))
+        rig.sleeper.hold = true
+        await rig.flow.set(refreshAnswers: [.success(Self.newGrant)])
+        var changes = 0
+        rig.session.onCredentialChange = { changes += 1 }
+        await rig.session.restore()
+        #expect(await eventuallyAsync { (try? await rig.credentials.credential())?.accessToken == "new" })
+        #expect(await rig.flow.refreshedWith == ["r1"])
+        #expect(await eventually { changes >= 2 }, "the Core is told once for the restore and once for the renewal")
+        rig.sleeper.hold = false
+        await rig.session.signOut()
+    }
+
+    @Test
+    func aTokenFarFromExpiryWaitsForItsTime() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: 28_800)))
+        rig.sleeper.hold = true
+        await rig.session.restore()
+        #expect(await eventually { !rig.sleeper.sleeps.isEmpty })
+        let wait = try #require(rig.sleeper.sleeps.first)
+        #expect(wait > .seconds(28_100) && wait <= .seconds(28_200), "ten minutes before the expiry")
+        #expect(await rig.flow.refreshedWith.isEmpty)
+        await rig.session.signOut()
+    }
+
+    @Test
+    func signInKeepsTheRefreshTokenAndWhenItExpires() async throws {
+        let rig = Rig()
+        await rig.flow.set(answers: [.success(.authorized(Self.newGrant))])
+        rig.session.signIn()
+        #expect(await eventually { rig.session.user != nil })
+        let saved = try #require(try await rig.credentials.credential())
+        #expect(saved.refreshToken == "r2")
+        #expect(saved.expiresAt != nil && saved.refreshExpiresAt != nil)
+        await rig.session.signOut()
     }
 }

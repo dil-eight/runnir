@@ -91,7 +91,7 @@ struct GitHubDeviceFlowClientTests {
             (#"{"error":"slow_down"}"#, .slowDown(interval: nil)),
             (#"{"error":"expired_token"}"#, .expired),
             (#"{"error":"access_denied"}"#, .denied),
-            (#"{"access_token":"ghu_secret","token_type":"bearer"}"#, .authorized(token: "ghu_secret")),
+            (#"{"access_token":"ghu_secret","token_type":"bearer"}"#, .authorized(.init(accessToken: "ghu_secret"))),
         ]
         for (body, expected) in cases {
             let client = DeviceFlowURLProtocol.client([(200, body)])
@@ -101,6 +101,38 @@ struct GitHubDeviceFlowClientTests {
         #expect(body.contains("device_code=dc"))
         #expect(body.contains("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code"))
         #expect(!body.contains("client_secret"))
+    }
+
+    @Test
+    func readsTheRefreshTokenAndTheLifetimes() async throws {
+        let body = #"{"access_token":"ghu_a","refresh_token":"ghr_b","expires_in":28800,"refresh_token_expires_in":15897600,"token_type":"bearer"}"#
+        let client = DeviceFlowURLProtocol.client([(200, body)])
+        guard case .authorized(let grant) = try await client.poll(deviceCode: "dc") else {
+            Issue.record("expected a token")
+            return
+        }
+        #expect(grant == DeviceTokenGrant(accessToken: "ghu_a", refreshToken: "ghr_b",
+                                          expiresIn: .seconds(28_800), refreshTokenExpiresIn: .seconds(15_897_600)))
+    }
+
+    @Test
+    func refreshesWithTheClientIdAndNoSecret() async throws {
+        let body = #"{"access_token":"ghu_new","refresh_token":"ghr_new","expires_in":28800,"refresh_token_expires_in":15897600}"#
+        let client = DeviceFlowURLProtocol.client([(200, body)])
+        let grant = try await client.refresh(refreshToken: "ghr_old")
+        #expect(grant.accessToken == "ghu_new" && grant.refreshToken == "ghr_new")
+        let sent = try #require(DeviceFlowURLProtocol.bodies.first)
+        #expect(sent.contains("grant_type=refresh_token"))
+        #expect(sent.contains("refresh_token=ghr_old"))
+        #expect(!sent.contains("client_secret"))
+    }
+
+    @Test
+    func aRefusedRefreshTokenIsReportedAsRejected() async {
+        let client = DeviceFlowURLProtocol.client([(200, #"{"error":"bad_refresh_token"}"#)])
+        await #expect(throws: DeviceFlowError.rejected("bad_refresh_token")) { _ = try await client.refresh(refreshToken: "x") }
+        let broken = DeviceFlowURLProtocol.client([(200, "{}")])
+        await #expect(throws: DeviceFlowError.invalidResponse) { _ = try await broken.refresh(refreshToken: "x") }
     }
 
     @Test

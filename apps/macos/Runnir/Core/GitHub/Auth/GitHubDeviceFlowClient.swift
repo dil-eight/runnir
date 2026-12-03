@@ -9,9 +9,41 @@ struct DeviceAuthorization: Equatable, Sendable {
     let interval: Duration
 }
 
+/// The tokens GitHub hands out: with "User-to-server token expiration" on for
+/// the app, the access token lasts 8 hours and comes with a refresh token
+/// (6 months) that renews it. Both are new on every renewal.
+struct DeviceTokenGrant: Equatable, Sendable {
+    let accessToken: String
+    let refreshToken: String?
+    let expiresIn: Duration?
+    let refreshTokenExpiresIn: Duration?
+
+    init(accessToken: String, refreshToken: String? = nil, expiresIn: Duration? = nil, refreshTokenExpiresIn: Duration? = nil) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.expiresIn = expiresIn
+        self.refreshTokenExpiresIn = refreshTokenExpiresIn
+    }
+
+    /// What the Keychain keeps, with the lifetimes counted from `now`.
+    func credential(now: Date) -> StoredCredential {
+        StoredCredential(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresAt: expiresIn.map { now.addingTimeInterval($0.timeInterval) },
+            refreshExpiresAt: refreshTokenExpiresIn.map { now.addingTimeInterval($0.timeInterval) })
+    }
+}
+
+extension Duration {
+    var timeInterval: TimeInterval {
+        Double(components.seconds) + Double(components.attoseconds) / 1e18
+    }
+}
+
 /// One answer while polling for the token.
 enum DeviceTokenPoll: Equatable, Sendable {
-    case authorized(token: String)
+    case authorized(DeviceTokenGrant)
     case pending
     /// GitHub asks to poll less often; `interval` is the new minimum when given.
     case slowDown(interval: Duration?)
@@ -31,6 +63,10 @@ enum DeviceFlowError: Error, Equatable, Sendable {
 protocol DeviceFlowServicing: Sendable {
     func requestAuthorization() async throws -> DeviceAuthorization
     func poll(deviceCode: String) async throws -> DeviceTokenPoll
+    /// Trades a refresh token for a new pair. Throws `.rejected` when GitHub
+    /// no longer accepts it (expired, already used, revoked): only then is
+    /// the user asked to sign in again.
+    func refresh(refreshToken: String) async throws -> DeviceTokenGrant
 }
 
 /// GitHub's OAuth Device Flow for the registered GitHub App. Uses only the
@@ -64,7 +100,7 @@ struct GitHubDeviceFlowClient: DeviceFlowServicing {
             "device_code": deviceCode,
             "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
         ])
-        if let token = response.access_token, !token.isEmpty { return .authorized(token: token) }
+        if let grant = response.grant { return .authorized(grant) }
         switch response.error {
         case "authorization_pending": return .pending
         case "slow_down": return .slowDown(interval: response.interval.map { .seconds($0) })
@@ -73,6 +109,18 @@ struct GitHubDeviceFlowClient: DeviceFlowServicing {
         case let error?: throw Self.map(error)
         case nil: throw DeviceFlowError.invalidResponse
         }
+    }
+
+    /// The public client id is enough: a token from the Device Flow renews
+    /// without the app's client secret.
+    func refresh(refreshToken: String) async throws -> DeviceTokenGrant {
+        let response: TokenResponse = try await post(configuration.accessTokenURL, form: [
+            "client_id": configuration.clientID,
+            "grant_type": "refresh_token",
+            "refresh_token": refreshToken,
+        ])
+        if let grant = response.grant { return grant }
+        throw response.error.map(Self.map) ?? DeviceFlowError.invalidResponse
     }
 
     // MARK: Transport
@@ -133,7 +181,19 @@ struct GitHubDeviceFlowClient: DeviceFlowServicing {
 
     private struct TokenResponse: Decodable {
         let access_token: String?
+        let refresh_token: String?
+        let expires_in: Int?
+        let refresh_token_expires_in: Int?
         let error: String?
         let interval: Int?
+
+        var grant: DeviceTokenGrant? {
+            guard let token = access_token, !token.isEmpty else { return nil }
+            return DeviceTokenGrant(
+                accessToken: token,
+                refreshToken: refresh_token.flatMap { $0.isEmpty ? nil : $0 },
+                expiresIn: expires_in.map { .seconds($0) },
+                refreshTokenExpiresIn: refresh_token_expires_in.map { .seconds($0) })
+        }
     }
 }
