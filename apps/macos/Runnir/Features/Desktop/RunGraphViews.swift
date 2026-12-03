@@ -229,11 +229,12 @@ struct RunGraphView: View {
     private var header: some View {
         HStack(spacing: 10) {
             if let path = model.workflow?.path, !path.isEmpty {
-                Text(URL(fileURLWithPath: path).lastPathComponent).font(.system(size: 13, weight: .semibold))
+                Text(URL(fileURLWithPath: path).lastPathComponent).font(.system(size: 13, weight: .semibold)).copyable()
             } else {
-                Text(run.name).font(.system(size: 13, weight: .semibold))
+                Text(run.name).font(.system(size: 13, weight: .semibold)).copyable()
             }
             Text("at \(run.headSHA.prefix(7))\(jobCount)").font(.system(size: 12)).foregroundStyle(RunnirTheme.mutedForeground)
+                .copyable()
             Spacer(minLength: 8)
             Text("Select a job to read its log").font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
         }

@@ -350,7 +350,7 @@ struct GitHubAccessNotice: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(help.title).font(.system(size: 12, weight: .semibold))
             Text(help.message).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
-                .fixedSize(horizontal: false, vertical: true)
+                .fixedSize(horizontal: false, vertical: true).copyable()
         }
     }
 

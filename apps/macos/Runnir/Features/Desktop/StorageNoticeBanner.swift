@@ -14,7 +14,7 @@ struct StorageNoticeBanner: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Self.title(notice)).font(.system(size: 13, weight: .semibold))
                 if !notice.note.isEmpty { Text(notice.note) }
-                if let detail = Self.detail(notice) { Text(detail).foregroundStyle(RunnirTheme.secondaryForeground) }
+                if let detail = Self.detail(notice) { Text(detail).foregroundStyle(RunnirTheme.secondaryForeground).copyable() }
                 if let path = notice.recoveryPath {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path, isDirectory: true)])

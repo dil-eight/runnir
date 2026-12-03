@@ -1528,7 +1528,7 @@ private struct DiagnosticRow: View {
                 Image(systemName: "xmark.octagon.fill").foregroundStyle(RunnirTheme.destructive).font(.system(size: 12))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(diagnostic.message).font(.system(size: 12)).foregroundStyle(RunnirTheme.foreground)
-                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading).copyable()
                     Text(position + " · " + diagnostic.kind).font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(RunnirTheme.secondaryForeground)
                 }
@@ -1713,7 +1713,7 @@ struct UnavailableFeature: View {
             Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(RunnirTheme.mutedForeground)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.system(size: 13, weight: .medium))
-                Text(detail).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true).copyable()
             }
         }
     }
