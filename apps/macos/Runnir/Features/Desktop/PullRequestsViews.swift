@@ -295,7 +295,7 @@ struct PullRequestsList: View {
 
     private func scope(_ note: (text: String, managesAccess: Bool)) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(note.text).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
+            Text(note.text).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true).copyable()
             if note.managesAccess {
                 Button("Manage Repository Access...") { openURL(GitHubAppConfiguration.runnirDesktop.installationURL) }
                     .buttonStyle(.link).pointerStyle(.link)

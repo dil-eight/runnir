@@ -897,7 +897,7 @@ private struct DispatchComparisonView: View {
                     }
                 }
                 if let note = [first, second].compactMap(DispatchHistory.leftOut).first {
-                    Text(note).font(.system(size: 11)).foregroundStyle(RunnirTheme.mutedForeground)
+                    Text(note).font(.system(size: 11)).foregroundStyle(RunnirTheme.mutedForeground).copyable()
                 }
             }
         }

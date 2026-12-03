@@ -318,7 +318,7 @@ struct WorkspaceOverview: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 12, weight: .medium, design: .monospaced)).lineLimit(1)
                 Text(detail).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: true).copyable()
             }
             Spacer(minLength: 0)
         }.padding(.vertical, 6)

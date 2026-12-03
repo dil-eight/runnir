@@ -207,7 +207,7 @@ struct GitHubTokenCheckView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name).font(.system(size: 12, weight: .medium))
                                 Text(item.detail).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .fixedSize(horizontal: false, vertical: true).copyable()
                             }
                         }
                     }

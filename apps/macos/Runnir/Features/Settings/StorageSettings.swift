@@ -134,7 +134,7 @@ struct StorageSettingsSection: View {
                         Text(row.name)
                         Text(StorageSettingsModel.summary(row.storage)).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                         if let note = row.storage?.note {
-                            Text(note).font(.system(size: 12)).foregroundStyle(RunnirTheme.warning)
+                            Text(note).font(.system(size: 12)).foregroundStyle(RunnirTheme.warning).copyable()
                         }
                         if let path = row.storage?.recoveryPath {
                             HStack(spacing: 8) {

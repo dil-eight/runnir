@@ -516,6 +516,8 @@ struct JobLogView: View {
     /// Changes after the shown lines are recomputed, so scrolling uses them.
     @State private var linesVersion = 0
     @State private var wrap = true
+    @State private var focus: LogFocus?
+    @State private var focusSerial = 0
     @Environment(\.openURL) private var openURL
 
     private var stepName: String? {
@@ -573,6 +575,7 @@ struct JobLogView: View {
     private func updateMatches() {
         matches = LogFilter.matches(visible, query: query)
         matchIndex = 0
+        if !query.isEmpty, let currentMatch { focusLine(currentMatch, centered: true) }
     }
 
     private var header: some View {
@@ -599,6 +602,9 @@ struct JobLogView: View {
             .background(RunnirTheme.surface, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(RunnirTheme.border))
             Toggle("Wrap", isOn: $wrap).toggleStyle(.checkbox).pointerStyle(.link).font(.system(size: 12))
+            if log?.availability == .available, !visible.isEmpty {
+                CopyButton(text: wholeText, help: "Copy the whole log of this job or step")
+            }
             if let layer {
                 Button { layer.toggleExpanded() } label: {
                     Image(systemName: layer.expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
@@ -618,6 +624,7 @@ struct JobLogView: View {
     private func moveMatch(by offset: Int) {
         guard !matches.isEmpty else { return }
         matchIndex = (matchIndex + offset + matches.count) % matches.count
+        if let currentMatch { focusLine(currentMatch, centered: true) }
     }
 
     @ViewBuilder private var content: some View {
@@ -647,39 +654,35 @@ struct JobLogView: View {
     }
 
     private var lines: some View {
-        let current = matches.isEmpty ? nil : matches[min(matchIndex, matches.count - 1)]
-        let matched = Set(matches)
-        let width = CGFloat(String(visible.last?.number ?? 0).count) * 7.5 + 4
-        return ScrollViewReader { proxy in
-            ScrollView(wrap ? .vertical : [.vertical, .horizontal]) {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if hiddenLines {
-                        Text(earlierText).font(.system(size: 11)).foregroundStyle(RunnirTheme.mutedForeground)
-                            .padding(.horizontal, 12).padding(.vertical, 4)
-                    }
-                    ForEach(visible) { line in
-                        LogLineRow(line: line, numberWidth: width, wrap: wrap,
-                                   highlight: line.number == current ? .current : matched.contains(line.number) ? .match : nil)
-                            .id(line.number)
-                    }
-                }
-                .padding(.vertical, 6)
-                .textSelection(.enabled)
-            }
-            .onAppear { scrollToInterest(proxy) }
-            .onChange(of: linesVersion) { scrollToInterest(proxy) }
-            .onChange(of: current) { if let current { proxy.scrollTo(current, anchor: .center) } }
-        }
+        LogTextView(lines: visible, wrap: wrap, matches: Set(matches), current: currentMatch, focus: focus)
+            .onAppear(perform: scrollToInterest)
+            .onChange(of: linesVersion) { scrollToInterest() }
+    }
+
+    private var currentMatch: Int64? {
+        matches.isEmpty ? nil : matches[min(matchIndex, matches.count - 1)]
+    }
+
+    private func focusLine(_ number: Int64, centered: Bool) {
+        focusSerial += 1
+        focus = LogFocus(line: number, centered: centered, serial: focusSerial)
     }
 
     /// Opens on the first error, the way a failing step is usually read,
     /// else on the last line.
-    private func scrollToInterest(_ proxy: ScrollViewProxy) {
+    private func scrollToInterest() {
         if let error = visible.first(where: { $0.kind == .error }) {
-            proxy.scrollTo(error.number, anchor: .center)
+            focusLine(error.number, centered: true)
         } else if let last = visible.last {
-            proxy.scrollTo(last.number, anchor: .bottom)
+            focusLine(last.number, centered: false)
         }
+    }
+
+    /// The text of the job or step's whole log, as the Core sent it: what Copy takes.
+    private var wholeText: String {
+        let all = LogFilter.lines(log?.lines ?? [], step: nil)
+        let selection = step == nil ? all : all.filter { $0.stepNumber == step }
+        return selection.map(\.text).joined(separator: "\n")
     }
 
     /// Lines of the job or step that the viewer leaves to the editor.
@@ -722,7 +725,7 @@ struct JobLogView: View {
             Text(title).font(.system(size: 14, weight: .medium))
             if !detail.isEmpty {
                 Text(detail).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
-                    .multilineTextAlignment(.center).frame(maxWidth: 420)
+                    .multilineTextAlignment(.center).frame(maxWidth: 420).copyable()
             }
             HStack(spacing: 8) {
                 if showAll { Button("Show Whole Job", action: showWholeJob).buttonStyle(DesignButtonStyle()) }

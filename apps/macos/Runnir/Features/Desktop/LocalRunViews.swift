@@ -225,7 +225,7 @@ struct ToolReadinessRow<Action: View>: View {
             Text(title).font(.system(size: large ? 15 : 13, weight: large ? .semibold : .medium))
                 .frame(width: large ? 150 : nil, alignment: .leading)
             Text(detail).font(.system(size: large ? 13 : 12)).foregroundStyle(RunnirTheme.secondaryForeground)
-                .lineLimit(2).truncationMode(.middle).help(detail)
+                .lineLimit(2).truncationMode(.middle).help(detail).copyable()
             Spacer(minLength: 8)
             action()
         }
@@ -736,7 +736,7 @@ struct LocalRunSheet: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol).foregroundStyle(RunnirTheme.secondaryForeground).frame(width: 18)
             Text(title).foregroundStyle(RunnirTheme.secondaryForeground).frame(width: 130, alignment: .leading)
-            Text(detail).fixedSize(horizontal: false, vertical: true)
+            Text(detail).fixedSize(horizontal: false, vertical: true).copyable()
         }.font(.system(size: 14))
     }
 }
@@ -1225,7 +1225,7 @@ struct LocalRunLaneRow: View {
                     }
                     Text(detail).font(.system(size: 11))
                         .foregroundStyle(lane.parseError.isEmpty ? RunnirTheme.secondaryForeground : RunnirTheme.destructive)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .fixedSize(horizontal: false, vertical: true).copyable()
                     if let warning = LocalRunText.outsideWarning(lane, ticked: state != .off) {
                         Label(warning, systemImage: "exclamationmark.triangle").font(.system(size: 11))
                             .foregroundStyle(RunnirTheme.warning).fixedSize(horizontal: false, vertical: true)
