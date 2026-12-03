@@ -1,0 +1,19 @@
+{
+  "works": [
+    "running workflows with typed inputs and saved launches",
+    "offline actionlint validation",
+    "local runs with act",
+    "runs with their jobs and logs, which can be selected and copied",
+    "cancel and re-run",
+    "the Overview of what a pull request starts",
+    "the menu bar with pull requests and runs across repositories",
+    "notifications",
+    "GitHub Enterprise servers",
+    "a guided GitHub token setup and explained empty states for repositories without runs",
+    "staying signed in when GitHub's access token expires"
+  ],
+  "planned": [
+    "automatic updates",
+    "local runs checked with the full GitHub runner images"
+  ]
+}
