@@ -473,6 +473,10 @@ func resolve(path string) (string, os.FileInfo, error) {
 	if err != nil || !info.IsDir() {
 		return "", nil, fmt.Errorf("%w: %q", ErrInvalidPath, path)
 	}
+	// On Windows a FileInfo reads its file identity from the path the first
+	// time it is compared, so a folder moved before that would never match
+	// itself again. Reading it now fixes the identity at the time of opening.
+	os.SameFile(info, info)
 	return resolved, info, nil
 }
 
