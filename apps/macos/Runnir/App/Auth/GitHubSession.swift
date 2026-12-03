@@ -375,10 +375,14 @@ final class GitHubSession {
         let grant: DeviceTokenGrant
         do {
             grant = try await deviceFlow.refresh(refreshToken: refreshToken)
-        } catch DeviceFlowError.rejected, DeviceFlowError.notConfigured {
-            return .refused
         } catch {
-            return .unavailable
+            // Whatever the answer, it is about a credential that may be gone:
+            // a refusal must not delete the sign-in that replaced it.
+            guard epoch == credentialEpoch else { return .superseded }
+            switch error as? DeviceFlowError {
+            case .rejected, .notConfigured: return .refused
+            default: return .unavailable
+            }
         }
         guard epoch == credentialEpoch else { return .superseded }
         do {

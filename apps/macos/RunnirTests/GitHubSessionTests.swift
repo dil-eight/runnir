@@ -12,14 +12,18 @@ private actor ScriptedDeviceFlow: DeviceFlowServicing {
     var requests = 0
     var refreshAnswers: [Result<DeviceTokenGrant, DeviceFlowError>] = []
     var refreshedWith: [String] = []
+    var holdingRefresh = false
 
     func set(answers: [Result<DeviceTokenPoll, DeviceFlowError>]) { self.answers = answers }
     func set(requestError: DeviceFlowError?) { self.requestError = requestError }
     func set(authorization: DeviceAuthorization) { self.authorization = authorization }
     func set(refreshAnswers: [Result<DeviceTokenGrant, DeviceFlowError>]) { self.refreshAnswers = refreshAnswers }
 
+    func set(holdingRefresh: Bool) { self.holdingRefresh = holdingRefresh }
+
     func refresh(refreshToken: String) async throws -> DeviceTokenGrant {
         refreshedWith.append(refreshToken)
+        while holdingRefresh { try await Task.sleep(for: .milliseconds(5)) }
         guard !refreshAnswers.isEmpty else { throw DeviceFlowError.network }
         return try refreshAnswers.removeFirst().get()
     }
@@ -448,5 +452,26 @@ struct GitHubSessionTests {
         #expect(saved.refreshToken == "r2")
         #expect(saved.expiresAt != nil && saved.refreshExpiresAt != nil)
         await rig.session.signOut()
+    }
+
+    @Test
+    func aLateRefusalDoesNotSignOutTheSignInThatReplacedIt() async throws {
+        let rig = Rig(credentials: InMemoryCredentialStore(credential: Self.stored(expiresIn: 3600)))
+        rig.sleeper.hold = true
+        await rig.session.restore()
+        await rig.flow.set(holdingRefresh: true)
+        await rig.flow.set(refreshAnswers: [.failure(.rejected("bad_refresh_token"))])
+        let session = rig.session
+        let rejection = Task { await session.tokenWasRejected() }
+        #expect(await eventuallyAsync { await rig.flow.refreshedWith == ["r1"] })
+
+        await rig.session.signOut()
+        await rig.session.useToken("github_pat_new")
+        #expect(rig.session.user?.login == "octocat")
+
+        await rig.flow.set(holdingRefresh: false)
+        await rejection.value
+        #expect(rig.session.user?.login == "octocat", "the new sign-in stays")
+        #expect(try await rig.credentials.token() == "github_pat_new")
     }
 }
