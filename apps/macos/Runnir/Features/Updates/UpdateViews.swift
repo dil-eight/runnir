@@ -176,7 +176,7 @@ struct UpdateSettingsSection: View {
             Toggle(isOn: $center.checksAutomatically) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check for updates automatically")
-                    Text("At launch and once a day; Runnir asks GitHub for its releases without your token. Updates install only when you click Update.")
+                    Text("At launch and every few hours in the background; Runnir asks GitHub for its releases without your token. Updates install only when you click Update.")
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -14,7 +14,7 @@ A signed Runnir can only be replaced by downloading the next zip from GitHub and
 | Where versions come from | `GET https://api.github.com/repos/dil-eight/runnir/releases?per_page=30`, without a token, published releases only (no drafts), each with its `Runnir-<tag>.zip` |
 | Which versions a build is offered | By the running build (B47). Alpha: any newer version (alpha, beta or release). Beta: a newer beta of the same version (`0.2.0-beta.1 → 0.2.0-beta.2`) or a newer release. Release: newer releases only; with "Get beta versions" also newer betas. Runnir Dev and Runnir Local never check. Never a lower version |
 | "Get beta versions" | A setting in Settings › About, off by default, shown only in a release build of 1.0.0 or later; turned off, a beta build is offered nothing until the next release |
-| When it checks | At launch and once a day while "Check for updates automatically" is on (default), and on Check for Updates in Settings › About and in the app menu. Nothing installs by itself |
+| When it checks | At launch and every six hours while "Check for updates automatically" is on (default), and on Check for Updates in Settings › About and in the app menu. Nothing installs by itself |
 | Where it shows | A card above the GitHub account at the bottom of the sidebar of every workspace window, and the Updates part of Settings › About |
 | Installing | Two clicks. Download fetches the new version with progress and checks its signature while Runnir keeps working; the app on disk is not touched. Update quits as usual (asking about unsaved edits and local runs) and, once quitting goes ahead, replaces the app and opens it again. A cancelled quit changes nothing; quitting without Update drops the download |
 | Trust | The new app must have the running app's bundle identifier, be signed by the same Developer ID team (read from the running app's own signature, never from the repository) and be notarized. Anything else is refused and nothing changes |
@@ -62,7 +62,7 @@ The check sends GitHub an anonymous request: the IP address and Runnir's user ag
 - `Features/Updates/UpdateVersion.swift`: parsing and precedence of tags; which releases a build may take (`UpdatePolicy`).
 - `Features/Updates/UpdateFeed.swift`: the GitHub request behind a protocol, decoding releases and picking the zip.
 - `Features/Updates/UpdateInstaller.swift`: download, unpack, signature check, replace, restart; each step behind a protocol so tests use fakes.
-- `Features/Updates/UpdateCenter.swift`: the observable state machine, the daily timer, the settings (`checksAutomatically`, `getsBetas`) and the last check.
+- `Features/Updates/UpdateCenter.swift`: the observable state machine, the timer of the automatic checks, the settings (`checksAutomatically`, `getsBetas`) and the last check.
 - Views: the sidebar card (`UpdateCard`), the Updates part of Settings › About, the app menu's Check for Updates….
 
 ## Testing
