@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
+	"runnir/core/internal/repository"
 	"runnir/core/internal/scanner"
 )
 
@@ -24,10 +25,15 @@ func (s *service) SaveWorkflowFile(ctx context.Context, request *corev1.SaveWork
 	if err != nil {
 		return nil, err
 	}
+	root, err := s.repositories.OpenRoot(info.ID)
+	if err != nil {
+		return nil, folderError(err)
+	}
+	defer root.Close()
 	// One save at a time, so two windows saving the same file cannot both
 	// pass the check for the version they started from.
 	s.saveMu.Lock()
-	result, err := scanner.SaveWorkflowFile(info.Path, workflow.ID, []byte(request.GetContent()),
+	result, err := scanner.SaveWorkflowFileIn(root, workflow.ID, []byte(request.GetContent()),
 		request.GetBaseSha256(), request.GetOverwrite())
 	s.saveMu.Unlock()
 	switch {
@@ -60,8 +66,13 @@ func (s *service) CreateWorkflowFile(ctx context.Context, request *corev1.Create
 	if err != nil {
 		return nil, rpcError(err)
 	}
+	root, err := s.repositories.OpenRoot(info.ID)
+	if err != nil {
+		return nil, folderError(err)
+	}
+	defer root.Close()
 	s.saveMu.Lock()
-	id, err := scanner.CreateWorkflowFile(info.Path, request.GetFileName(), []byte(request.GetContent()))
+	id, err := scanner.CreateWorkflowFileIn(root, request.GetFileName(), []byte(request.GetContent()))
 	s.saveMu.Unlock()
 	if err != nil {
 		return nil, fileError(err, "the workflow file could not be created")
@@ -82,8 +93,13 @@ func (s *service) RenameWorkflowFile(ctx context.Context, request *corev1.Rename
 	if err != nil {
 		return nil, err
 	}
+	root, err := s.repositories.OpenRoot(info.ID)
+	if err != nil {
+		return nil, folderError(err)
+	}
+	defer root.Close()
 	s.saveMu.Lock()
-	id, err := scanner.RenameWorkflowFile(info.Path, workflow.ID, request.GetNewFileName())
+	id, err := scanner.RenameWorkflowFileIn(root, workflow.ID, request.GetNewFileName())
 	s.saveMu.Unlock()
 	if err != nil {
 		return nil, fileError(err, "the workflow file could not be renamed")
@@ -91,6 +107,15 @@ func (s *service) RenameWorkflowFile(ctx context.Context, request *corev1.Rename
 	s.recordUsage(corev1.UsageEvent_USAGE_EVENT_ACTION_EDITOR_RENAME)
 	_, _ = s.repositories.Refresh(ctx, info.ID)
 	return &corev1.RenameWorkflowFileResponse{WorkflowId: id}, nil
+}
+
+// folderError is the status for a repository folder that is no longer the one
+// opened: nothing was written.
+func folderError(err error) error {
+	if errors.Is(err, repository.ErrFolderChanged) {
+		return status.Error(codes.FailedPrecondition, "the repository folder was moved or replaced since it was opened, so nothing was written; open the repository again")
+	}
+	return rpcError(err)
 }
 
 // fileError maps the scanner's write errors to gRPC status; the messages are

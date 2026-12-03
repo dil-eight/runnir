@@ -11812,7 +11812,10 @@ type ConfirmLocalRunRequest struct {
 	// Values for the plan's secrets and variables, by name (any case). Only
 	// names in the plan are accepted: at most 100 of each, each value at most
 	// 48 KiB. They reach act through pipes, never a file, its command line or
-	// its environment, and are not logged or stored.
+	// its environment, and are not logged or stored. The largest request, 200
+	// values of 48 KiB, is about 9.6 MiB: the Core's socket accepts messages of
+	// up to 16 MiB, and the app sends with the same limit (gRPC's default is 4
+	// MiB).
 	Secrets   map[string]string `protobuf:"bytes,2,rep,name=secrets,proto3" json:"secrets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	Variables map[string]string `protobuf:"bytes,3,rep,name=variables,proto3" json:"variables,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The MCP client that starts the run ("claude-code"); empty for the user.

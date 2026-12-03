@@ -213,7 +213,7 @@ struct EnterpriseHubTests {
     @Test func anEnterpriseRejectionKeepsTheGitHubDotComSignIn() async {
         let (hub, provider) = await signedInHub()
         var rejections = 0
-        hub.onGitHubTokenRejected = { rejections += 1 }
+        hub.onGitHubTokenRejected = { _ in rejections += 1 }
         let enterpriseRepo = GitHubRepositoryRef(serverID: company.id, fullName: "o/r")
         provider.core.setRuns(CoreGitHubResult(access: .tokenRejected, items: []), forRepository: enterpriseRepo.key)
         _ = await hub.runs(of: .repository(enterpriseRepo), limit: 10)

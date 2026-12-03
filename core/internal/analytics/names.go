@@ -6,7 +6,8 @@ import (
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 )
 
-// Minute counters, counted at Basic and Full. Their meaning is in the
+// Minute counters, counted at Basic and Full but for the job outcomes
+// (IsOutcomeCounter), which count at Full only. Their meaning is in the
 // metrics table of docs/superpowers/specs/2026-10-25-anonymous-analytics-design.md.
 const (
 	LocalRuns          = "local_runs"
@@ -41,6 +42,20 @@ var minuteCounters = map[string]bool{
 	GHRefRunWallSeconds: true, SupersededCancels: true, SupersededCancelMinutesEst: true, ConcurrencyInserted: true,
 	ConcurrencyCancels: true, ConcurrencyMinutesEst: true,
 }
+
+// outcomeCounters are minute counters that say how local jobs turned out.
+// The consent question files outcomes under Usage analytics, so they are
+// counted and sent at Full only, though they travel in the local_runs event.
+var outcomeCounters = map[string]bool{
+	LocalJobsSucceeded: true, LocalJobsFailed: true, LocalJobsCancelled: true,
+}
+
+// IsOutcomeCounter reports a job-outcome counter: counted and sent at Full only.
+func IsOutcomeCounter(name string) bool { return outcomeCounters[name] }
+
+// fullOnly reports a counter that is counted and sent at Full only: a usage
+// counter or a job-outcome counter.
+func fullOnly(name string) bool { return IsUsageCounter(name) || outcomeCounters[name] }
 
 // Counts are increments by counter name.
 type Counts map[string]int64

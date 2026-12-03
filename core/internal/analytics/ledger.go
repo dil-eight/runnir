@@ -6,6 +6,7 @@
 package analytics
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/json"
@@ -120,6 +121,34 @@ type Ledger struct {
 	mu        sync.Mutex
 	closeOnce sync.Once
 	closeErr  error
+
+	// sendMu is held by a send from the moment it reads the batches due until
+	// its request ends, and by SetLevel while it changes the level, so a
+	// request never carries content that a confirmed level change removed.
+	// Taken before mu.
+	sendMu sync.Mutex
+	// cancelMu guards sendCancel, the running send's cancel function, which
+	// SetLevel calls so it does not wait out a slow request.
+	cancelMu   sync.Mutex
+	sendCancel context.CancelFunc
+}
+
+// beginSend takes the send lock and returns a context that ends when ctx
+// does or a level change cancels the send, and a function that ends the
+// send. The batches to send are read after this, never before.
+func (l *Ledger) beginSend(ctx context.Context) (context.Context, func()) {
+	l.sendMu.Lock()
+	sendCtx, cancel := context.WithCancel(ctx)
+	l.cancelMu.Lock()
+	l.sendCancel = cancel
+	l.cancelMu.Unlock()
+	return sendCtx, func() {
+		l.cancelMu.Lock()
+		l.sendCancel = nil
+		l.cancelMu.Unlock()
+		cancel()
+		l.sendMu.Unlock()
+	}
 }
 
 // State is what GetAnalytics reports.
@@ -314,8 +343,9 @@ func (l *Ledger) Close() error {
 }
 
 // Add adds counts to the UTC day of at. A name outside the allowlist or a
-// negative value refuses the whole call. Usage counters count only at Full,
-// minute counters at Basic and Full, nothing at Off.
+// negative value refuses the whole call. Usage counters and job outcomes
+// count only at Full, the other minute counters at Basic and Full, nothing at
+// Off.
 func (l *Ledger) Add(at time.Time, counts Counts) error {
 	for name, value := range counts {
 		if value < 0 || (!IsMinuteCounter(name) && !IsUsageCounter(name)) {
@@ -331,7 +361,7 @@ func (l *Ledger) Add(at time.Time, counts Counts) error {
 			return err
 		}
 		for name, value := range counts {
-			if value == 0 || (IsUsageCounter(name) && s.level != Full) {
+			if value == 0 || (fullOnly(name) && s.level != Full) {
 				continue
 			}
 			if _, err := tx.Exec(`INSERT INTO counters (day, name, value) VALUES (?, ?, ?)
@@ -377,6 +407,18 @@ func (l *Ledger) SetLevel(level Level, fromPrompt bool) error {
 	if level < Off || level > Full {
 		return fmt.Errorf("unknown analytics level %d", level)
 	}
+	// A request in flight carries the old level's content: end it, and wait
+	// for the send that holds the batches to let go, so that once SetLevel
+	// returns no request with the old content runs or starts.
+	if current, err := readState(l.db); err != nil || current.level != level {
+		l.cancelMu.Lock()
+		if l.sendCancel != nil {
+			l.sendCancel()
+		}
+		l.cancelMu.Unlock()
+	}
+	l.sendMu.Lock()
+	defer l.sendMu.Unlock()
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.tx(func(tx *sql.Tx) error {
@@ -580,7 +622,7 @@ func (l *Ledger) sealBefore(tx *sql.Tx, s stateRow, limit string) error {
 	return err
 }
 
-// stripUsage removes usage counts and the id: from counters, and from
+// stripUsage removes usage counts, job outcomes and the id: from counters, and from
 // batches sealed at Full, which keep their batch id, so one already
 // delivered is still read once. A batch left empty is dropped.
 func stripUsage(tx *sql.Tx) error {
@@ -588,13 +630,18 @@ func stripUsage(tx *sql.Tx) error {
 	if _, err := tx.Exec(`DELETE FROM counters WHERE instr(name, ':') > 0`); err != nil {
 		return err
 	}
+	for name := range outcomeCounters {
+		if _, err := tx.Exec(`DELETE FROM counters WHERE name = ?`, name); err != nil {
+			return err
+		}
+	}
 	batches, err := queryBatches(tx, `WHERE level = ?`, Full)
 	if err != nil {
 		return err
 	}
 	for _, b := range batches {
 		for name := range b.Counts {
-			if IsUsageCounter(name) {
+			if fullOnly(name) {
 				delete(b.Counts, name)
 			}
 		}

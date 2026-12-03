@@ -7,10 +7,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
+
+	"runnir/core/internal/scanner"
 )
 
 // SandboxExec runs a command in the macOS sandbox (Seatbelt). A lane with
@@ -27,7 +31,9 @@ type sandboxRoots struct {
 	// Readable folders inside or outside it: the repository, act, Node.js.
 	// None is the home folder or holds it (opensHome).
 	Readable []string
-	// Writable folders: the lane's scratch folder and act's cache.
+	// Writable folders: the lane's scratch folder (its temporary space: TMPDIR
+	// points into it), act's cache and the Darwin user cache folder. Not
+	// /tmp, /var/tmp nor the folder that holds the other runs' temporary ones.
 	Writable []string
 	// Sockets are unix sockets outside the home folder a lane may not
 	// connect to: the container engine's.
@@ -35,15 +41,16 @@ type sandboxRoots struct {
 }
 
 // sandboxProfile is the Seatbelt profile of a lane with jobs on this Mac.
-// Everything is allowed but writes outside the run's folders and the
-// system's temporary ones, reads of the home folder outside the readable
+// Everything is allowed but writes outside the run's folders (its own
+// temporary space, TMPDIR, and the Darwin user cache that tools such as the
+// compilers need), reads of the home folder outside the readable
 // folders, the Keychain's and the pasteboard's services, unix sockets in the
 // home folder and launchd's, and the ways to start something outside the
 // sandbox.
 func sandboxProfile(roots sandboxRoots) string {
 	var b strings.Builder
 	b.WriteString("(version 1)\n(allow default)\n(deny file-write*)\n(allow file-write*")
-	for _, dir := range append(append([]string(nil), roots.Writable...), "/private/tmp", "/private/var/tmp", "/private/var/folders") {
+	for _, dir := range roots.Writable {
 		fmt.Fprintf(&b, "\n  (subpath %s)", sbString(dir))
 	}
 	for _, device := range []string{"/dev/null", "/dev/zero", "/dev/dtracehelper", "/dev/ptmx", "/dev/tty"} {
@@ -106,6 +113,25 @@ func realPath(path string) string {
 	return path
 }
 
+// darwinUserCacheDir is the folder macOS keeps the user's caches in
+// (DARWIN_USER_CACHE_DIR, ".../C" next to the temporary folder ".../T"): the
+// compilers and Xcode's tools write module and build caches there without
+// asking TMPDIR. It is a variable for the tests.
+var darwinUserCacheDir = func() string {
+	if runtime.GOOS != "darwin" {
+		return ""
+	}
+	out, err := exec.Command("/usr/bin/getconf", "DARWIN_USER_CACHE_DIR").Output()
+	if err != nil {
+		return ""
+	}
+	dir := strings.TrimSpace(string(out))
+	if !filepath.IsAbs(dir) {
+		return ""
+	}
+	return realPath(dir)
+}
+
 // opensHome reports a folder that is the home folder or holds it: allowing
 // it after closing the home folder would open all of it.
 func opensHome(dir, home string) bool {
@@ -116,13 +142,24 @@ func opensHome(dir, home string) bool {
 // maxGitFileBytes bounds the .git and commondir files read for the sandbox.
 const maxGitFileBytes = 4096
 
-// gitFolders are the repository's git folders outside it, as git finds them:
-// the folder its .git file names (a linked worktree's, or one made with
-// --separate-git-dir) and, for a linked worktree, the main repository's git
-// folder when its commondir names the folder that holds the worktree's.
-func gitFolders(repository string) []string {
-	dir, ok := gitFileTarget(filepath.Join(repository, ".git"), repository)
+// gitFolders are the repository's git folders outside it, as git finds them.
+// A linked worktree's folder (the one its .git file names) opens only when it
+// is this worktree's own, as the scanner checks it: the "gitdir" file in it
+// points back at this .git file. The main repository's git folder opens too
+// when the worktree's commondir names the folder that holds it. A folder
+// that is not the worktree's own (one made with --separate-git-dir, or one
+// the .git file merely names) opens only when the user allowed it
+// (allowExternal): reading it is reading a place the repository does not own.
+func gitFolders(repository string, allowExternal bool) []string {
+	gitFile := filepath.Join(repository, ".git")
+	dir, ok := gitFileTarget(gitFile, repository)
 	if !ok {
+		return nil
+	}
+	if !scanner.OwnsWorktreeGitDir(dir, gitFile) {
+		if allowExternal {
+			return []string{realPath(dir)}
+		}
 		return nil
 	}
 	folders := []string{realPath(dir)}
@@ -307,11 +344,14 @@ func prepareHost(spec *Spec, dir, cache string, sandboxed bool) (string, error) 
 		return "", errors.New("the repository is the home folder or holds it, and the macOS sandbox keeps the home folder closed")
 	}
 	readable := []string{repository, realPath(filepath.Dir(spec.ActPath))}
-	readable = append(readable, gitFolders(spec.RepositoryPath)...)
+	readable = append(readable, gitFolders(spec.RepositoryPath, spec.AllowExternalGitDir)...)
 	if spec.HostNode != "" {
 		readable = append(readable, nodeFolders(spec.HostNode)...)
 	}
 	roots := sandboxRoots{Home: home, Writable: []string{realPath(dir), realPath(cache)}}
+	if userCache := darwinUserCacheDir(); userCache != "" && !slices.Contains(roots.Writable, userCache) {
+		roots.Writable = append(roots.Writable, userCache)
+	}
 	for _, path := range readable {
 		if !opensHome(path, home) && !slices.Contains(roots.Readable, path) {
 			roots.Readable = append(roots.Readable, path)

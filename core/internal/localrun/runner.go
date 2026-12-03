@@ -45,6 +45,11 @@ type Spec struct {
 	Plan           Plan
 	// CacheDir keeps act's clones of actions between runs.
 	CacheDir string
+	// AllowExternalGitDir lets a job in the macOS sandbox read the git folder
+	// a repository's .git file names when it is not a linked worktree's own
+	// (a --separate-git-dir folder). Only the user's explicit permission sets
+	// it; without it that folder stays closed.
+	AllowExternalGitDir bool
 	// GitHubInstance is the Enterprise web host the repository is on, so
 	// act fetches `uses:` actions there; empty for github.com. The token is
 	// never given to act.
@@ -396,15 +401,53 @@ func workflowCopy(dir string, lane Lane) string {
 
 func (r *Runner) read(wg *sync.WaitGroup, id string, stream io.Reader, stderr bool) {
 	defer wg.Done()
-	scanner := bufio.NewScanner(stream)
-	scanner.Buffer(make([]byte, 64*1024), maxScanLine)
-	for scanner.Scan() {
-		text := scanner.Text()
-		r.outputs.update(id, func(run *run) { run.consume(text, r.now(), stderr) })
+	readLines(stream, maxScanLine, func(line string, skipped int) {
+		if skipped > 0 {
+			line = fmt.Sprintf("Runnir: a line of %d bytes is longer than %d MiB and was left out.", skipped, maxScanLine>>20)
+		}
+		r.outputs.update(id, func(run *run) { run.consume(line, r.now(), stderr) })
+	})
+}
+
+// readLines calls fn with each line of stream, without its line ending, until
+// the stream ends. It holds at most limit bytes of a line: a longer line is
+// passed over to its end without being kept, and fn gets an empty line and
+// the line's length as skipped, so the lines after it are still read (and
+// act never blocks on a full pipe).
+func readLines(stream io.Reader, limit int, fn func(line string, skipped int)) {
+	reader := bufio.NewReaderSize(stream, 64*1024)
+	var line []byte
+	length, over := 0, false
+	for {
+		fragment, err := reader.ReadSlice('\n')
+		if len(fragment) > 0 {
+			length += len(fragment)
+			if !over && len(line)+len(fragment) > limit+1 { // +1: the line ending is not part of the line
+				over, line = true, nil
+			}
+			if !over {
+				line = append(line, fragment...)
+			}
+		}
+		if err == bufio.ErrBufferFull {
+			continue
+		}
+		if length > 0 {
+			if over {
+				skipped := length // the line's bytes, without its ending
+				if err == nil {
+					skipped--
+				}
+				fn("", skipped)
+			} else {
+				fn(strings.TrimSuffix(strings.TrimSuffix(string(line), "\n"), "\r"), 0)
+			}
+		}
+		line, length, over = line[:0], 0, false
+		if err != nil {
+			return
+		}
 	}
-	// A line longer than maxScanLine ends the scan; drain the rest so act
-	// never blocks on a full pipe.
-	_, _ = io.Copy(io.Discard, stream)
 }
 
 func prepareScratch(dir string) error {

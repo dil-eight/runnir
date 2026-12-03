@@ -82,8 +82,8 @@ func (c *Client) openJobLog(ctx context.Context, owner, name string, jobID int64
 	if jobID <= 0 {
 		return nil, ErrInvalid
 	}
-	token, ok := c.credential.Token()
-	if !ok {
+	token, generation := c.credential.current()
+	if token == "" {
 		return nil, ErrNoCredential
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
@@ -118,7 +118,7 @@ func (c *Client) openJobLog(ctx context.Context, owner, name string, jobID int64
 	case status == http.StatusNotFound, status == http.StatusGone:
 		return nil, ErrLogUnavailable
 	case status == http.StatusUnauthorized:
-		return nil, ErrUnauthorized
+		return nil, &UnauthorizedError{Generation: generation}
 	case status == http.StatusTooManyRequests, status == http.StatusForbidden && isRateLimited(response):
 		return nil, &RateLimitError{Reset: rateLimitReset(response)}
 	case status == http.StatusForbidden:

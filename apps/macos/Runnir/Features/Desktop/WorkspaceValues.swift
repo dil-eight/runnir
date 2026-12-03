@@ -261,28 +261,48 @@ final class WorkspaceValuesModel {
     /// Hides revealed secrets, when the window loses focus or the section changes.
     func hideSecrets() { shown = shown.filter { $0.key.kind == .variable } }
 
-    /// Writes the edits and removals; keeps them and says why on failure.
+    /// Writes the edits and removals, and says why on failure. The operations
+    /// are those at the moment of the call; the user can go on typing while
+    /// Keychain writes, so what was applied is marked saved only where the
+    /// field still holds what was written: a value changed or removed since,
+    /// or one still to be saved after a failure, stays an edit.
     func save(workspaceID: UUID, store: any LocalRunValueStoring) async -> Bool {
+        let planned = edits.sorted(by: { $0.key < $1.key })
+        let forgetting = removals.sorted()
+        var written: [(key: LocalRunValueKey, value: String)] = []
+        var forgotten: [LocalRunValueKey] = []
+        var failure: Error?
         do {
-            for (key, value) in edits.sorted(by: { $0.key < $1.key }) {
+            for (key, value) in planned {
                 try await store.save(workspaceID: workspaceID, key: key, value: value)
+                written.append((key, value))
             }
-            for key in removals.sorted() { try await store.remove(workspaceID: workspaceID, key: key) }
+            for key in forgetting {
+                try await store.remove(workspaceID: workspaceID, key: key)
+                forgotten.append(key)
+            }
         } catch {
-            self.error = "Keychain did not save the changes. \(error.localizedDescription)"
+            failure = error
+        }
+        for (key, value) in written {
+            if edits[key] == value { edits[key] = nil }
+            // Variables show their value; a secret on screen shows the new one.
+            if key.kind == .variable || shown[key] != nil { shown[key] = value }
+            savedKeys.insert(key)
+        }
+        for key in forgotten {
+            // Typed over since, the removal is gone and the new text stays an edit.
+            removals.remove(key)
+            shown[key] = nil
+            savedKeys.remove(key)
+        }
+        if let failure {
+            self.error = "Keychain did not save the changes. \(failure.localizedDescription)"
+            rebuild()
             return false
         }
-        let written = edits
-        let forgotten = removals
-        edits = [:]
-        removals = []
         error = nil
         importSummary = nil
-        for key in forgotten { shown[key] = nil }
-        // Variables show their value; a secret on screen shows the new one.
-        for (key, value) in written where key.kind == .variable || shown[key] != nil { shown[key] = value }
-        savedKeys.formUnion(written.keys)
-        savedKeys.subtract(forgotten)
         rebuild()
         return true
     }

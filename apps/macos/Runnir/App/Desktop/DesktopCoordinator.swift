@@ -209,6 +209,8 @@ final class DesktopCoordinator {
     /// Updates by a click (B50); set at launch, nil in tests and in builds
     /// that never update.
     var updates: UpdateCenter?
+    /// Starting Runnir at login; set when the app launches.
+    var launchAtLogin: LaunchAtLogin?
     /// Saved Run Workflow presets, kept on this Mac.
     let presets: DispatchPresetLibrary
     /// The card that points a workspace's first Overview at Run Locally.
@@ -1243,7 +1245,8 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
         github.onCredentialChange = { [hub] in hub.githubCredentialChanged() }
         github.tokenChecker = { [hub] token in await hub.checkGitHubToken(token) }
         github.tokenSetupLoader = { [hub] in await hub.gitHubTokenSetup() }
-        hub.onGitHubTokenRejected = { [github] in await github.tokenWasRejected() }
+        hub.githubCredentialEpoch = { [github] in github.credentialEpoch }
+        hub.onGitHubTokenRejected = { [github] epoch in await github.tokenWasRejected(epoch: epoch) }
         hub.enterpriseCredentialsProvider = { [enterpriseServers] in
             var out: [(server: GitHubServerRef, token: String)] = []
             for server in enterpriseServers.servers {
@@ -1259,6 +1262,9 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
               NSClassFromString("XCTestCase") == nil else { return }
         desktop.start()
+        let login = LaunchAtLogin()
+        login.applyDefaultAtLaunch()
+        desktop.launchAtLogin = login
         coreHub.startMonitoring()
         Task { [github] in await github.restore() }
         desktop.shortcuts.action = { [desktop] in desktop.showPullRequests() }

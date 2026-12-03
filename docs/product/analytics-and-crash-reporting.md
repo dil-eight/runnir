@@ -18,14 +18,14 @@ Deduplication: one ledger per Mac; daily counts are sealed into immutable batche
 
 ## Analytics Metrics
 
-Saved-minute counts (Basic and Usage analytics). Raw parts; which of them make "saved minutes" is decided when reading.
+Saved-minute counts (Basic and Usage analytics, but for the job results below, which are Usage analytics only). Raw parts; which of them make "saved minutes" is decided when reading.
 
 | Counter | Meaning |
 | --- | --- |
 | `local_runs` | Local runs on this Mac that ended succeeded or failed (B31's `LOCAL_RUNS` count) |
 | `local_billed_minutes` | Their jobs' time, each job rounded up to a whole minute, as GitHub bills: the number on the Saved tile |
 | `local_runs_without_dispatch`, `local_billed_minutes_without_dispatch` | Of those, runs of a workflow without a `workflow_dispatch` trigger, which GitHub cannot start by hand |
-| `local_jobs_succeeded`, `local_jobs_failed`, `local_jobs_cancelled` | Jobs run by act on this Mac, by result |
+| `local_jobs_succeeded`, `local_jobs_failed`, `local_jobs_cancelled` | Jobs run by act on this Mac, by result. How runs turn out is Usage analytics: these are counted and sent at Usage analytics only, never at Basic |
 | `local_job_seconds` | Those jobs' total local time |
 | `gh_ref_jobs_matched` | Succeeded or failed local jobs with a reference on GitHub: the latest completed run of a job with the same name in the same workflow file, in the workspace cache |
 | `gh_ref_billed_minutes` | The references' GitHub durations, each rounded up to a whole minute |

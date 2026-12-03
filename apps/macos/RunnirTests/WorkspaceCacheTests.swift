@@ -244,7 +244,7 @@ struct TestDefaults {
     @Test func aRejectionOlderThanTheTokenHeldDoesNotSignOut() async {
         let (hub, provider) = await readyHub()
         var rejected = 0
-        hub.onGitHubTokenRejected = { rejected += 1 }
+        hub.onGitHubTokenRejected = { _ in rejected += 1 }
         #expect(await eventually { !provider.core.serverCredentialCalls.isEmpty })
         try? await Task.sleep(for: .milliseconds(20))
         // Saved before the token now held was handed over.

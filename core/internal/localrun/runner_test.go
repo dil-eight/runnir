@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -670,19 +671,21 @@ func TestTheSandboxNeverOpensTheHomeFolder(t *testing.T) {
 	common := filepath.Join(home, "code", "main", ".git")
 	write(filepath.Join(worktree, ".git"), "gitdir: "+filepath.Join(common, "worktrees", "wt")+"\n", 0o644)
 	write(filepath.Join(common, "worktrees", "wt", "commondir"), "../..\n", 0o644)
+	write(filepath.Join(common, "worktrees", "wt", "gitdir"), filepath.Join(worktree, ".git")+"\n", 0o644)
 	// nvm's Node.js: its whole folder opens, for npm.
 	nvm := filepath.Join(home, ".nvm", "versions", "node", "v24.1.0")
 	write(filepath.Join(nvm, "bin", "node"), "#!/bin/sh\n", 0o755)
 	write(filepath.Join(nvm, "lib", "node_modules", "npm", "package.json"), "{}", 0o644)
 	write(filepath.Join(nvm, "LICENSE"), "", 0o644)
 
-	profileOf := func(repository, node string) string {
+	profileOf := func(repository, node string, allowExternal ...bool) string {
 		t.Helper()
 		dir := filepath.Join(t.TempDir(), "lane")
 		if err := os.Mkdir(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		spec := &Spec{UserHome: home, RepositoryPath: repository, ActPath: "/opt/act/act", HostNode: node, DockerHost: "unix://" + filepath.Join(home, ".orbstack", "run", "docker.sock")}
+		spec := &Spec{UserHome: home, RepositoryPath: repository, ActPath: "/opt/act/act", HostNode: node, DockerHost: "unix://" + filepath.Join(home, ".orbstack", "run", "docker.sock"),
+			AllowExternalGitDir: len(allowExternal) > 0 && allowExternal[0]}
 		path, err := prepareHost(spec, dir, filepath.Join(home, "Library", "Caches", "Runnir", "act", "sandboxed", "x"), true)
 		if err != nil {
 			t.Fatal(err)
@@ -699,7 +702,11 @@ func TestTheSandboxNeverOpensTheHomeFolder(t *testing.T) {
 		}
 		return out
 	}
-	profile := profileOf(repo, filepath.Join(home, "bin", "node"))
+	// A separate git folder is closed until the user allows it.
+	if got := readable(profileOf(repo, "")); slices.Contains(got, filepath.Join(home, "gits", "app.git")) || slices.Contains(got, filepath.Join(home, "gits")) {
+		t.Fatalf("a separate git folder opened without the user's permission: %v", got)
+	}
+	profile := profileOf(repo, filepath.Join(home, "bin", "node"), true)
 	got := readable(profile)
 	for _, path := range got {
 		if opensHome(path, home) {
@@ -724,6 +731,20 @@ func TestTheSandboxNeverOpensTheHomeFolder(t *testing.T) {
 	write(filepath.Join(common, "worktrees", "wt", "commondir"), "../../../..\n", 0o644)
 	if got := readable(profileOf(worktree, "")); slices.Contains(got, common) || !slices.Contains(got, filepath.Join(common, "worktrees", "wt")) {
 		t.Fatalf("readable = %v", got)
+	}
+	// A .git file that names a folder that is not this worktree's own opens
+	// nothing, allowed or not: one that holds no back-reference, and the
+	// folder of another worktree (whose gitdir names another .git file).
+	stranger := filepath.Join(home, "code", "stranger")
+	write(filepath.Join(stranger, ".git"), "gitdir: "+filepath.Join(common, "worktrees", "wt")+"\n", 0o644)
+	if got := readable(profileOf(stranger, "")); slices.Contains(got, filepath.Join(common, "worktrees", "wt")) || slices.Contains(got, common) {
+		t.Fatalf("a worktree opened another worktree's git folder: %v", got)
+	}
+	outside := filepath.Join(home, "code", "outside")
+	write(filepath.Join(outside, ".git"), "gitdir: "+filepath.Join(home, "Documents")+"\n", 0o644)
+	write(filepath.Join(home, "Documents", "note.txt"), "x", 0o644)
+	if got := readable(profileOf(outside, "")); slices.Contains(got, filepath.Join(home, "Documents")) {
+		t.Fatalf("an unrelated folder opened without the user's permission: %v", got)
 	}
 	// The home folder itself is no repository to run in the sandbox.
 	if _, err := prepareHost(&Spec{UserHome: home, RepositoryPath: home, ActPath: "/opt/act/act"}, t.TempDir(), t.TempDir(), true); err == nil {
@@ -833,5 +854,153 @@ func TestLaterActsRunOnlyWhatTheirNeedsLetThrough(t *testing.T) {
 		states["build"].State != JobNotRun || states["build"].Reason != "Not run: lint did not succeed" ||
 		states["publish"].State != JobNotRun || states["publish"].Reason != "Not run: build did not run" {
 		t.Fatalf("jobs = %+v", snap.Jobs)
+	}
+}
+
+// A job on this Mac in the real sandbox writes in its own temporary space and
+// in the user's cache folder, but not in a neighbouring temporary folder, in
+// /tmp or in the folder that holds the temporary folders of other runs.
+func TestTheSandboxWritesOnlyInTheRunsOwnTemporarySpace(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("the macOS sandbox is a Mac's")
+	}
+	probe := filepath.Join(realPath(t.TempDir()), "probe.sb")
+	if err := os.WriteFile(probe, []byte("(version 1)\n(allow default)\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := exec.Command(SandboxExec, "-f", probe, "/usr/bin/true").Run(); err != nil {
+		t.Skipf("sandbox-exec does not run here: %v", err)
+	}
+	root, err := os.MkdirTemp("", "runnir-act-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root = realPath(root)
+	defer os.RemoveAll(root)
+	neighbour, err := os.MkdirTemp("", "runnir-neighbour-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	neighbour = realPath(neighbour)
+	defer os.RemoveAll(neighbour)
+	dir := filepath.Join(root, "0")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	repo := realPath(t.TempDir())
+	cache := filepath.Join(root, "cache")
+	if err := os.Mkdir(cache, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	spec := &Spec{UserHome: realPath(t.TempDir()), RepositoryPath: repo, ActPath: "/bin/sh"}
+	profile, err := prepareHost(spec, dir, cache, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userCache := darwinUserCacheDir()
+	cacheFile := filepath.Join(userCache, fmt.Sprintf("runnir-test-%d", os.Getpid()))
+	defer os.Remove(cacheFile)
+	script := `
+touch "$TMPDIR/own" 2>/dev/null && echo own=open || echo own=closed
+touch "$OWN_CACHE" 2>/dev/null && echo cache=open || echo cache=closed
+touch "$NEIGHBOUR/x" 2>/dev/null && echo neighbour=open || echo neighbour=closed
+touch /private/tmp/runnir-probe-$$ 2>/dev/null && { echo tmp=open; rm -f /private/tmp/runnir-probe-$$; } || echo tmp=closed
+touch "$ROOT/x" 2>/dev/null && echo root=open || echo root=closed
+`
+	cmd := exec.Command(SandboxExec, "-f", profile, "/bin/sh", "-c", script)
+	cmd.Env = append(os.Environ(), "TMPDIR="+dir, "OWN_CACHE="+cacheFile, "NEIGHBOUR="+neighbour, "ROOT="+root)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("the sandboxed shell failed: %v\n%s", err, out)
+	}
+	want := []string{"own=open", "neighbour=closed", "tmp=closed", "root=closed"}
+	if userCache != "" {
+		want = append(want, "cache=open")
+	}
+	for _, line := range want {
+		if !strings.Contains(string(out), line+"\n") {
+			t.Errorf("output lacks %q:\n%s", line, out)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(neighbour, "x")); err == nil {
+		t.Error("the job wrote in a neighbouring temporary folder")
+	}
+}
+
+// A line longer than the limit is passed over; the lines after it, however
+// short, are still read.
+func TestReadLinesGoOnAfterAnOverlongLine(t *testing.T) {
+	const limit = 1 << 20
+	input := "first\n" + strings.Repeat("x", limit+500) + "\nsecond\r\n" + strings.Repeat("y", limit) + "\n" +
+		strings.Repeat("z", 3*64*1024) + "\nlast diagnostic"
+	type got struct {
+		length  int
+		head    string
+		skipped int
+	}
+	var lines []got
+	readLines(strings.NewReader(input), limit, func(line string, skipped int) {
+		lines = append(lines, got{len(line), line[:min(len(line), 6)], skipped})
+	})
+	want := []got{{5, "first", 0}, {0, "", limit + 500}, {6, "second", 0}, {limit, "yyyyyy", 0}, {3 * 64 * 1024, "zzzzzz", 0}, {15, "last d", 0}}
+	if len(lines) != len(want) {
+		t.Fatalf("lines = %v", lines)
+	}
+	for i := range want {
+		if lines[i] != want[i] {
+			t.Errorf("line %d = %v, want %v", i, lines[i], want[i])
+		}
+	}
+}
+
+func TestReadLinesKeepsTheFinalLineAfterALongOne(t *testing.T) {
+	var lines []string
+	var skipped []int
+	readLines(strings.NewReader(strings.Repeat("x", 3000)+"\nfinal diagnostic"), 1000, func(line string, n int) {
+		lines, skipped = append(lines, line), append(skipped, n)
+	})
+	if len(lines) != 2 || lines[1] != "final diagnostic" || skipped[0] != 3000 || lines[0] != "" {
+		t.Fatalf("lines %q, skipped %v", lines, skipped)
+	}
+	// A long line that ends the stream without a line ending.
+	lines, skipped = nil, nil
+	readLines(strings.NewReader("a\n"+strings.Repeat("x", 2500)), 1000, func(line string, n int) {
+		lines, skipped = append(lines, line), append(skipped, n)
+	})
+	if len(lines) != 2 || lines[0] != "a" || skipped[1] != 2500 {
+		t.Fatalf("lines %q, skipped %v", lines, skipped)
+	}
+}
+
+// A line over the 1 MiB limit is left out with a note; what act writes after
+// it, on either stream, still reaches the run's output, the final diagnostic
+// included.
+func TestARunKeepsReadingAfterAnOverlongLine(t *testing.T) {
+	long := strings.Repeat("x", maxScanLine+100)
+	actPath, dockerPath, _ := fakeTools(t, map[string]any{
+		"lines":  []string{startLine, long, outputLine, doneLine},
+		"stderr": []string{"warning before", long, "Error: final diagnostic after the long line"},
+	})
+	spec := testSpec(t, actPath, dockerPath)
+	runner, outputs, job := startRun(t, spec)
+	if err := runner.Run(context.Background(), job); err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+	snap, _ := outputs.Since(job.ExecutionID, 0)
+	var texts []string
+	for _, line := range snap.Lines {
+		texts = append(texts, line.Text)
+	}
+	joined := strings.Join(texts, "\n")
+	for _, want := range []string{"[CI/lint]   | ok", "warning before", "Error: final diagnostic after the long line", "was left out"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("output lacks %q:\n%.2000s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "xxxxxxxxxx") {
+		t.Error("the overlong line was kept")
+	}
+	if snap.Jobs[0].State != JobSucceeded {
+		t.Errorf("jobs = %+v", snap.Jobs)
 	}
 }

@@ -282,6 +282,15 @@ func isOwnWorktreeGitDir(gitDir, worktreeGitFile string) bool {
 	return samePath(strings.TrimSpace(string(back)), worktreeGitFile)
 }
 
+// OwnsWorktreeGitDir reports that gitDir is the git directory of the linked
+// worktree whose ".git" file is worktreeGitFile: it has git's layout and its
+// "gitdir" file points back at that file. Anything else a ".git" file names
+// (a folder made with --separate-git-dir, or one the file merely aims at)
+// does not pass.
+func OwnsWorktreeGitDir(gitDir, worktreeGitFile string) bool {
+	return isOwnWorktreeGitDir(gitDir, worktreeGitFile)
+}
+
 func samePath(a, b string) bool {
 	ra, errA := filepath.EvalSymlinks(a)
 	rb, errB := filepath.EvalSymlinks(b)

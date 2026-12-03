@@ -61,6 +61,20 @@ func CreateWorkflowFile(root, fileName string, content []byte) (string, error) {
 	if !ValidNewFileName(fileName) {
 		return "", ErrBadFileName
 	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return "", ErrNoWorkflowFile
+	}
+	defer repo.Close()
+	return CreateWorkflowFileIn(repo, fileName, content)
+}
+
+// CreateWorkflowFileIn is CreateWorkflowFile in a repository folder that is
+// already open.
+func CreateWorkflowFileIn(repo *os.Root, fileName string, content []byte) (string, error) {
+	if !ValidNewFileName(fileName) {
+		return "", ErrBadFileName
+	}
 	if len(content) == 0 {
 		content = StarterWorkflow(fileName)
 	}
@@ -70,11 +84,6 @@ func CreateWorkflowFile(root, fileName string, content []byte) (string, error) {
 	if !utf8.Valid(content) {
 		return "", ErrNotText
 	}
-	repo, err := os.OpenRoot(root)
-	if err != nil {
-		return "", ErrNoWorkflowFile
-	}
-	defer repo.Close()
 	for _, dir := range []string{".github", workflowsDir} {
 		info, err := repo.Lstat(dir)
 		switch {
@@ -121,6 +130,17 @@ func CreateWorkflowFile(root, fileName string, content []byte) (string, error) {
 // folder and returns its new id. It never replaces another file; changing
 // only the case of the name works on a file system that ignores case.
 func RenameWorkflowFile(root, id, newName string) (string, error) {
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return "", ErrNoWorkflowFile
+	}
+	defer repo.Close()
+	return RenameWorkflowFileIn(repo, id, newName)
+}
+
+// RenameWorkflowFileIn is RenameWorkflowFile in a repository folder that is
+// already open.
+func RenameWorkflowFileIn(repo *os.Root, id, newName string) (string, error) {
 	name, err := workflowName(id)
 	if err != nil {
 		return "", err
@@ -132,11 +152,6 @@ func RenameWorkflowFile(root, id, newName string) (string, error) {
 	if newName == name {
 		return target, nil
 	}
-	repo, err := os.OpenRoot(root)
-	if err != nil {
-		return "", ErrNoWorkflowFile
-	}
-	defer repo.Close()
 	for _, dir := range []string{".github", workflowsDir} {
 		if info, err := repo.Lstat(dir); err != nil || !info.IsDir() {
 			return "", ErrNoWorkflowFile

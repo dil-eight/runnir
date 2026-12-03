@@ -7,7 +7,8 @@ import (
 )
 
 // GitHub's filter patterns: `*` matches any characters but `/`, `**` any
-// characters, `?` makes the character before it optional, `+` repeats it,
+// characters (`**/` at the start of a path segment: any number of folders,
+// none too), `?` makes the character before it optional, `+` repeats it,
 // `[...]` is one character of a set, `\` takes the next character as it is,
 // and a leading `!` excludes. In a list the last pattern that matches decides.
 
@@ -32,8 +33,16 @@ func compile(pattern string) *regexp.Regexp {
 			i++
 			b.WriteString(regexp.QuoteMeta(pattern[i : i+1]))
 		case c == '*' && i+1 < len(pattern) && pattern[i+1] == '*':
-			b.WriteString(".*")
 			i++
+			if segmentStart(pattern, i-1) && i+1 < len(pattern) && pattern[i+1] == '/' {
+				// "**/" is any number of folders, none included:
+				// "**/README.md" matches README.md, "docs/**/*.md" docs/a.md.
+				b.WriteString("(?:.*/)?")
+				i++
+				afterStar = false
+				continue
+			}
+			b.WriteString(".*")
 			afterStar = true
 			continue
 		case c == '*':
@@ -63,6 +72,22 @@ func compile(pattern string) *regexp.Regexp {
 	}
 	patterns[pattern] = re
 	return re
+}
+
+// segmentStart reports that the pattern's character at i starts a path
+// segment: the first one, or the one after an unescaped "/".
+func segmentStart(pattern string, i int) bool {
+	if i == 0 {
+		return true
+	}
+	if pattern[i-1] != '/' {
+		return false
+	}
+	backslashes := 0
+	for j := i - 2; j >= 0 && pattern[j] == '\\'; j-- {
+		backslashes++
+	}
+	return backslashes%2 == 0
 }
 
 // charSet reads the [...] set that starts at pattern[start]: its regexp

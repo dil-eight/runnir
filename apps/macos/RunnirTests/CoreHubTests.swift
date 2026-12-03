@@ -1329,7 +1329,7 @@ struct CoreHubTests {
     func theLinkedRepositoryIsReadThroughTheCore() async {
         let (hub, provider) = await readyHub()
         var rejected = 0
-        hub.onGitHubTokenRejected = { rejected += 1 }
+        hub.onGitHubTokenRejected = { _ in rejected += 1 }
         let workspace = UUID()
         hub.attach(windowID: UUID(), workspaceID: workspace, path: "/repo/linked")
         #expect(await eventually { hub.session(for: workspace)?.phase == .ready })
@@ -1384,7 +1384,7 @@ struct CoreHubTests {
     func missingAccessKeepsRunsAndARejectedTokenSignsOut() async {
         let (hub, provider) = await readyHub()
         var rejected = 0
-        hub.onGitHubTokenRejected = { rejected += 1 }
+        hub.onGitHubTokenRejected = { _ in rejected += 1 }
         let workspace = UUID()
         let path = "/repo/linked"
         let saved = [run(1, status: "completed", conclusion: "failure")]

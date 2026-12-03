@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,8 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"runnir/core/internal/execution"
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
@@ -534,5 +537,97 @@ func TestOutputAnswersHoldABoundedShareOfTheLines(t *testing.T) {
 	answerLines(out, lines, maxOutputAnswerBytes)
 	if len(out.Lines) != 10 || out.MoreLines || out.LastSequence != 10 {
 		t.Fatalf("lines %d, more %v, last %d", len(out.Lines), out.MoreLines, out.LastSequence)
+	}
+}
+
+// valuesWorkflowOf is a workflow that reads secrets S000… and variables V000…
+func valuesWorkflowOf(secrets, variables int) string {
+	var b strings.Builder
+	b.WriteString("name: CI\non: push\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n")
+	for i := 0; i < secrets; i++ {
+		fmt.Fprintf(&b, "      - run: echo ${{ secrets.S%03d }}\n", i)
+	}
+	for i := 0; i < variables; i++ {
+		fmt.Fprintf(&b, "      - run: echo ${{ vars.V%03d }}\n", i)
+	}
+	return b.String()
+}
+
+// The contract allows 100 secrets and 100 variables of 48 KiB, 9.6 MiB: more
+// than gRPC's default 4 MiB, so the Core's server takes larger messages. A
+// set past the count limit is refused by the Core; one past the transport
+// limit by gRPC. Both go through a real RPC.
+func TestConfirmLocalRunTakesTheLargestSetTheContractAllows(t *testing.T) {
+	path := socketPath(t)
+	var spec *localrun.Spec
+	started := make(chan struct{})
+	hold := execution.RunnerFunc(func(ctx context.Context, job execution.Job) error {
+		spec, _ = job.Spec.(*localrun.Spec)
+		close(started)
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	stop := startWith(t, path, Options{Runner: hold, Tools: readyTools(), Home: "/Users/me"})
+	defer stop()
+	client := connect(t, path)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	// The app's call allows what the Core's server does.
+	big := grpc.MaxCallSendMsgSize(maxMessageBytes)
+
+	open := func(workflow string) string {
+		t.Helper()
+		opened, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: repoWithWorkflows(t, map[string]string{"ci.yml": workflow})})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return opened.Repository.Id
+	}
+	prepare := func(repository string) string {
+		t.Helper()
+		prepared, err := client.PrepareLocalRun(ctx, &corev1.PrepareLocalRunRequest{RepositoryId: repository})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return prepared.ConfirmationId
+	}
+	values := func(prefix string, count int) map[string]string {
+		out := make(map[string]string, count)
+		for i := 0; i < count; i++ {
+			out[fmt.Sprintf("%s%03d", prefix, i)] = strings.Repeat(string(rune('a'+i%26)), maxRunValueSize)
+		}
+		return out
+	}
+
+	// The largest allowed set: 200 values of 48 KiB, 9.6 MiB.
+	repository := open(valuesWorkflowOf(maxRunValues, maxRunValues))
+	request := &corev1.ConfirmLocalRunRequest{ConfirmationId: prepare(repository),
+		Secrets: values("S", maxRunValues), Variables: values("V", maxRunValues)}
+	if size := proto.Size(request); size <= 4<<20 || size > maxMessageBytes {
+		t.Fatalf("the largest allowed request is %d bytes, not between 4 MiB and the limit", size)
+	}
+	if _, err := client.ConfirmLocalRun(ctx, request, big); err != nil {
+		t.Fatalf("the largest allowed set was refused: %v", err)
+	}
+	<-started
+	if len(spec.Secrets) != maxRunValues || len(spec.Variables) != maxRunValues ||
+		spec.Secrets["S099"] != strings.Repeat(string(rune('a'+99%26)), maxRunValueSize) {
+		t.Fatalf("the Core received %d secrets and %d variables", len(spec.Secrets), len(spec.Variables))
+	}
+
+	// One value more than the contract allows: refused by the Core.
+	repository = open(valuesWorkflowOf(maxRunValues+1, 0))
+	request = &corev1.ConfirmLocalRunRequest{ConfirmationId: prepare(repository), Secrets: values("S", maxRunValues+1)}
+	if _, err := client.ConfirmLocalRun(ctx, request, big); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("101 secrets = %v", err)
+	}
+
+	// Past what the transport takes: refused before the Core reads a value.
+	request = &corev1.ConfirmLocalRunRequest{ConfirmationId: prepare(repository), Secrets: values("S", 400)}
+	if size := proto.Size(request); size <= maxMessageBytes {
+		t.Fatalf("the oversized request is only %d bytes", size)
+	}
+	if _, err := client.ConfirmLocalRun(ctx, request, big); status.Code(err) != codes.ResourceExhausted {
+		t.Fatalf("a request over the transport limit = %v", err)
 	}
 }

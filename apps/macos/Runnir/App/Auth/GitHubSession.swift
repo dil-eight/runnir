@@ -79,8 +79,9 @@ final class GitHubSession {
     @ObservationIgnored private var proactiveRenewal: Task<Void, Never>?
     @ObservationIgnored private var lastRenewal: Date?
     /// Counts sign-ins and sign-outs, so a renewal that finishes after one
-    /// does not bring a removed credential back.
-    @ObservationIgnored private var credentialEpoch = 0
+    /// does not bring a removed credential back, and a rejection is held
+    /// against the token its request carried, not one saved since.
+    @ObservationIgnored private(set) var credentialEpoch = 0
     /// Called whenever the usable token appears or goes away.
     @ObservationIgnored var onCredentialChange: (@MainActor () -> Void)?
     /// Asks what a pasted token can do before it is used; the app sets it to
@@ -296,11 +297,19 @@ final class GitHubSession {
 
     private func confirmUser(onRejected problem: GitHubSignInProblem, retryWhenOffline: Bool = true,
                              mayRenew: Bool = true) async {
+        // The token this asks with is the one saved now. If another is saved
+        // (a sign-in, a pasted token, a sign-out) while GitHub answers, that
+        // change confirms its own token: this answer, a 401 above all, is
+        // about one that is gone, and must not delete the new one.
+        let epoch = credentialEpoch
         do {
-            connection = .signedIn(try await api.getCurrentUser())
+            let user = try await api.getCurrentUser()
+            guard epoch == credentialEpoch else { return }
+            connection = .signedIn(user)
             scheduleProactiveRenewal()
             onCredentialChange?()
         } catch GitHubAPIError.authenticationFailed {
+            guard epoch == credentialEpoch else { return }
             if mayRenew {
                 // An expired token is not a lost sign-in: the refresh token
                 // gets a new one, and only its refusal ends the sign-in.
@@ -326,10 +335,12 @@ final class GitHubSession {
             onCredentialChange?()
         } catch GitHubAPIError.networkUnavailable, GitHubAPIError.rateLimited,
                 GitHubAPIError.serverError, GitHubAPIError.invalidResponse {
+            guard epoch == credentialEpoch else { return }
             // GitHub is unreachable or failing for now; the saved sign-in stays.
             connection = .offline
             if retryWhenOffline { scheduleOfflineRetry() }
         } catch {
+            guard epoch == credentialEpoch else { return }
             connection = .signedOut(.unexpected)
         }
     }
@@ -426,8 +437,15 @@ final class GitHubSession {
 
     /// GitHub refused the token on some request: forget it and ask the user
     /// to sign in again.
-    func tokenWasRejected() async {
+    /// `epoch` is the `credentialEpoch` the rejected request was made under:
+    /// when the credential changed since, the answer is about a token that
+    /// is gone and the new one is kept.
+    func tokenWasRejected(epoch: Int? = nil) async {
         guard user != nil else { return }
+        if let epoch, epoch != credentialEpoch {
+            onCredentialChange?()
+            return
+        }
         if let last = lastRenewal, Date().timeIntervalSince(last) < Self.staleRejectionWindow {
             // The Core asked with the token that was just replaced: it only
             // needs the new one.

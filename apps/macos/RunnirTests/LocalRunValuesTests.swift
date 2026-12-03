@@ -434,4 +434,127 @@ private final class Announcements: @unchecked Sendable {
         #expect(model.text(for: region) == "")
         #expect(model.importSummary == "Filled 3 values. 1 name is not used by any workflow. 1 value is encrypted by dotenvx and was not imported. Line 5 could not be read.")
     }
+
+    // MARK: Typing while a save is in Keychain
+
+    @Test func textTypedWhileSavingStaysAnEditAndIsNotShownSaved() async throws {
+        let store = GatedValueStore()
+        let model = WorkspaceValuesModel()
+        await model.load(workspaceID: workspace, workflows: workflows(), store: store)
+        model.setText("one", for: region)
+        let workspace = workspace
+        let saving = Task { await model.save(workspaceID: workspace, store: store) }
+        await store.waitUntilSaving()
+
+        // The user goes on while Keychain writes: the same field, and another.
+        model.setText("two", for: region)
+        model.setText("fresh", for: token)
+        await store.release()
+        #expect(await saving.value)
+
+        #expect(try await store.inner.value(workspaceID: workspace, key: region) == "one", "Keychain holds what was written")
+        #expect(model.edits == [region: "two", token: "fresh"], "what was typed meanwhile is still unsaved")
+        #expect(model.isDirty)
+        #expect(model.text(for: region) == "two")
+        model.revert()
+        #expect(model.text(for: region) == "one", "the saved value is what was written, not the later text")
+        #expect(model.text(for: token) == "")
+    }
+
+    @Test func textTypedOverAValueBeingForgottenStaysAnEdit() async throws {
+        let store = GatedValueStore(values: [workspace: [region: "eu"]], pausesOnRemove: true)
+        let model = WorkspaceValuesModel()
+        await model.load(workspaceID: workspace, workflows: workflows(), store: store)
+        model.forget(region)
+        let workspace = workspace
+        let saving = Task { await model.save(workspaceID: workspace, store: store) }
+        await store.waitUntilSaving()
+
+        // The value is being removed; the user types a new one meanwhile.
+        model.setText("us", for: region)
+        await store.release()
+        #expect(await saving.value)
+
+        #expect(try await store.inner.value(workspaceID: workspace, key: region) == nil, "the removal that was asked for happened")
+        #expect(model.edits == [region: "us"], "the new text was never saved")
+        #expect(model.removals.isEmpty)
+        #expect(model.isDirty)
+        #expect(model.text(for: region) == "us")
+    }
+
+    @Test func aFailedSaveKeepsTheValuesItDidNotWrite() async throws {
+        let store = GatedValueStore(failingOn: token)
+        await store.release()
+        let model = WorkspaceValuesModel()
+        await model.load(workspaceID: workspace, workflows: workflows(), store: store)
+        model.setText("eu", for: region)
+        model.setText("s3cr3t", for: token)
+        #expect(await model.save(workspaceID: workspace, store: store) == false)
+        #expect(model.error != nil)
+        // NPM_TOKEN sorts before REGION: the first write failed, nothing was written.
+        #expect(model.edits == [region: "eu", token: "s3cr3t"])
+
+        // Written before the failure: marked saved; the rest stays.
+        let second = GatedValueStore(failingOn: region)
+        await second.release()
+        let again = WorkspaceValuesModel()
+        await again.load(workspaceID: workspace, workflows: workflows(), store: second)
+        again.setText("eu", for: region)
+        again.setText("s3cr3t", for: token)
+        #expect(await again.save(workspaceID: workspace, store: second) == false)
+        #expect(again.edits == [region: "eu"], "the secret was written, the variable was not")
+        #expect(try await second.inner.value(workspaceID: workspace, key: token) == "s3cr3t")
+    }
+}
+
+/// A store whose first save (or remove) waits until the test lets it go, so
+/// the test can act while Keychain writes.
+private actor GatedValueStore: LocalRunValueStoring {
+    let inner: InMemoryLocalRunValueStore
+    private let pausesOnRemove: Bool
+    private let failingOn: LocalRunValueKey?
+    private var holding = true
+    private var entered = false
+    private var gate: CheckedContinuation<Void, Never>?
+    private var watchers: [CheckedContinuation<Void, Never>] = []
+
+    init(values: [UUID: [LocalRunValueKey: String]] = [:], pausesOnRemove: Bool = false, failingOn: LocalRunValueKey? = nil) {
+        inner = InMemoryLocalRunValueStore(values: values)
+        self.pausesOnRemove = pausesOnRemove
+        self.failingOn = failingOn
+    }
+
+    func waitUntilSaving() async {
+        if entered { return }
+        await withCheckedContinuation { watchers.append($0) }
+    }
+
+    func release() {
+        holding = false
+        gate?.resume()
+        gate = nil
+    }
+
+    private func pause() async {
+        guard holding else { return }
+        entered = true
+        for watcher in watchers { watcher.resume() }
+        watchers = []
+        await withCheckedContinuation { gate = $0 }
+    }
+
+    func keys(workspaceID: UUID) async throws -> Set<LocalRunValueKey> { try await inner.keys(workspaceID: workspaceID) }
+    func value(workspaceID: UUID, key: LocalRunValueKey) async throws -> String? {
+        try await inner.value(workspaceID: workspaceID, key: key)
+    }
+    func save(workspaceID: UUID, key: LocalRunValueKey, value: String) async throws {
+        if key == failingOn { throw KeychainError.unhandledStatus(errSecInteractionNotAllowed) }
+        if !pausesOnRemove { await pause() }
+        try await inner.save(workspaceID: workspaceID, key: key, value: value)
+    }
+    func remove(workspaceID: UUID, key: LocalRunValueKey) async throws {
+        if pausesOnRemove { await pause() }
+        try await inner.remove(workspaceID: workspaceID, key: key)
+    }
+    func removeAll(workspaceID: UUID) async throws { try await inner.removeAll(workspaceID: workspaceID) }
 }

@@ -154,6 +154,7 @@ struct SettingsOverlay: View {
                     }
                 }
                 if let servers = desktop.enterpriseServers { EnterpriseServersSection(servers: servers, hub: desktop.core) }
+                if let launch = desktop.launchAtLogin { LaunchAtLoginSettingsSection(launch: launch) }
             case .runs:
                 ManualRunSettingsSection()
             case .notifications:

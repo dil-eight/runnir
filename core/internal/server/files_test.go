@@ -146,3 +146,64 @@ func TestCreateAndRenameWorkflowFilesOverGRPC(t *testing.T) {
 		}
 	}
 }
+
+// The repository was moved and another copy with the same YAML now sits at
+// the old path: the digest still matches, but the folder is not the one the
+// repository was opened with, so save, create and rename write nothing there.
+func TestWorkflowFilesAreNotWrittenInAReplacedFolder(t *testing.T) {
+	client, ctx := served(t)
+
+	original := "name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps: [{run: echo}]\n"
+	root := repoWithWorkflows(t, map[string]string{"ci.yml": original})
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := opened.Repository.Id
+
+	moved := root + "-moved"
+	if err := os.Rename(root, moved); err != nil {
+		t.Fatal(err)
+	}
+	copyDir := filepath.Join(root, ".github", "workflows")
+	if err := os.MkdirAll(copyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(copyDir, "ci.yml"), []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = client.SaveWorkflowFile(ctx, &corev1.SaveWorkflowFileRequest{
+		RepositoryId: repo, WorkflowId: ".github/workflows/ci.yml", Content: "name: Edited\non: push\njobs: {}\n", BaseSha256: scanner.SHA256([]byte(original)),
+	})
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("save in a replaced folder = %v", err)
+	}
+	if _, err = client.CreateWorkflowFile(ctx, &corev1.CreateWorkflowFileRequest{RepositoryId: repo, FileName: "new.yml"}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("create in a replaced folder = %v", err)
+	}
+	if _, err = client.RenameWorkflowFile(ctx, &corev1.RenameWorkflowFileRequest{
+		RepositoryId: repo, WorkflowId: ".github/workflows/ci.yml", NewFileName: "renamed.yml"}); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("rename in a replaced folder = %v", err)
+	}
+	entries, _ := os.ReadDir(copyDir)
+	if len(entries) != 1 || entries[0].Name() != "ci.yml" {
+		t.Fatalf("the other copy was changed: %v", entries)
+	}
+	if data, _ := os.ReadFile(filepath.Join(copyDir, "ci.yml")); string(data) != original {
+		t.Fatalf("the other copy's file = %q", data)
+	}
+
+	// The moved folder is the real one; opened again it is written.
+	reopened, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: moved})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.CreateWorkflowFile(ctx, &corev1.CreateWorkflowFileRequest{RepositoryId: reopened.Repository.Id, FileName: "new.yml"}); err != nil {
+		t.Fatalf("create in the opened folder: %v", err)
+	}
+}
