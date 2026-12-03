@@ -66,8 +66,13 @@ struct ToolsSettingsSection: View {
     private var installedActCaption: String {
         let tested = model.readiness?.testedActVersion ?? ""
         let minimum = model.readiness?.minimumActVersion ?? ""
-        return "Local runs use the act bundled with Runnir\(tested.isEmpty ? "" : " (\(tested))"), the version they were verified with. "
-            + "When this is on and an act\(minimum.isEmpty ? "" : " \(minimum) or newer") is installed, runs use it instead."
+        let bundled = tested.isEmpty
+            ? String(localized: "Local runs use the act bundled with Runnir, the version they were verified with.")
+            : String(localized: "Local runs use the act bundled with Runnir (\(tested)), the version they were verified with.")
+        let installed = minimum.isEmpty
+            ? String(localized: "When this is on and an act is installed, runs use it instead.")
+            : String(localized: "When this is on and an act \(minimum) or newer is installed, runs use it instead.")
+        return bundled + " " + installed
     }
 
     @ViewBuilder private func rows(_ readiness: CoreToolReadiness) -> some View {
@@ -79,7 +84,7 @@ struct ToolsSettingsSection: View {
             }
         }
         ToolReadinessRow(title: "Docker CLI", state: readiness.dockerCLI.state, detail: LocalRunText.tool(readiness.dockerCLI)) { EmptyView() }
-        ToolReadinessRow(title: "Container engine", state: readiness.engine.state, detail: LocalRunText.engine(readiness.engine)) {
+        ToolReadinessRow(title: String(localized: "Container engine"), state: readiness.engine.state, detail: LocalRunText.engine(readiness.engine)) {
             EngineSetupButton(engine: readiness.engine) { Task { await model.check(refresh: true) } }
                 .buttonStyle(DesignButtonStyle(compact: true))
         }

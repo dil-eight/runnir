@@ -18,7 +18,7 @@ enum GitHubEndpoint: Sendable {
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
 
         if let token {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.setValue(String(localized: "Bearer \(token)"), forHTTPHeaderField: String(localized: "Authorization"))
         }
 
         return request

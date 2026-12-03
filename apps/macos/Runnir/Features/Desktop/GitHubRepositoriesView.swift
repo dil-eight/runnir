@@ -70,7 +70,7 @@ final class RepositoryFavorites {
             names = try store.load()
         } catch {
             readable = false
-            problem = "Starred repositories could not be read, so stars are off for now. The file was left as it is."
+            problem = String(localized: "Starred repositories could not be read, so stars are off for now. The file was left as it is.")
         }
     }
 
@@ -89,13 +89,13 @@ final class RepositoryFavorites {
             candidate.remove(at: index)
         } else {
             guard candidate.count < FileRepositoryFavoritesStore.maxRepositories else {
-                problem = "At most \(FileRepositoryFavoritesStore.maxRepositories) repositories can be starred."
+                problem = String(localized: "At most \(FileRepositoryFavoritesStore.maxRepositories) repositories can be starred.")
                 return false
             }
             candidate.append(key)
         }
         guard let store, readable else {
-            problem = problem ?? "Stars are not available."
+            problem = problem ?? String(localized: "Stars are not available.")
             return false
         }
         do {
@@ -104,7 +104,7 @@ final class RepositoryFavorites {
             problem = nil
             return true
         } catch {
-            problem = "The star could not be saved. Check available storage and try again."
+            problem = String(localized: "The star could not be saved. Check available storage and try again.")
             return false
         }
     }
@@ -445,7 +445,7 @@ struct GitHubRepositoriesView: View {
                         ForEach(accounts) { account in
                             let rows = visible.filter { $0.server == account.id }
                             if !rows.isEmpty {
-                                SectionLabel(title: account.title.uppercased())
+                                SectionLabel(verbatim: account.title.uppercased())
                                     .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 4)
                                 DesignDivider()
                                 ForEach(rows) { repository in row(repository, showServer: false) }
@@ -540,7 +540,7 @@ struct GitHubRepositoriesView: View {
 
     private var countText: String {
         let count = model.repositories.count
-        let base = count == 1 ? "1 repository" : "\(count) repositories"
+        let base = String(localized: "\(count) repositories")
         return model.truncated ? base + " (the first 1,000)" : base
     }
 
@@ -561,7 +561,7 @@ struct GitHubRepositoriesView: View {
                                     message: "Check where the Runnir Desktop app is installed and what it may reach. The list shows what was read last.",
                                     fix: .giveAccess(GitHubAccessHelp.installationURL))
         default:
-            return GitHubAccessHelp.forAccess(access, repository: "your account", purpose: .read, credential: credential, server: server)
+            return GitHubAccessHelp.forAccess(access, repository: String(localized: "your account"), purpose: .read, credential: credential, server: server)
         }
     }
 }
@@ -774,10 +774,12 @@ private struct RemoteRepositoryDetail: View {
     }
 
     private func runHelp(_ workflow: CoreGitHubWorkflow) -> String {
-        if repository.archived { return "An archived repository cannot run workflows" }
-        if workflow.state != "active" { return "This workflow is disabled on GitHub" }
-        if let blocker = GitHubAccessHelp.blocker(for: .run, repository: repository, installation: installation) { return blocker.title }
-        return "Choose a branch and inputs, review, then start this workflow on GitHub"
+        if repository.archived { return String(localized: "An archived repository cannot run workflows") }
+        if workflow.state != "active" { return String(localized: "This workflow is disabled on GitHub") }
+        if let blocker = GitHubAccessHelp.blocker(for: .run, repository: repository, installation: installation) {
+            return String(localized: blocker.title)
+        }
+        return String(localized: "Choose a branch and inputs, review, then start this workflow on GitHub")
     }
 
     private var runsSection: some View {

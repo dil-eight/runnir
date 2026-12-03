@@ -85,8 +85,8 @@ private struct DialogKey: PreferenceKey {
 @Observable
 final class DialogAsker {
     struct Question: Equatable {
-        let title: String
-        let message: String
+        let title: LocalizedStringResource
+        let message: LocalizedStringResource
         /// The buttons, left to right.
         let choices: [DialogChoice]
         /// The choice Escape answers with.
@@ -135,6 +135,11 @@ extension EnvironmentValues {
     @Entry var dialogAsker: DialogAsker? = nil
 }
 
+/// A text that is data, not copy, as a localizable resource: shown as it is.
+extension LocalizedStringResource {
+    init(verbatim text: String) { self.init(stringLiteral: text) }
+}
+
 /// One button of a dialog.
 struct DialogChoice: Equatable {
     enum Kind: Equatable {
@@ -146,7 +151,7 @@ struct DialogChoice: Equatable {
         case destructive
     }
 
-    let title: String
+    let title: LocalizedStringResource
     var kind: Kind = .plain
     /// A key with Command, such as D for Don't Save.
     var commandKey: Character?
@@ -251,11 +256,20 @@ private struct DialogKeys: NSViewRepresentable {
 /// Runnir's alert, drawn as its panels over a window are: a title, a line or
 /// two that explain, then the buttons on the right, the action last.
 struct DialogPanel<Buttons: View>: View {
-    let title: String
-    let message: String
+    let title: Text
+    let message: Text
     var systemImage: String?
     var tint: Color = RunnirTheme.warning
     @ViewBuilder var buttons: Buttons
+
+    init(title: LocalizedStringResource, message: LocalizedStringResource, systemImage: String? = nil,
+         tint: Color = RunnirTheme.warning, @ViewBuilder buttons: () -> Buttons) {
+        self.title = Text(title)
+        self.message = Text(message)
+        self.systemImage = systemImage
+        self.tint = tint
+        self.buttons = buttons()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -264,8 +278,8 @@ struct DialogPanel<Buttons: View>: View {
                     Image(systemName: systemImage).font(.system(size: 14)).foregroundStyle(tint).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 14, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                    Text(message).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+                    title.font(.system(size: 14, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                    message.font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -491,9 +505,9 @@ struct DropdownList<Content: View>: View {
 /// a `detail` sits dimmed at its trailing edge; a `monospaced` title is a
 /// path or a name from code.
 struct DropdownItem: View {
-    let title: String
+    let title: Text
     var systemImage: String?
-    var detail: String?
+    var detail: Text?
     var monospaced = false
     var checked: Bool?
     var destructive = false
@@ -502,8 +516,21 @@ struct DropdownItem: View {
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
-    init(_ title: String, systemImage: String? = nil, detail: String? = nil, monospaced: Bool = false, checked: Bool? = nil,
-         destructive: Bool = false, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, systemImage: String? = nil, detail: LocalizedStringKey? = nil, monospaced: Bool = false,
+         checked: Bool? = nil, destructive: Bool = false, action: @escaping () -> Void) {
+        self.init(title: Text(title), systemImage: systemImage, detail: detail.map { Text($0) }, monospaced: monospaced,
+                  checked: checked, destructive: destructive, action: action)
+    }
+
+    /// For data: a name, a path, a figure the caller formatted.
+    init(verbatim title: String, systemImage: String? = nil, detail: LocalizedStringKey? = nil, monospaced: Bool = false,
+         checked: Bool? = nil, destructive: Bool = false, action: @escaping () -> Void) {
+        self.init(title: Text(verbatim: title), systemImage: systemImage, detail: detail.map { Text($0) },
+                  monospaced: monospaced, checked: checked, destructive: destructive, action: action)
+    }
+
+    private init(title: Text, systemImage: String?, detail: Text?, monospaced: Bool, checked: Bool?, destructive: Bool,
+                 action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
         self.detail = detail
@@ -526,11 +553,11 @@ struct DropdownItem: View {
                 if let systemImage {
                     Image(systemName: systemImage).font(.system(size: 12)).frame(width: 16)
                 }
-                Text(title).font(monospaced ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                title.font(monospaced ? .system(size: 12, design: .monospaced) : .system(size: 13))
                     .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 12)
                 if let detail {
-                    Text(detail).font(.system(size: 11)).foregroundStyle(RunnirTheme.mutedForeground).lineLimit(1).fixedSize()
+                    detail.font(.system(size: 11)).foregroundStyle(RunnirTheme.mutedForeground).lineLimit(1).fixedSize()
                 }
             }
             .foregroundStyle(!isEnabled ? RunnirTheme.mutedForeground : destructive ? RunnirTheme.destructive : RunnirTheme.foreground)
@@ -546,11 +573,12 @@ struct DropdownItem: View {
 
 /// A group's title in a dropdown, as the scenario picker draws it.
 struct DropdownHeader: View {
-    let title: String
-    init(_ title: String) { self.title = title }
+    let title: Text
+    init(_ title: LocalizedStringKey) { self.title = Text(title) }
+    init(verbatim title: String) { self.title = Text(verbatim: title) }
 
     var body: some View {
-        Text(title.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.5)
+        title.textCase(.uppercase).font(.system(size: 10.5, weight: .semibold)).tracking(0.5)
             .foregroundStyle(RunnirTheme.mutedForeground)
             .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
@@ -559,11 +587,12 @@ struct DropdownHeader: View {
 
 /// A line of explanation among a dropdown's rows.
 struct DropdownNote: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+    let text: Text
+    init(_ text: LocalizedStringKey) { self.text = Text(text) }
+    init(verbatim text: String) { self.text = Text(verbatim: text) }
 
     var body: some View {
-        Text(text).font(.system(size: 12)).foregroundStyle(RunnirTheme.mutedForeground)
+        text.font(.system(size: 12)).foregroundStyle(RunnirTheme.mutedForeground)
             .padding(.horizontal, 10).padding(.vertical, 6).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -574,10 +603,10 @@ struct DropdownNote: View {
 /// takes a click, so a removal never happens by a stray Return. Escape,
 /// Cancel or a click outside leaves it.
 struct DropdownPrompt: View {
-    let title: String
-    let message: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
     var name: Binding<String>?
-    let action: String
+    let action: LocalizedStringKey
     var destructive = false
     let confirm: () -> Void
     @Environment(\.dismissDropdown) private var dismiss
@@ -654,27 +683,36 @@ struct DropdownPicker<Value: Hashable>: View {
         var section: String?
     }
 
-    private let label: String
+    private let label: Text
     @Binding private var selection: Value
     private let options: [Option]
-    private let placeholder: String
+    private let placeholder: LocalizedStringKey
     @Environment(\.isEnabled) private var isEnabled
     @State private var open = false
 
     /// `label` names the choice for VoiceOver; the button shows the value.
-    init(_ label: String, selection: Binding<Value>, options: [Option], placeholder: String = "Choose") {
+    init(_ label: LocalizedStringKey, selection: Binding<Value>, options: [Option], placeholder: LocalizedStringKey = "Choose") {
+        self.init(label: Text(label), selection: selection, options: options, placeholder: placeholder)
+    }
+
+    /// For a label that is data, such as the name of a workflow input.
+    init(verbatim label: String, selection: Binding<Value>, options: [Option], placeholder: LocalizedStringKey = "Choose") {
+        self.init(label: Text(verbatim: label), selection: selection, options: options, placeholder: placeholder)
+    }
+
+    private init(label: Text, selection: Binding<Value>, options: [Option], placeholder: LocalizedStringKey) {
         self.label = label
         _selection = selection
         self.options = options
         self.placeholder = placeholder
     }
 
-    private var title: String { options.first { $0.value == selection }?.title ?? placeholder }
+    private var title: Text { options.first { $0.value == selection }.map { Text(verbatim: $0.title) } ?? Text(placeholder) }
 
     var body: some View {
         Button { open.toggle() } label: {
             HStack(spacing: 6) {
-                Text(title).lineLimit(1).truncationMode(.middle)
+                title.lineLimit(1).truncationMode(.middle)
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(RunnirTheme.secondaryForeground)
                     .rotationEffect(.degrees(open ? 180 : 0))
@@ -695,9 +733,9 @@ struct DropdownPicker<Value: Hashable>: View {
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                     if let section = option.section, index == 0 || options[index - 1].section != section {
                         if index > 0 { DropdownDivider() }
-                        DropdownHeader(section)
+                        DropdownHeader(verbatim: section)
                     }
-                    DropdownItem(option.title, checked: option.value == selection) { selection = option.value }
+                    DropdownItem(verbatim: option.title, checked: option.value == selection) { selection = option.value }
                 }
             }
         }

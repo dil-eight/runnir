@@ -109,11 +109,11 @@ final class RunActionModel {
         guard let actionID = prepared.actionID else { return }
         phase = .sending(action)
         guard let result = await hub.confirmRunAction(workspaceID: workspaceID, actionID: actionID) else {
-            phase = .failed("The confirmation expired or the Core was not reachable. Nothing was sent; try again.")
+            phase = .failed(String(localized: "The confirmation expired or the Core was not reachable. Nothing was sent; try again."))
             return
         }
         if let rejection = result.rejection {
-            phase = .failed("GitHub refused: \(rejection)")
+            phase = .failed(String(localized: "GitHub refused: \(rejection)"))
             return
         }
         guard result.acceptedAt != nil else {
@@ -128,7 +128,7 @@ final class RunActionModel {
             let changed = await hub.followRunChange(workspaceID: workspaceID, from: before, action: action)
             guard let self, !Task.isCancelled, case .requested = self.phase else { return }
             self.phase = changed == nil
-                ? .notice("GitHub accepted the request, but the run has not changed yet. Reload runs in a moment.")
+                ? .notice(String(localized: "GitHub accepted the request, but the run has not changed yet. Reload runs in a moment."))
                 : .idle
         }
     }
@@ -143,9 +143,19 @@ final class RunActionModel {
 
     var statusText: String? {
         switch phase {
-        case .preparing(let action): "Checking the \(Self.isJob(action) ? "job" : "run") before \(action == .cancel ? "cancelling" : "re-running")..."
-        case .sending(let action): action == .cancel ? "Asking GitHub to cancel..." : (Self.isJob(action) ? "Asking GitHub to re-run the job..." : "Asking GitHub to re-run...")
-        case .requested(let action): action == .cancel ? "Cancel requested. GitHub is stopping the run." : "Re-run requested. GitHub is starting a new attempt."
+        case .preparing(let action):
+            switch (Self.isJob(action), action == .cancel) {
+            case (true, true): String(localized: "Checking the job before cancelling...")
+            case (true, false): String(localized: "Checking the job before re-running...")
+            case (false, true): String(localized: "Checking the run before cancelling...")
+            case (false, false): String(localized: "Checking the run before re-running...")
+            }
+        case .sending(let action):
+            action == .cancel ? String(localized: "Asking GitHub to cancel...")
+                : (Self.isJob(action) ? String(localized: "Asking GitHub to re-run the job...") : String(localized: "Asking GitHub to re-run..."))
+        case .requested(let action):
+            action == .cancel ? String(localized: "Cancel requested. GitHub is stopping the run.")
+                : String(localized: "Re-run requested. GitHub is starting a new attempt.")
         case .notice(let text), .failed(let text): text
         case .idle, .confirming: nil
         }
@@ -159,50 +169,55 @@ final class RunActionModel {
     /// Why a change could not be made.
     static func describe(_ access: CoreGitHubAccess) -> String {
         switch access {
-        case .signedOut: "Connect GitHub to change runs."
-        case .tokenRejected: "GitHub no longer accepts the saved sign-in. Sign in again to change runs."
-        case .notVisible: "Runnir can't see this repository on GitHub. Give Runnir Desktop access to it."
-        case .permissionMissing: "GitHub did not allow this: Runnir Desktop or your account lacks a permission. Nothing was changed."
-        case .rateLimited: "GitHub is limiting requests. Nothing was changed; try again later."
-        case .noRemote: "This working tree has no origin on github.com."
-        case .ok, .unavailable: "GitHub could not be reached. Nothing was changed."
+        case .signedOut: String(localized: "Connect GitHub to change runs.")
+        case .tokenRejected: String(localized: "GitHub no longer accepts the saved sign-in. Sign in again to change runs.")
+        case .notVisible: String(localized: "Runnir can't see this repository on GitHub. Give Runnir Desktop access to it.")
+        case .permissionMissing: String(localized: "GitHub did not allow this: Runnir Desktop or your account lacks a permission. Nothing was changed.")
+        case .rateLimited: String(localized: "GitHub is limiting requests. Nothing was changed; try again later.")
+        case .noRemote: String(localized: "This working tree has no origin on github.com.")
+        case .ok, .unavailable: String(localized: "GitHub could not be reached. Nothing was changed.")
         }
     }
 
     /// Why jobs or a log could not be read.
     static func describeRead(_ access: CoreGitHubAccess) -> String {
         switch access {
-        case .signedOut: "Connect GitHub to see jobs and logs."
-        case .tokenRejected: "GitHub no longer accepts the saved sign-in. Sign in again to see jobs and logs."
-        case .notVisible: "Runnir can't read this repository on GitHub. Give Runnir Desktop access to it, then try again."
-        case .permissionMissing: "Runnir Desktop can't read Actions here yet: an owner has not accepted its permissions, or your account lacks access."
-        case .rateLimited: "GitHub is limiting requests. Try again later."
-        case .noRemote: "This working tree has no origin on github.com."
-        case .ok, .unavailable: "GitHub could not be reached."
+        case .signedOut: String(localized: "Connect GitHub to see jobs and logs.")
+        case .tokenRejected: String(localized: "GitHub no longer accepts the saved sign-in. Sign in again to see jobs and logs.")
+        case .notVisible: String(localized: "Runnir can't read this repository on GitHub. Give Runnir Desktop access to it, then try again.")
+        case .permissionMissing: String(localized: "Runnir Desktop can't read Actions here yet: an owner has not accepted its permissions, or your account lacks access.")
+        case .rateLimited: String(localized: "GitHub is limiting requests. Try again later.")
+        case .noRemote: String(localized: "This working tree has no origin on github.com.")
+        case .ok, .unavailable: String(localized: "GitHub could not be reached.")
         }
     }
 
     /// Title and explanation for the confirmation, from the run as prepared.
-    static func confirmation(for action: CoreRunAction, run: CoreWorkflowRun, job: CoreRunJob? = nil) -> (title: String, message: String, button: String) {
-        let target = "\(run.name) on \(run.branch) · \(run.headSHA.prefix(7))"
+    static func confirmation(for action: CoreRunAction, run: CoreWorkflowRun, job: CoreRunJob? = nil)
+        -> (title: LocalizedStringResource, message: LocalizedStringResource, button: LocalizedStringResource) {
+        let target = String(localized: "\(run.name) on \(run.branch) · \(run.headSHA.prefix(7))")
         switch action {
         case .cancel:
-            return ("Cancel run #\(run.runNumber)?",
+            return ("Cancel run #\(String(run.runNumber))?",
                     "\(target). GitHub stops the jobs that are still running and marks the run cancelled.", "Cancel Run")
         case .rerun:
-            return ("Re-run all jobs of run #\(run.runNumber)?",
+            return ("Re-run all jobs of run #\(String(run.runNumber))?",
                     "\(target). Starts attempt \(run.runAttempt + 1) of every job on the same commit.", "Re-run")
         case .rerunFailed:
-            return ("Re-run failed jobs of run #\(run.runNumber)?",
+            return ("Re-run failed jobs of run #\(String(run.runNumber))?",
                     "\(target). Starts attempt \(run.runAttempt + 1) of the failed and cancelled jobs and the jobs that need them, on the same commit.",
                     "Re-run")
         case .rerunJob:
-            let name = job.map { "job \"\($0.name)\"" }
-            return ("Re-run \(name ?? "the job") of run #\(run.runNumber)?",
-                    "\(target). Starts attempt \(run.runAttempt + 1) of \(name ?? "the job") and the jobs that need it, on the same commit.",
+            guard let job else {
+                return ("Re-run the job of run #\(String(run.runNumber))?",
+                        "\(target). Starts attempt \(run.runAttempt + 1) of the job and the jobs that need it, on the same commit.",
+                        "Re-run")
+            }
+            return ("Re-run job \"\(job.name)\" of run #\(String(run.runNumber))?",
+                    "\(target). Starts attempt \(run.runAttempt + 1) of job \"\(job.name)\" and the jobs that need it, on the same commit.",
                     "Re-run")
         case .approveDeployments:
-            return ("Approve the deployment of run #\(run.runNumber)?",
+            return ("Approve the deployment of run #\(String(run.runNumber))?",
                     "\(target). The jobs waiting for it go on.", "Approve")
         }
     }
@@ -225,9 +240,9 @@ enum LogFilter {
         let hidden = selected > shown || truncated
         guard hidden else { return nil }
         if let step {
-            return truncated ? "Last \(shown) lines · \(step)" : "Last \(shown) of \(selected.formatted()) lines · \(step)"
+            return truncated ? String(localized: "Last \(shown) lines · \(step)") : String(localized: "Last \(shown) of \(selected.formatted()) lines · \(step)")
         }
-        return "Last \(shown) of \(Int(lastNumber).formatted()) lines"
+        return String(localized: "Last \(shown) of \(Int(lastNumber).formatted()) lines")
     }
 
     /// End-of-group markers carry no text and are hidden.
@@ -358,7 +373,7 @@ struct RunInspectorView: View {
     private var toolbar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
-                Text("Run #\(run.runNumber) · \(run.name)").foregroundStyle(RunnirTheme.foreground)
+                Text(String(localized: "Run #\(String(run.runNumber)) · \(run.name)")).foregroundStyle(RunnirTheme.foreground)
                 if run.title != run.name {
                     Text(" / \(run.title)").foregroundStyle(RunnirTheme.secondaryForeground)
                 }
@@ -387,7 +402,7 @@ struct RunInspectorView: View {
                 .buttonStyle(DesignButtonStyle(primary: true))
                 .help("Re-run the failed and cancelled jobs")
                 DropdownMenu(alignment: .trailing) {
-                    DropdownItem(CoreRunAction.rerun.title) { Task { await actions.prepare(.rerun, for: run) } }
+                    DropdownItem(verbatim: CoreRunAction.rerun.title) { Task { await actions.prepare(.rerun, for: run) } }
                 } label: { _ in
                     Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
                 }
@@ -431,9 +446,9 @@ struct RunInspectorView: View {
             }
             Spacer(minLength: 8)
             if run.outcome.isActive {
-                Text("Live · updating every \(Int(CoreHub.activeSyncInterval.components.seconds)) s").foregroundStyle(RunnirTheme.mutedForeground)
+                Text(String(localized: "Live · updating every \(Int(CoreHub.activeSyncInterval.components.seconds)) s")).foregroundStyle(RunnirTheme.mutedForeground)
             } else if let updated = run.updatedAt {
-                Text("Updated \(updated.formatted(.relative(presentation: .named)))").foregroundStyle(RunnirTheme.mutedForeground)
+                Text(String(localized: "Updated \(updated.formatted(.relative(presentation: .named)))")).foregroundStyle(RunnirTheme.mutedForeground)
             }
         }
         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).lineLimit(1)
@@ -625,20 +640,20 @@ struct JobLogView: View {
         case nil:
             HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Loading log...").font(.system(size: 12)) }
         case .some(let log) where log.access != .ok:
-            placeholder("exclamationmark.triangle", "The log could not be loaded", RunActionModel.describeRead(log.access))
+            placeholder("exclamationmark.triangle", String(localized: "The log could not be loaded"), RunActionModel.describeRead(log.access))
         case .some(let log) where log.availability == .notReady && job.outcome.isActive:
-            placeholder("hourglass", "The log appears when this job finishes",
-                        "GitHub serves a job's log once the job has completed. The step list on the left updates while it runs; Open on GitHub shows the live output.")
+            placeholder("hourglass", String(localized: "The log appears when this job finishes"),
+                        String(localized: "GitHub serves a job's log once the job has completed. The step list on the left updates while it runs; Open on GitHub shows the live output."))
         case .some(let log) where log.availability == .notReady:
-            placeholder("hourglass", "The log is not ready yet",
-                        "The job has just finished and GitHub is still storing its log. Runnir checks again every few seconds.")
+            placeholder("hourglass", String(localized: "The log is not ready yet"),
+                        String(localized: "The job has just finished and GitHub is still storing its log. Runnir checks again every few seconds."))
         case .some(let log) where log.availability == .expired:
-            placeholder("clock.arrow.circlepath", "Logs for this job have expired",
-                        "GitHub keeps logs for a limited time. The job result and step list are still available.")
+            placeholder("clock.arrow.circlepath", String(localized: "Logs for this job have expired"),
+                        String(localized: "GitHub keeps logs for a limited time. The job result and step list are still available."))
         case .some:
             if visible.isEmpty {
-                placeholder("text.alignleft", step == nil ? "This job wrote no output" : "No output from this step",
-                            step == nil ? "" : "Lines are matched to steps by time, so a step's output can appear under a neighbouring step.",
+                placeholder("text.alignleft", step == nil ? String(localized: "This job wrote no output") : String(localized: "No output from this step"),
+                            step == nil ? "" : String(localized: "Lines are matched to steps by time, so a step's output can appear under a neighbouring step."),
                             showAll: step != nil)
             } else {
                 lines
@@ -691,10 +706,10 @@ struct JobLogView: View {
     private var earlierText: String {
         let shownFrom = visible.first?.number ?? 1
         let earlier = step == nil ? Int(shownFrom - 1) : selectedCount - visible.count
-        let lines = earlier == 1 ? "1 earlier line" : "\(earlier.formatted()) earlier lines"
+        let lines = String(localized: "\(earlier) earlier lines")
         return step == nil || log?.truncated != true
-            ? "\(lines) · the whole log opens in \(LogEditor.name)"
-            : "Earlier lines · the whole log opens in \(LogEditor.name)"
+            ? String(localized: "\(lines) · the whole log opens in \(LogEditor.name)")
+            : String(localized: "Earlier lines · the whole log opens in \(LogEditor.name)")
     }
 
     /// Asks the Core for the whole log as a file and opens it in the editor.
@@ -709,9 +724,9 @@ struct JobLogView: View {
             case let saved where saved.access != .ok:
                 saveProblem = RunActionModel.describeRead(saved.access)
             case let saved where saved.availability == .expired:
-                saveProblem = "GitHub no longer has this log."
+                saveProblem = String(localized: "GitHub no longer has this log.")
             case let saved:
-                if let file = saved.file { LogEditor.open(file) } else { saveProblem = "The log could not be saved." }
+                if let file = saved.file { LogEditor.open(file) } else { saveProblem = String(localized: "The log could not be saved.") }
             }
         }
     }
@@ -766,7 +781,7 @@ struct JobLogView: View {
         case .some(let log):
             if let scope = LogFilter.scope(shown: visible.count, selected: selectedCount, lastNumber: log.lines.last?.number ?? 0,
                                            truncated: log.truncated, step: stepName) {
-                Label(log.stoppedEarly ? "Very large log · \(scope)" : scope, systemImage: "scissors")
+                Label(log.stoppedEarly ? String(localized: "Very large log · \(scope)") : scope, systemImage: "scissors")
             } else {
                 let scope = stepName.map { "\(visible.count) of \(totalLines) lines · \($0)" } ?? "\(totalLines) lines"
                 Label("Log complete · \(scope)", systemImage: "checkmark.circle")

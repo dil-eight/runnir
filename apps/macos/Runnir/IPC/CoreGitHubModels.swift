@@ -612,11 +612,11 @@ enum CoreRunAction: Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .cancel: "Cancel Run"
-        case .rerun: "Re-run all jobs"
-        case .rerunFailed: "Re-run failed jobs"
-        case .rerunJob: "Re-run job"
-        case .approveDeployments: "Approve deployment"
+        case .cancel: String(localized: "Cancel Run")
+        case .rerun: String(localized: "Re-run all jobs")
+        case .rerunFailed: String(localized: "Re-run failed jobs")
+        case .rerunJob: String(localized: "Re-run job")
+        case .approveDeployments: String(localized: "Approve deployment")
         }
     }
 }

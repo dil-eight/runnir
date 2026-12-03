@@ -107,15 +107,15 @@ final class ScenarioFlowModel {
         let target = scenario.target
         let (title, detail): (String, String) = switch scenario.kind {
         case .push where flow.pullRequestBase.isEmpty:
-            ("Nothing runs on a push to \(target)",
-             "No workflow reacts to a push to this branch, and the branch has no open pull request whose checks a push would run again.")
+            (String(localized: "Nothing runs on a push to \(target)"),
+             String(localized: "No workflow reacts to a push to this branch, and the branch has no open pull request whose checks a push would run again."))
         case .push:
-            ("Nothing runs on a push to \(target)",
-             "No workflow reacts to a push to this branch or to the update of its pull request into \(flow.pullRequestBase).")
-        case .pullRequest: ("Nothing runs on a pull request into \(target)", "No workflow reacts to a pull request into \(target).")
-        case .merge: ("Nothing runs on a merge into \(target)", "No workflow reacts to a push to \(target).")
-        case .tag: ("Nothing runs when a tag \(target) is pushed", "No workflow reacts to pushing this tag.")
-        case .manual, .schedule: ("Nothing runs in this scenario", "No workflow reacts to it.")
+            (String(localized: "Nothing runs on a push to \(target)"),
+             String(localized: "No workflow reacts to a push to this branch or to the update of its pull request into \(flow.pullRequestBase)."))
+        case .pullRequest: (String(localized: "Nothing runs on a pull request into \(target)"), String(localized: "No workflow reacts to a pull request into \(target)."))
+        case .merge: (String(localized: "Nothing runs on a merge into \(target)"), String(localized: "No workflow reacts to a push to \(target)."))
+        case .tag: (String(localized: "Nothing runs when a tag \(target) is pushed"), String(localized: "No workflow reacts to pushing this tag."))
+        case .manual, .schedule: (String(localized: "Nothing runs in this scenario"), String(localized: "No workflow reacts to it."))
         }
         return (title, flow.skipped.isEmpty ? detail : detail + " Why each workflow stays out is under Not in this scenario.")
     }
@@ -124,14 +124,15 @@ final class ScenarioFlowModel {
     static func changesText(_ changes: CoreFlowChanges) -> String? {
         guard changes.applies else { return nil }
         guard changes.known else { return changes.note.isEmpty ? nil : changes.note }
-        let files = changes.count == 1 ? "1 file" : "\(changes.count) files"
+        let files = String(localized: "\(changes.count) files")
         return "\(files) changed against \(changes.against)"
     }
 
     /// Scenarios grouped as the picker lists them.
     static func groups(_ scenarios: [CoreScenario]) -> [(title: String, scenarios: [CoreScenario])] {
-        let order: [(CoreScenario.Kind, String)] = [(.pullRequest, "Pull request"), (.push, "Push"), (.merge, "Merge into"),
-                                                    (.tag, "Tag"), (.manual, "Manual"), (.schedule, "Schedule")]
+        let order: [(CoreScenario.Kind, String)] = [(.pullRequest, String(localized: "Pull request")), (.push, String(localized: "Push")),
+                                                    (.merge, String(localized: "Merge into")), (.tag, String(localized: "Tag")),
+                                                    (.manual, String(localized: "Manual")), (.schedule, String(localized: "Schedule"))]
         return order.compactMap { kind, title in
             let items = scenarios.filter { $0.kind == kind }
             return items.isEmpty ? nil : (title, items)

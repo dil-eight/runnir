@@ -222,9 +222,9 @@ struct GitHubTokenCheckView: View {
 
     static func kindName(_ kind: CoreGitHubCredentialKind) -> String {
         switch kind {
-        case .appUser: "Runnir Desktop sign-in"
+        case .appUser: String(localized: "Runnir Desktop sign-in")
         case .classic: "Classic token"
-        case .fineGrained: "Fine-grained token"
+        case .fineGrained: String(localized: "Fine-grained token")
         case .oauth: "OAuth token"
         case .other: "Token"
         }
@@ -232,9 +232,9 @@ struct GitHubTokenCheckView: View {
 
     private var problem: String {
         switch check.access {
-        case .tokenRejected, .signedOut: "GitHub does not accept this token: it may be mistyped, expired or revoked."
-        case .rateLimited: "GitHub is limiting requests. Try again in a moment."
-        default: "GitHub or Runnir Core could not be reached. Try again."
+        case .tokenRejected, .signedOut: String(localized: "GitHub does not accept this token: it may be mistyped, expired or revoked.")
+        case .rateLimited: String(localized: "GitHub is limiting requests. Try again in a moment.")
+        default: String(localized: "GitHub or Runnir Core could not be reached. Try again.")
         }
     }
 
@@ -258,7 +258,7 @@ struct GitHubTokenCheckView: View {
         switch state {
         case .passed: "Has it"
         case .missing: "Missing"
-        case .unknown: "Not known yet"
+        case .unknown: String(localized: "Not known yet")
         }
     }
 }
@@ -296,7 +296,7 @@ struct GitHubTokenAdvice: View {
                 .font(.system(size: 12, weight: .semibold))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Fine-grained token (recommended)").font(.system(size: 12, weight: .medium))
-                Text("Resource owner: your account or the organization. Repository access: the repositories you use in Runnir, or all. Repository permissions: Actions — Read and write; Contents — Read-only. GitHub adds Metadata — Read-only."
+                Text(String(localized: "Resource owner: your account or the organization. Repository access: the repositories you use in Runnir, or all. Repository permissions: Actions — Read and write; Contents — Read-only. GitHub adds Metadata — Read-only.")
                      + (enterprise ? " Fine-grained tokens need GitHub Enterprise Server 3.10 or later; use a classic token on older servers." : ""))
                     .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
                 Button("New Fine-Grained Token...") { openURL(Self.newFineGrainedURL(webURL: webURL)) }.buttonStyle(.link).pointerStyle(.link).font(.system(size: 11))
@@ -363,7 +363,7 @@ struct GitHubAccountSettings: View {
             switch session.connection {
             case .signedIn(let user):
                 if let credentialKind, credentialKind.isPersonal {
-                    Text("Signed in as \(user.login) with a \(GitHubTokenCheckView.kindName(credentialKind).lowercased())")
+                    Text(String(localized: "Signed in as \(user.login) with a \(GitHubTokenCheckView.kindName(credentialKind).lowercased())"))
                     HStack {
                         Button("Sign Out") { Task { await session.signOut() } }
                         Button("Token Settings on GitHub...") { openURL(GitHubAccessHelp.tokenSettingsURL(credentialKind)) }

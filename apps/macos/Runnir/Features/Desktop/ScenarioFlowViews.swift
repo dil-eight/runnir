@@ -77,7 +77,7 @@ struct ScenarioFlowView: View {
     @ViewBuilder private var content: some View {
         if let flow = model.flow {
             if flow.scenario == nil {
-                note("None of the workflows reacts to a pull request, a push, a tag, a manual start or the schedule.")
+                note(String(localized: "None of the workflows reacts to a pull request, a push, a tag, a manual start or the schedule."))
             }
             if let text = ScenarioFlowModel.noPullRequestText(flow, branch: session?.branch) {
                 Label(text, systemImage: "info.circle")
@@ -115,9 +115,9 @@ struct ScenarioFlowView: View {
                     .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground).padding(.top, 12)
             }
         } else if model.unavailable {
-            note("The scenario appears once Runnir Core has read this repository.")
+            note(String(localized: "The scenario appears once Runnir Core has read this repository."))
         } else {
-            HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Planning the scenario\u{2026}") }
+            HStack(spacing: 8) { ProgressView().controlSize(.small); Text(String(localized: "Planning the scenario\u{2026}")) }
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).padding(.vertical, 16)
         }
     }
@@ -307,11 +307,11 @@ struct ScenarioFlowView: View {
     }
 
     private func hint(_ job: CoreFlowJob, matched: [CoreRunJob], read: CoreGitHubResult<CoreRunJob>?, start: ManualJobStart?) -> String {
-        if !job.skipped.isEmpty { return "Does not run in this scenario: \(job.skipped)" }
+        if !job.skipped.isEmpty { return String(localized: "Does not run in this scenario: \(job.skipped)") }
         var lines: [String] = []
-        if !job.condition.isEmpty { lines.append("Depends on a condition: \(job.condition)") }
-        if !job.environment.isEmpty { lines.append("Deploys to \(job.environment); GitHub may wait for an approval") }
-        if !job.uses.isEmpty { lines.append("Calls \(job.uses)") }
+        if !job.condition.isEmpty { lines.append(String(localized: "Depends on a condition: \(job.condition)")) }
+        if !job.environment.isEmpty { lines.append(String(localized: "Deploys to \(job.environment); GitHub may wait for an approval")) }
+        if !job.uses.isEmpty { lines.append(String(localized: "Calls \(job.uses)")) }
         lines.append(PipelineLayout.hint(for: job.job, matched: matched, readFailed: read.map { $0.access != .ok } ?? false, now: Date(), start: start))
         return lines.joined(separator: "\n")
     }
@@ -419,9 +419,9 @@ struct ScenarioPicker: View {
             DropdownList(minWidth: 260) {
                 ForEach(Array(ScenarioFlowModel.groups(scenarios).enumerated()), id: \.element.title) { index, group in
                     if index > 0 { DropdownDivider() }
-                    DropdownHeader(group.title)
+                    DropdownHeader(verbatim: group.title)
                     ForEach(group.scenarios, id: \.self) { scenario in
-                        DropdownItem(scenario.title, checked: scenario == selected) {
+                        DropdownItem(verbatim: scenario.title, checked: scenario == selected) {
                             if scenario != selected { choose(scenario) }
                         }
                     }

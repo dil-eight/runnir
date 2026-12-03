@@ -16,14 +16,14 @@ enum GitHubSignInProblem: Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .denied: "Authorization was declined on GitHub."
-        case .expired: "The code expired before it was entered. Start again to get a new one."
-        case .notConfigured: "GitHub sign-in is not available for this build of Runnir."
-        case .network: "GitHub could not be reached. Check the connection and try again."
-        case .rateLimited: "GitHub is limiting requests right now. Wait a moment and try again."
-        case .keychain: "The sign-in could not be saved to the Keychain. Allow Runnir to use the Keychain and try again."
-        case .sessionExpired: "Your GitHub authorization is no longer valid. Sign in again."
-        case .unexpected: "GitHub returned an unexpected answer. Try again."
+        case .denied: String(localized: "Authorization was declined on GitHub.")
+        case .expired: String(localized: "The code expired before it was entered. Start again to get a new one.")
+        case .notConfigured: String(localized: "GitHub sign-in is not available for this build of Runnir.")
+        case .network: String(localized: "GitHub could not be reached. Check the connection and try again.")
+        case .rateLimited: String(localized: "GitHub is limiting requests right now. Wait a moment and try again.")
+        case .keychain: String(localized: "The sign-in could not be saved to the Keychain. Allow Runnir to use the Keychain and try again.")
+        case .sessionExpired: String(localized: "Your GitHub authorization is no longer valid. Sign in again.")
+        case .unexpected: String(localized: "GitHub returned an unexpected answer. Try again.")
         }
     }
 }

@@ -46,7 +46,7 @@ final class StorageSettingsModel {
         var out = registered.map { StorageRow(id: $0.id, name: $0.name, detail: $0.path, storage: byID[$0.id], isRegistered: true) }
         let known = Set(registered.map(\.id))
         for storage in usage?.workspaces ?? [] where !known.contains(storage.workspaceID) && storage.state != .absent {
-            out.append(StorageRow(id: storage.workspaceID, name: "Removed workspace", detail: storage.workspaceID.uuidString,
+            out.append(StorageRow(id: storage.workspaceID, name: String(localized: "Removed workspace"), detail: storage.workspaceID.uuidString,
                                   storage: storage, isRegistered: false))
         }
         rows = out
@@ -89,13 +89,12 @@ final class StorageSettingsModel {
 
     /// "12 saved runs · 1 local run · 3 MB", or why nothing is saved.
     static func summary(_ storage: CoreWorkspaceStorage?) -> String {
-        guard let storage, storage.state != .absent else { return "Nothing saved on this Mac" }
-        var parts = ["\(storage.cachedRuns) saved \(storage.cachedRuns == 1 ? "run" : "runs")",
-                     "\(storage.localRuns) local \(storage.localRuns == 1 ? "run" : "runs")"]
-        if storage.logBytes > 0 { parts.append("logs " + ByteCountFormatter.string(fromByteCount: Int64(storage.logBytes), countStyle: .file)) }
-        if storage.indexedRuns > 0 { parts.append("\(storage.indexedRuns.formatted()) in the search index") }
+        guard let storage, storage.state != .absent else { return String(localized: "Nothing saved on this Mac") }
+        var parts = [String(localized: "\(storage.cachedRuns) saved runs"), String(localized: "\(storage.localRuns) local runs")]
+        if storage.logBytes > 0 { parts.append(String(localized: "logs \(ByteCountFormatter.string(fromByteCount: Int64(storage.logBytes), countStyle: .file))")) }
+        if storage.indexedRuns > 0 { parts.append(String(localized: "\(storage.indexedRuns) in the search index")) }
         parts.append(ByteCountFormatter.string(fromByteCount: Int64(storage.databaseBytes), countStyle: .file))
-        if storage.recoveryCopies > 0 { parts.append("\(storage.recoveryCopies) recovery \(storage.recoveryCopies == 1 ? "copy" : "copies")") }
+        if storage.recoveryCopies > 0 { parts.append(String(localized: "\(storage.recoveryCopies) recovery copies")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -141,7 +140,7 @@ struct StorageSettingsSection: View {
                                 Button("Show Recovery Copies") {
                                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path, isDirectory: true)])
                                 }
-                                Button("Delete Recovery Copies\u{2026}") { confirm(.deleteRecoveryCopies(row)) }
+                                Button(String(localized: "Delete Recovery Copies\u{2026}")) { confirm(.deleteRecoveryCopies(row)) }
                             }
                             .controlSize(.small).padding(.top, 2)
                         }
@@ -166,11 +165,11 @@ struct StorageSettingsSection: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Runs kept for search")
-                    Text("\(model.indexedRuns.formatted()) \(model.indexedRuns == 1 ? "run" : "runs") · titles, commits, branches and authors")
+                    Text("\(model.indexedRuns) runs · titles, commits, branches and authors")
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
                 Spacer()
-                Button("Clear Search Index\u{2026}") { confirm(.clearIndex) }.disabled(model.indexedRuns == 0)
+                Button(String(localized: "Clear Search Index\u{2026}")) { confirm(.clearIndex) }.disabled(model.indexedRuns == 0)
             }
             Text("The index keeps what Runnir has read of a repository's runs, so a search still finds runs that GitHub deleted or that fell out of the saved runs. Clearing the cache keeps it.")
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
@@ -211,7 +210,7 @@ struct StorageSettingsSection: View {
         }
     }
 
-    private func title(for confirmation: Confirmation) -> String {
+    private func title(for confirmation: Confirmation) -> LocalizedStringResource {
         switch confirmation {
         case .clear(let row): "Clear the cache of \(row.name)?"
         case .clearAll: "Clear every workspace's cache?"
@@ -222,7 +221,7 @@ struct StorageSettingsSection: View {
         }
     }
 
-    private func message(for confirmation: Confirmation) -> String {
+    private func message(for confirmation: Confirmation) -> LocalizedStringResource {
         switch confirmation {
         case .clear, .clearAll: "Saved runs, jobs, workflows and kept logs are deleted and download again. Local run history, presets, favorites and your sign-in stay."
         case .delete: "Its saved activity and local run history are deleted from this Mac. Nothing in any repository changes."

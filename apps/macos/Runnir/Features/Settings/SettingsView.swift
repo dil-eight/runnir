@@ -19,6 +19,6 @@ struct ManualRunSettingsSection: View {
 
     private var caption: String {
         let how = OwnerConfirmation.hasTouchID ? "Touch ID" : "your Mac's password (Touch ID is not set up on this Mac)"
-        return "Run Workflow asks for \(how) after you review a run and before Runnir sends it to GitHub. Cancelling sends nothing. Off by default."
+        return String(localized: "Run Workflow asks for \(how) after you review a run and before Runnir sends it to GitHub. Cancelling sends nothing. Off by default.")
     }
 }

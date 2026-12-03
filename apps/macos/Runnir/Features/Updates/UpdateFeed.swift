@@ -30,7 +30,7 @@ struct GitHubUpdateFeed: UpdateFeed {
         request.setValue("Runnir/\(appVersion)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw UpdateError.feed("GitHub answered \((response as? HTTPURLResponse)?.statusCode ?? 0)")
+            throw UpdateError.feed(String(localized: "GitHub answered \((response as? HTTPURLResponse)?.statusCode ?? 0)"))
         }
         return try Self.decode(data)
     }
@@ -50,7 +50,7 @@ struct GitHubUpdateFeed: UpdateFeed {
     /// Published releases whose tag parses and that carry `Runnir-<tag>.zip`.
     static func decode(_ data: Data) throws -> [UpdateRelease] {
         let releases: [Release]
-        do { releases = try JSONDecoder().decode([Release].self, from: data) } catch { throw UpdateError.feed("GitHub's answer could not be read") }
+        do { releases = try JSONDecoder().decode([Release].self, from: data) } catch { throw UpdateError.feed(String(localized: "GitHub's answer could not be read")) }
         return releases.compactMap { r in
             guard !r.draft, let version = UpdateVersion(r.tag_name),
                   let zip = r.assets.first(where: { $0.name == "Runnir-\(r.tag_name).zip" }) else { return nil }

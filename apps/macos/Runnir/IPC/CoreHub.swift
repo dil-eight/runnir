@@ -131,19 +131,19 @@ final class RepositorySession: Identifiable {
     var summary: String {
         switch phase {
         case .ready:
-            let count = workflows.count == 1 ? "1 workflow" : "\(workflows.count) workflows"
+            let count = String(localized: "\(workflows.count) workflows")
             let base = branch.isEmpty ? count : "\(branch) · \(count)"
             return refreshError == nil ? base : base + " · refresh failed"
-        case .failed: return "Core could not open this repository"
-        case .unavailable: return "Core unavailable"
-        case .waitingForCore, .opening: return "Connecting to Core..."
+        case .failed: return String(localized: "Core could not open this repository")
+        case .unavailable: return String(localized: "Core unavailable")
+        case .waitingForCore, .opening: return String(localized: "Connecting to Core...")
         }
     }
 
     /// The full explanation, for the tooltip.
     var detail: String {
         if case .failed(let message) = phase { return message }
-        if let refreshError { return "Showing the last data. " + refreshError }
+        if let refreshError { return String(localized: "Showing the last data. ") + refreshError }
         return "Branch and workflows reported by Runnir Core"
     }
 }
@@ -959,13 +959,13 @@ final class CoreHub {
     /// Checks the workspace's workflow files with the Core's actionlint.
     func validateWorkflows(workspaceID: UUID) async -> ValidationOutcome {
         guard let (service, coreID) = await serviceAndCoreID(workspaceID) else {
-            return .failed("Runnir Core is not ready. Validation runs in the Core.")
+            return .failed(String(localized: "Runnir Core is not ready. Validation runs in the Core."))
         }
         do {
             return .report(try await service.validateWorkflows(repositoryID: coreID, workflowID: nil))
         } catch CoreServiceError.remote(_, let message) where !message.isEmpty {
             // The Core explains a failed check itself.
-            return .failed("The check failed in Runnir Core: \(message)")
+            return .failed(String(localized: "The check failed in Runnir Core: \(message)"))
         } catch {
             return .failed(Self.describe(error))
         }
@@ -984,14 +984,14 @@ final class CoreHub {
     func saveWorkflowFile(workspaceID: UUID, workflowID: String, content: String, baseSHA256: String,
                           overwrite: Bool) async -> WorkflowSaveOutcome {
         guard let (service, coreID) = await serviceAndCoreID(workspaceID) else {
-            return .failed("Runnir Core is not ready. Files are saved by the Core; your changes are still in the editor.")
+            return .failed(String(localized: "Runnir Core is not ready. Files are saved by the Core; your changes are still in the editor."))
         }
         do {
             let result = try await service.saveWorkflowFile(repositoryID: coreID, workflowID: workflowID, content: content,
                                                             baseSHA256: baseSHA256, overwrite: overwrite)
             return result.conflict ? .conflict : .saved(result.sha256)
         } catch {
-            return .failed(Self.refusal(error, notFound: "Runnir Core does not know this workflow file yet. Refresh, then save again."))
+            return .failed(Self.refusal(error, notFound: String(localized: "Runnir Core does not know this workflow file yet. Refresh, then save again.")))
         }
     }
 
@@ -1030,7 +1030,7 @@ final class CoreHub {
     private static func fileChangeMessage(_ error: any Error) -> String {
         switch error {
         case CoreServiceError.notFound:
-            "Runnir Core does not know this workflow file yet. Refresh, then try again."
+            String(localized: "Runnir Core does not know this workflow file yet. Refresh, then try again.")
         case CoreServiceError.invalidArgument(let message), CoreServiceError.failedPrecondition(let message),
              CoreServiceError.alreadyExists(let message):
             sentence(message)
@@ -1056,9 +1056,9 @@ final class CoreHub {
         do {
             content = try await Task.detached { try Self.readBounded(url) }.value
         } catch EnvFileError.tooLarge {
-            return .failed("The file is larger than 1 MiB.")
+            return .failed(String(localized: "The file is larger than 1 MiB."))
         } catch {
-            return .failed("Runnir can't read this file.")
+            return .failed(String(localized: "Runnir can't read this file."))
         }
         guard isReady, let service = try? await provider.service() else {
             return .failed("Runnir Core is not ready. Try again in a moment.")
@@ -1114,14 +1114,14 @@ final class CoreHub {
     func prepareLocalRun(workspaceID: UUID, scenario: CoreScenario?, selection: CoreLocalRunSelection?, hostUnsandboxed: Bool = false,
                          useInstalledAct: Bool, limits: CoreLocalRunLimits? = nil, resetLimits: Bool = false) async -> LocalRunPreparation {
         guard let (service, coreID) = await serviceAndCoreID(workspaceID) else {
-            return .failed("Runnir Core is not ready. Local runs are reviewed and started by the Core.")
+            return .failed(String(localized: "Runnir Core is not ready. Local runs are reviewed and started by the Core."))
         }
         do {
             return .prepared(try await service.prepareLocalRun(repositoryID: coreID, scenario: scenario, selection: selection,
                                                                hostUnsandboxed: hostUnsandboxed, useInstalledAct: useInstalledAct,
                                                                limits: limits, resetLimits: resetLimits))
         } catch {
-            return .failed(Self.refusal(error, notFound: "A ticked workflow or job is no longer in the working tree. Review the run again."))
+            return .failed(Self.refusal(error, notFound: String(localized: "A ticked workflow or job is no longer in the working tree. Review the run again.")))
         }
     }
 
@@ -1135,19 +1135,19 @@ final class CoreHub {
     /// `startedBy`: the MCP client that starts it; nil for the user.
     func startLocalRun(workspaceID: UUID, prepared: CorePreparedLocalRun,
                        secrets: [String: String] = [:], variables: [String: String] = [:], startedBy: String? = nil) async -> LocalRunStart {
-        guard let confirmationID = prepared.confirmationID else { return .failed("This run can't start yet.") }
+        guard let confirmationID = prepared.confirmationID else { return .failed(String(localized: "This run can't start yet.")) }
         // Another window of this workspace may have started one meanwhile;
         // replacing it would hide a run that keeps going.
         if let current = sessions[workspaceID]?.localRun, !current.isFinished {
-            return .failed("A local run of this workspace is still going. Stop it before starting another.")
+            return .failed(String(localized: "A local run of this workspace is still going. Stop it before starting another."))
         }
         guard let (service, _) = await serviceAndCoreID(workspaceID) else {
-            return .failed("Runnir Core is not ready. Nothing was started.")
+            return .failed(String(localized: "Runnir Core is not ready. Nothing was started."))
         }
         do {
             let execution = try await service.confirmLocalRun(confirmationID: confirmationID, secrets: secrets, variables: variables,
                                                               startedBy: startedBy)
-            guard let session = sessions[workspaceID] else { return .failed("The workspace was closed.") }
+            guard let session = sessions[workspaceID] else { return .failed(String(localized: "The workspace was closed.")) }
             let model = LocalRunModel(executionID: execution.id, workspaceID: workspaceID, plan: prepared.plan, startedBy: startedBy)
             let name = (session.path as NSString).lastPathComponent
             model.onFinish = { [weak self] run in self?.onLocalRunFinished?(run, name) }
@@ -1158,7 +1158,7 @@ final class CoreHub {
         } catch CoreServiceError.failedPrecondition(let message), CoreServiceError.invalidArgument(let message) {
             return .failed(Self.sentence(message))
         } catch CoreServiceError.resourceExhausted {
-            return .failed("Runnir Core has too many runs waiting. Try again when one finishes.")
+            return .failed(String(localized: "Runnir Core has too many runs waiting. Try again when one finishes."))
         } catch {
             return .failed(Self.describe(error))
         }
@@ -1542,7 +1542,7 @@ final class CoreHub {
     }
 
     private func answer(_ request: CoreMcpRequest, with service: any CoreServicing) async {
-        let answer = await mcpRequestHandler?(request) ?? .refusal("Runnir is still starting. Try again in a moment.")
+        let answer = await mcpRequestHandler?(request) ?? .refusal(String(localized: "Runnir is still starting. Try again in a moment."))
         try? await service.answerMcpRequest(id: request.id, answer: answer)
     }
 
@@ -1618,27 +1618,27 @@ final class CoreHub {
         switch error {
         case let error as CoreSupervisorError:
             switch error {
-            case .helperUnavailable: "The bundled Core is missing from the app."
-            case .alreadyRunning: "Another Runnir instance is already running the Core."
-            case .timedOut: "The Core did not become ready in time."
-            case .incompatibleProtocol(let version): "The Core speaks protocol \(version), which this app does not support."
-            case .launchFailed: "The Core could not be launched."
-            case .processExited(let code): "The Core exited with status \(code)."
-            case .socketPathTooLong: "The Core's socket path is too long for this system."
+            case .helperUnavailable: String(localized: "The bundled Core is missing from the app.")
+            case .alreadyRunning: String(localized: "Another Runnir instance is already running the Core.")
+            case .timedOut: String(localized: "The Core did not become ready in time.")
+            case .incompatibleProtocol(let version): String(localized: "The Core speaks protocol \(version), which this app does not support.")
+            case .launchFailed: String(localized: "The Core could not be launched.")
+            case .processExited(let code): String(localized: "The Core exited with status \(code).")
+            case .socketPathTooLong: String(localized: "The Core's socket path is too long for this system.")
             }
         case let error as CoreServiceError:
             switch error {
-            case .unavailable: "The Core is not available."
-            case .notFound: "The repository is not open in the Core."
-            case .accessDenied: "The Core cannot read this folder. Use Locate / Grant Access to renew access."
-            case .invalidArgument, .failedPrecondition, .alreadyExists: "The Core could not use this folder."
-            case .resourceExhausted: "The Core is busy. Try again."
-            case .timedOut: "The Core took too long to answer. Press Refresh to try again."
-            case .incompatibleProtocol(let version): "The Core speaks protocol \(version), which this app does not support."
-            case .remote: "The Core request failed."
+            case .unavailable: String(localized: "The Core is not available.")
+            case .notFound: String(localized: "The repository is not open in the Core.")
+            case .accessDenied: String(localized: "The Core cannot read this folder. Use Locate / Grant Access to renew access.")
+            case .invalidArgument, .failedPrecondition, .alreadyExists: String(localized: "The Core could not use this folder.")
+            case .resourceExhausted: String(localized: "The Core is busy. Try again.")
+            case .timedOut: String(localized: "The Core took too long to answer. Press Refresh to try again.")
+            case .incompatibleProtocol(let version): String(localized: "The Core speaks protocol \(version), which this app does not support.")
+            case .remote: String(localized: "The Core request failed.")
             }
         default:
-            "The Core request failed."
+            String(localized: "The Core request failed.")
         }
     }
 }

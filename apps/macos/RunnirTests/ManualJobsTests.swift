@@ -79,7 +79,7 @@ struct ManualJobsTests {
         var asked: [String] = []
         let message = await ManualJobRunner.start(.dispatch(workflowID: 77, ref: "main", inputs: ["environment": "production"]),
                                                   jobName: "Deploy to production", workflowName: "API", workspaceID: workspace, hub: hub,
-                                                  ask: { title, _, _ in asked.append(title); return true },
+                                                  ask: { title, _, _ in asked.append(String(localized: title)); return true },
                                                   confirmOwner: { _ in .confirmed })
         #expect(asked == ["Run API on main?"])
         #expect(fake.dispatchRequests.map(\.ref) == ["main"])
@@ -114,7 +114,7 @@ struct ManualJobsTests {
         var asked: [String] = []
         let message = await ManualJobRunner.start(.approve(runID: 438, runNumber: 438), jobName: "Deploy to production", workflowName: "API",
                                                   workspaceID: workspace, hub: hub,
-                                                  ask: { title, _, _ in asked.append(title); return true }, confirmOwner: { _ in .confirmed })
+                                                  ask: { title, _, _ in asked.append(String(localized: title)); return true }, confirmOwner: { _ in .confirmed })
         #expect(fake.runActions == [.approveDeployments])
         #expect(asked == ["Approve the deployment to production?"])
         #expect(fake.confirmedActions == ["action_1"])

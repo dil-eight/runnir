@@ -84,15 +84,15 @@ enum RunGraph {
     }
 
     static func panelTitle(job: String, _ skip: CoreJobSkip) -> String {
-        skip.kind == .notInRun ? "\(job) is not in this run" : "Why \(job) was skipped"
+        skip.kind == .notInRun ? String(localized: "\(job) is not in this run") : String(localized: "Why \(job) was skipped")
     }
 
     static func panelSentence(_ skip: CoreJobSkip) -> String {
         switch skip.kind {
-        case .needs: "A job it needs did not succeed, and its if has no status check, so GitHub held it back."
-        case .conditionFalse: "Its condition is false for this run."
-        case .notKnown: skip.note.isEmpty ? "Its condition reads something only the run knew, so Runnir cannot tell." : skip.note
-        case .notInRun: "GitHub ran no job for it in this run."
+        case .needs: String(localized: "A job it needs did not succeed, and its if has no status check, so GitHub held it back.")
+        case .conditionFalse: String(localized: "Its condition is false for this run.")
+        case .notKnown: skip.note.isEmpty ? String(localized: "Its condition reads something only the run knew, so Runnir cannot tell.") : skip.note
+        case .notInRun: String(localized: "GitHub ran no job for it in this run.")
         }
     }
 
@@ -100,7 +100,7 @@ enum RunGraph {
     static func sourceLine(path: String, sha: String, note: String) -> String {
         let file = URL(fileURLWithPath: path).lastPathComponent
         let commit = sha.prefix(7)
-        return note.isEmpty ? "Read from \(file) at \(commit), the file this run used." : "Read from \(file) at \(commit); \(note)"
+        return note.isEmpty ? String(localized: "Read from \(file) at \(commit), the file this run used.") : String(localized: "Read from \(file) at \(commit); \(note)")
     }
 
     /// Where a node's panel starts: under the node as the columns are
@@ -241,7 +241,7 @@ struct RunGraphView: View {
 
     private var jobCount: String {
         guard let count = model.jobs?.items.count, count > 0 else { return "" }
-        return " · \(count) \(count == 1 ? "job" : "jobs")"
+        return String(localized: " · \(count) jobs")
     }
 
     @ViewBuilder private var content: some View {
@@ -492,7 +492,7 @@ struct SkippedJobPanel: View {
                     .background(RunnirTheme.editor, in: RoundedRectangle(cornerRadius: 6))
             }
             if skip.kind == .conditionFalse, !skip.values.isEmpty {
-                names("This run had") {
+                names(String(localized: "This run had")) {
                     ForEach(skip.values, id: \.name) { value in
                         HStack(spacing: 8) {
                             Text(value.name).foregroundStyle(RunnirTheme.secondaryForeground)
@@ -501,7 +501,7 @@ struct SkippedJobPanel: View {
                     }
                 }
             } else if skip.kind == .notKnown, !skip.unknown.isEmpty {
-                names("Runnir does not know") {
+                names(String(localized: "Runnir does not know")) {
                     ForEach(skip.unknown, id: \.self) { Text($0) }
                 }
             }

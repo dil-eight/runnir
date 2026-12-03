@@ -105,7 +105,7 @@ actor KeychainLocalRunValueStore: LocalRunValueStoring {
 
     func save(workspaceID: UUID, key: LocalRunValueKey, value: String) async throws {
         try GenericPassword.write(Data(value.utf8), service: service(workspaceID), account: Self.account(for: key),
-                                  label: "Runnir local run \(key.kind.rawValue) \(key.name)" + (key.environment.map { " for \($0)" } ?? ""))
+                                  label: String(localized: "Runnir local run \(key.kind.rawValue) \(key.name)") + (key.environment.map { " for \($0)" } ?? ""))
         announceChange(workspaceID)
     }
 

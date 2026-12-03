@@ -158,7 +158,7 @@ struct PullRequestRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .menuListRow(hovering: $hovering, help: "Open \(pullRequest.repository) #\(pullRequest.number) on GitHub",
+        .menuListRow(hovering: $hovering, help: String(localized: "Open \(pullRequest.repository) #\(String(pullRequest.number)) on GitHub"),
                      open: { if let url = pullRequest.htmlURL { openURL(url) } }, remove: dismiss)
     }
 
@@ -181,11 +181,11 @@ struct PullRequestRow: View {
     static func ciText(_ pullRequest: CorePullRequest) -> String {
         switch pullRequest.ci {
         case .none: "No CI"
-        case .running: pullRequest.ciRunning == 1 ? "1 run in progress" : "\(pullRequest.ciRunning) runs in progress"
+        case .running: String(localized: "\(pullRequest.ciRunning) runs in progress")
         case .passed: "CI passed"
-        case .failed: pullRequest.ciFailed == 1 ? "1 run failed" : "\(pullRequest.ciFailed) runs failed"
-        case .cancelled: "CI cancelled"
-        case .unknown: "CI not readable"
+        case .failed: String(localized: "\(pullRequest.ciFailed) runs failed")
+        case .cancelled: String(localized: "CI cancelled")
+        case .unknown: String(localized: "CI not readable")
         }
     }
 
@@ -247,7 +247,7 @@ struct PullRequestsList: View {
         }
         ForEach(model.open) { PullRequestRow(pullRequest: $0, serverHost: desktop.core?.listHost(server: $0.server)).padding(.horizontal, inset - 8) }
         if !model.closed.isEmpty {
-            ListSectionHeader(title: "CLOSED TODAY", count: model.closed.count, inset: inset)
+            ListSectionHeader(title: String(localized: "CLOSED TODAY"), count: model.closed.count, inset: inset)
             ForEach(model.closed) { pr in
                 PullRequestRow(pullRequest: pr, serverHost: desktop.core?.listHost(server: pr.server)) { model.dismiss(pr) }.padding(.horizontal, inset - 8)
             }
@@ -267,8 +267,8 @@ struct PullRequestsList: View {
     /// when only Enterprise servers are signed in.
     static func scopeNote(credential: CoreGitHubCredentialKind?) -> (text: String, managesAccess: Bool) {
         credential == .appUser
-            ? ("Only repositories where Runnir Desktop is installed are listed.", true)
-            : ("Only repositories your token reaches are listed.", false)
+            ? (String(localized: "Only repositories where Runnir Desktop is installed are listed."), true)
+            : (String(localized: "Only repositories your token reaches are listed."), false)
     }
 
     /// Why an account's private pull requests are missing: "dil-eight hasn't
@@ -276,7 +276,7 @@ struct PullRequestsList: View {
     /// its private repositories are not listed."
     static func pendingText(_ installation: CoreGitHubInstallation) -> String {
         installation.suspended
-            ? "Runnir Desktop is suspended on \(installation.account), so its repositories' pull requests are not listed."
+            ? String(localized: "Runnir Desktop is suspended on \(installation.account), so its repositories' pull requests are not listed.")
             : "\(installation.account) hasn't accepted Pull requests (read) for Runnir Desktop, so pull requests in its private repositories are not listed."
     }
 
@@ -321,10 +321,10 @@ struct PullRequestsList: View {
 
     @ViewBuilder private var nothingOpen: some View {
         if model.isLoading && model.loadedAt == nil {
-            ListProgress(text: "Reading pull requests...").padding(.horizontal, inset).padding(.vertical, 12)
+            ListProgress(text: String(localized: "Reading pull requests...")).padding(.horizontal, inset).padding(.vertical, 12)
         } else {
-            ListEmptyState(symbol: "checkmark.circle", tint: RunnirTheme.success, title: "No open pull requests",
-                           detail: "New ones you open on GitHub show up here with their CI.", inset: inset)
+            ListEmptyState(symbol: "checkmark.circle", tint: RunnirTheme.success, title: String(localized: "No open pull requests"),
+                           detail: String(localized: "New ones you open on GitHub show up here with their CI."), inset: inset)
         }
     }
 
@@ -339,8 +339,8 @@ struct PullRequestsList: View {
     private var headsNote: some View {
         let personal = desktop.core?.credentialKind?.isPersonal == true
         return ListNote(text: personal
-                        ? "CI of some pull requests can't be shown: the token needs Pull requests: Read-only (a fine-grained token) for their repositories."
-                        : "CI of some pull requests can't be shown: Runnir Desktop needs Pull requests: Read-only. The app's owner adds it on GitHub, then each installation accepts it.",
+                        ? String(localized: "CI of some pull requests can't be shown: the token needs Pull requests: Read-only (a fine-grained token) for their repositories.")
+                        : String(localized: "CI of some pull requests can't be shown: Runnir Desktop needs Pull requests: Read-only. The app's owner adds it on GitHub, then each installation accepts it."),
                         symbol: "info.circle")
     }
 }
@@ -418,7 +418,7 @@ struct PullRequestsMenu: View {
             if !signedOut, let hub = desktop.core {
                 iconButton("arrow.clockwise", help: tab.refreshHelp) { Task { await list.refresh(hub: hub, force: true) } }
                     .disabled(list.isLoading)
-                iconButton("macwindow", help: "Open the \(tab.title) window") { desktop.showPullRequests() }
+                iconButton("macwindow", help: String(localized: "Open the \(tab.title) window")) { desktop.showPullRequests() }
             }
         }
         .padding(.top, 12).padding(.bottom, 10).padding(.leading, 16).padding(.trailing, 12)
@@ -426,8 +426,8 @@ struct PullRequestsMenu: View {
 
     private var updatedText: String {
         if signedOut { return "Not connected" }
-        guard let loaded = list.loadedAt else { return list.isLoading ? "Reading..." : "Not read yet" }
-        let when = Date().timeIntervalSince(loaded) < 30 ? "Updated just now" : "Updated " + loaded.formatted(.relative(presentation: .named))
+        guard let loaded = list.loadedAt else { return list.isLoading ? String(localized: "Reading...") : String(localized: "Not read yet") }
+        let when = Date().timeIntervalSince(loaded) < 30 ? String(localized: "Updated just now") : String(localized: "Updated ") + loaded.formatted(.relative(presentation: .named))
         return when + list.updatedDetail
     }
 

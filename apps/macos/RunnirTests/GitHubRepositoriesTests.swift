@@ -99,7 +99,7 @@ struct GitHubRepositoriesTests {
         await model.load(hub: hub, login: "me")
         #expect(model.repositories.count == 1 && model.access == .rateLimited(until: nil))
         #expect(model.needsReload(for: "me"))
-        #expect(GitHubRepositoriesView.listHelp(.rateLimited(until: nil))?.message.hasPrefix("What is shown is from the last read.") == true)
+        #expect(GitHubRepositoriesView.listHelp(.rateLimited(until: nil)).map { String(localized: $0.message) }?.hasPrefix("What is shown is from the last read.") == true)
         #expect(GitHubRepositoriesView.listHelp(.permissionMissing)?.fix == .giveAccess(GitHubAccessHelp.installationURL))
 
         provider.core.accountResult = .failed(.signedOut)

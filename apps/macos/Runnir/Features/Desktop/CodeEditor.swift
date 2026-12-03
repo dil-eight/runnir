@@ -90,7 +90,7 @@ struct CodeEditor: NSViewRepresentable {
         textView.textColor = RunnirColorToken.foreground.nsColor
         textView.insertionPointColor = RunnirColorToken.foreground.nsColor
         textView.typingAttributes = Coordinator.plainAttributes
-        textView.setAccessibilityLabel("Workflow source")
+        textView.setAccessibilityLabel(String(localized: "Workflow source"))
         textView.delegate = context.coordinator
         storage.delegate = context.coordinator
 

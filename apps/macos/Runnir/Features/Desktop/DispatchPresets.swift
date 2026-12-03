@@ -141,12 +141,12 @@ final class DispatchPresetLibrary {
         let preset = DispatchPreset(id: UUID(), name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                                     workspaceID: workspaceID, workflowPath: workflowPath, ref: ref, inputs: inputs, updatedAt: Date())
         guard preset.isValid else {
-            problem = "The preset needs a name of at most \(DispatchPreset.maxNameLength) characters, and values of at most \(DispatchPreset.maxValueLength)."
+            problem = String(localized: "The preset needs a name of at most \(DispatchPreset.maxNameLength) characters, and values of at most \(DispatchPreset.maxValueLength).")
             return nil
         }
         loadIfNeeded()
         guard self.presets(workspaceID: workspaceID, workflowPath: workflowPath).count < Self.perWorkflowLimit else {
-            problem = "A workflow can have at most \(Self.perWorkflowLimit) presets."
+            problem = String(localized: "A workflow can have at most \(Self.perWorkflowLimit) presets.")
             return nil
         }
         return commit(presets + [preset]) ? preset : nil
@@ -200,7 +200,7 @@ final class DispatchPresetLibrary {
         edit(&candidate[index])
         candidate[index].updatedAt = Date()
         guard candidate[index].isValid else {
-            problem = "The preset needs a name of at most \(DispatchPreset.maxNameLength) characters, and values of at most \(DispatchPreset.maxValueLength)."
+            problem = String(localized: "The preset needs a name of at most \(DispatchPreset.maxNameLength) characters, and values of at most \(DispatchPreset.maxValueLength).")
             return false
         }
         return commit(candidate)
@@ -210,7 +210,7 @@ final class DispatchPresetLibrary {
     private func commit(_ candidate: [DispatchPreset]) -> Bool {
         loadIfNeeded()
         guard let store, readable else {
-            problem = problem ?? "Presets are not available."
+            problem = problem ?? String(localized: "Presets are not available.")
             return false
         }
         do {
@@ -219,7 +219,7 @@ final class DispatchPresetLibrary {
             problem = nil
             return true
         } catch {
-            problem = "The preset could not be saved. Check available storage and try again."
+            problem = String(localized: "The preset could not be saved. Check available storage and try again.")
             return false
         }
     }
@@ -232,7 +232,7 @@ final class DispatchPresetLibrary {
             presets = try store.load()
         } catch {
             readable = false
-            problem = "Saved presets could not be read, so presets are off for now. The file was left as it is."
+            problem = String(localized: "Saved presets could not be read, so presets are off for now. The file was left as it is.")
         }
     }
 }

@@ -196,7 +196,7 @@ struct WorkspaceSwitcherView: View {
                                 }
                         }
                         if entries.isEmpty {
-                            Text("Nothing matches \"\(query)\".").font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+                            Text(String(localized: "Nothing matches \"\(query)\".")).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                                 .frame(maxWidth: .infinity, minHeight: 60)
                         } else if rows.isEmpty && query.isEmpty {
                             Text("No workspaces yet. Import a repository to start.").font(.system(size: 12))
@@ -265,7 +265,7 @@ struct WorkspaceSwitcherView: View {
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(RunnirTheme.primary)
                     .help("This window")
             } else if item.openWindows > 0 {
-                Text(item.openWindows == 1 ? "Open" : "Open in \(item.openWindows)")
+                Text(String(localized: "Open in \(item.openWindows)"))
                     .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
             }
         }

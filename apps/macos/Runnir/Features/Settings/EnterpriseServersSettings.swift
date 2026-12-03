@@ -26,7 +26,7 @@ final class EnterpriseServerForm {
     private var nameProblem: String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty || trimmed.count > EnterpriseServer.maxNameLength else { return nil }
-        return "Name: use 1 to \(EnterpriseServer.maxNameLength) characters."
+        return String(localized: "Name: use 1 to \(EnterpriseServer.maxNameLength) characters.")
     }
 
     /// What keeps the URLs from being a server the token can be checked on;
@@ -36,7 +36,7 @@ final class EnterpriseServerForm {
         if case .failure(let problem) = EnterpriseServerURL.check(webURL) { out.append("Web URL: " + problem.message) }
         if case .failure(let problem) = EnterpriseServerURL.check(apiURL) { out.append("API URL: " + problem.message) }
         if let draft, existing.contains(where: { $0.webHost == draft.webHost }) {
-            out.append("Web URL: \(draft.webHost) is already in the list.")
+            out.append(String(localized: "Web URL: \(draft.webHost) is already in the list."))
         }
         return out
     }
@@ -65,7 +65,7 @@ final class EnterpriseServerForm {
         if !webURL.isEmpty, case .failure(let problem) = EnterpriseServerURL.check(webURL) { out.append("Web URL: " + problem.message) }
         if !apiURL.isEmpty, case .failure(let problem) = EnterpriseServerURL.check(apiURL) { out.append("API URL: " + problem.message) }
         if let draft, existing.contains(where: { $0.webHost == draft.webHost }) {
-            out.append("Web URL: \(draft.webHost) is already in the list.")
+            out.append(String(localized: "Web URL: \(draft.webHost) is already in the list."))
         }
         return out
     }
@@ -202,7 +202,7 @@ struct AddEnterpriseServerSheet: View {
         } catch EnterpriseServers.AddError.duplicateHost {
             saveProblem = "\(draft.webHost) is already in the list."
         } catch {
-            saveProblem = "Runnir could not save the server or its token in your Keychain."
+            saveProblem = String(localized: "Runnir could not save the server or its token in your Keychain.")
         }
     }
 }

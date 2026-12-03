@@ -5,22 +5,22 @@ extension CoreAnalyticsLevel {
     var title: String {
         switch self {
         case .off: "Off"
-        case .basic: "Basic counts"
-        case .full: "Usage analytics"
+        case .basic: String(localized: "Basic counts")
+        case .full: String(localized: "Usage analytics")
         }
     }
 
     var detail: String {
         switch self {
-        case .off: "Nothing is counted or sent."
-        case .basic: "That Runnir was installed, and how many minutes local runs and cancelled runs saved. No id."
-        case .full: "Basic counts, plus which screens, panels and actions you use and how runs and syncs turn out, with a random id not linked to you, your Mac or GitHub."
+        case .off: String(localized: "Nothing is counted or sent.")
+        case .basic: String(localized: "That Runnir was installed, and how many minutes local runs and cancelled runs saved. No id.")
+        case .full: String(localized: "Basic counts, plus which screens, panels and actions you use and how runs and syncs turn out, with a random id not linked to you, your Mac or GitHub.")
         }
     }
 }
 
 /// What Runnir never sends, said by the question and by Settings › Privacy.
-private let neverSent = "Runnir never sends code, repository, workflow or branch names, paths, logs or anything you type."
+private let neverSent = String(localized: "Runnir never sends code, repository, workflow or branch names, paths, logs or anything you type.")
 
 /// The analytics question (O10): once, in the first workspace window, above
 /// the content, without blocking work. Neither answer is the default.
@@ -77,9 +77,9 @@ struct PrivacySettingsSection: View {
                 ForEach(CoreAnalyticsLevel.allCases, id: \.self) { level in levelRow(level, current: analytics.level) }
                     .disabled(!analytics.persistent)
                 if !analytics.persistent {
-                    note("Another copy of Runnir that is running keeps the analytics settings.")
+                    note(String(localized: "Another copy of Runnir that is running keeps the analytics settings."))
                 } else if !analytics.sendingAvailable {
-                    note("Sending is off in this build: \(Self.appName) counts, but only builds from a tag send.")
+                    note(String(localized: "Sending is off in this build: \(Self.appName) counts, but only builds from a tag send."))
                 }
                 if let id = analytics.analyticsID { analyticsID(id) }
                 whatIsSent(analytics)
@@ -148,7 +148,7 @@ struct PrivacySettingsSection: View {
                 Text("What is sent")
                 Spacer()
                 if !showingSent {
-                    Text(waiting == 1 ? "1 count waiting" : "\(waiting) counts waiting")
+                    Text(String(localized: "\(waiting) counts waiting"))
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
             }
@@ -161,8 +161,8 @@ struct PrivacySettingsSection: View {
                 Text("Nothing is waiting to be sent.").font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    counters("Sealed, waiting to be sent", analytics.sealed)
-                    counters("Counted today, sent from tomorrow", analytics.today)
+                    counters(String(localized: "Sealed, waiting to be sent"), analytics.sealed)
+                    counters(String(localized: "Counted today, sent from tomorrow"), analytics.today)
                 }
                 .padding(.leading, 18)
             }

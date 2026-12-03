@@ -136,7 +136,7 @@ enum ShortcutConflicts {
             found.append("macOS uses \(shortcut.display) (System Settings › Keyboard › Keyboard Shortcuts).")
         }
         if let item = menuItem(for: shortcut, in: menu) {
-            found.append("Runnir's \(item) menu command uses \(shortcut.display).")
+            found.append(String(localized: "Runnir's \(item) menu command uses \(shortcut.display)."))
         }
         return found
     }
@@ -200,7 +200,7 @@ final class GlobalShortcutCenter {
             hotKey = reference
             status = .registered(shortcut)
         case OSStatus(eventHotKeyExistsErr):
-            status = .unavailable("Another app already uses \(shortcut.display). Choose another shortcut.")
+            status = .unavailable(String(localized: "Another app already uses \(shortcut.display). Choose another shortcut."))
         default:
             status = .unavailable("macOS did not accept \(shortcut.display) (error \(result)). Choose another shortcut.")
         }
@@ -240,7 +240,7 @@ struct PullRequestShortcutSettingsSection: View {
             HStack {
                 Text("Shortcut")
                 Spacer()
-                Button(recording ? "Type a shortcut…" : shortcut.display) { recording ? stopRecording() : startRecording() }
+                Button(recording ? String(localized: "Type a shortcut…") : shortcut.display) { recording ? stopRecording() : startRecording() }
                     .font(.system(size: 12, design: .monospaced))
                     .help(recording ? "Press the keys, or Escape to keep the current shortcut" : "Click, then press the new shortcut")
                     .accessibilityIdentifier("pull-requests-shortcut")
@@ -274,7 +274,7 @@ struct PullRequestShortcutSettingsSection: View {
                 return nil
             }
             guard let candidate = KeyShortcut(keyCode: event.keyCode, flags: event.modifierFlags, characters: event.charactersIgnoringModifiers) else {
-                refusal = "Use Command, Control or Option with a key."
+                refusal = String(localized: "Use Command, Control or Option with a key.")
                 return nil
             }
             stopRecording()

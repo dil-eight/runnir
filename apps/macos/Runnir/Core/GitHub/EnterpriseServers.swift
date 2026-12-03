@@ -25,11 +25,11 @@ enum EnterpriseServerURL {
 
         var message: String {
             switch self {
-            case .empty: "Enter the URL."
-            case .notAURL: "Enter a full URL, such as https://github.company.com."
-            case .notHTTPS: "Use an https:// URL."
-            case .hasCredentials: "Leave the user name and password out of the URL."
-            case .hasQuery: "Leave ?… and #… out of the URL."
+            case .empty: String(localized: "Enter the URL.")
+            case .notAURL: String(localized: "Enter a full URL, such as https://github.company.com.")
+            case .notHTTPS: String(localized: "Use an https:// URL.")
+            case .hasCredentials: String(localized: "Leave the user name and password out of the URL.")
+            case .hasQuery: String(localized: "Leave ?… and #… out of the URL.")
             case .isGitHubDotCom: "github.com is already in Runnir; add Enterprise servers here."
             }
         }
@@ -121,7 +121,7 @@ final class EnterpriseServers {
         do {
             servers = try store?.load() ?? []
         } catch {
-            problem = "Runnir could not read its list of Enterprise servers."
+            problem = String(localized: "Runnir could not read its list of Enterprise servers.")
         }
     }
 
@@ -160,7 +160,7 @@ final class EnterpriseServers {
         do {
             try store?.save(candidate)
         } catch {
-            problem = "Runnir could not save its list of Enterprise servers."
+            problem = String(localized: "Runnir could not save its list of Enterprise servers.")
             return
         }
         servers = candidate

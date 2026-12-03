@@ -94,20 +94,22 @@ struct LocalRunStopPrompt: Equatable {
     /// One entry per run, such as "ci.yml in mobile-app".
     let runs: [String]
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch action {
-        case .quit: runs.count == 1 ? "Quit Runnir and stop the local run?" : "Quit Runnir and stop \(runs.count) local runs?"
+        case .quit: "Quit Runnir and stop \(runs.count) local runs?"
         case .closeWindow: "Close the window and stop the local run?"
         case .switchWorkspace: "Switch workspaces and stop the local run?"
         }
     }
 
-    var detail: String {
+    var detail: LocalizedStringResource {
         let list = ListFormatter.localizedString(byJoining: runs)
         let one = runs.count == 1
         switch action {
         case .quit:
-            return "\(list) \(one ? "is" : "are") still going. Quitting stops \(one ? "it" : "them") and removes \(one ? "its" : "their") containers. Runnir does not resume runs."
+            return one
+                ? "\(list) is still going. Quitting stops it and removes its containers. Runnir does not resume runs."
+                : "\(list) are still going. Quitting stops them and removes their containers. Runnir does not resume runs."
         case .closeWindow:
             return "\(list) is still going. Closing the workspace's last window stops the run and removes its containers."
         case .switchWorkspace:
@@ -115,7 +117,7 @@ struct LocalRunStopPrompt: Equatable {
         }
     }
 
-    var confirmTitle: String {
+    var confirmTitle: LocalizedStringResource {
         switch action {
         case .quit: "Stop and Quit"
         case .closeWindow: "Stop Run and Close"
@@ -313,7 +315,7 @@ final class LocalRunModel {
                     self.failedReads = 0
                     self.readProblem = nil
                 } catch CoreServiceError.notFound {
-                    self.lostMessage = "Runnir Core stopped during this run, so its result is unknown. Runnir does not resume runs."
+                    self.lostMessage = String(localized: "Runnir Core stopped during this run, so its result is unknown. Runnir does not resume runs.")
                 } catch {
                     // The Core is restarting or busy; try again, and say so
                     // when it lasts.
@@ -335,7 +337,7 @@ final class LocalRunModel {
         case CoreServiceError.remote(_, let message) where !message.isEmpty: message
         default: CoreHub.describe(error)
         }
-        return "Runnir can't read this run from Runnir Core, so what is shown may be out of date. Still trying. Reason: \(reason)"
+        return String(localized: "Runnir can't read this run from Runnir Core, so what is shown may be out of date. Still trying. Reason: \(reason)")
     }
 
     func stopFollowing() {
@@ -351,7 +353,7 @@ final class LocalRunModel {
         stopError = nil
         if !(await hub.cancelExecution(executionID: executionID)) {
             stopRequested = false
-            stopError = "The stop request did not reach Runnir Core. Try again."
+            stopError = String(localized: "The stop request did not reach Runnir Core. Try again.")
         }
     }
 }
@@ -444,7 +446,7 @@ final class LocalRunReviewModel {
     }
 
     var saveEnteredTitle: String {
-        environment.map { "Save entered values to \($0)" } ?? "Save entered values to this workspace"
+        environment.map { String(localized: "Save entered values to \($0)") } ?? String(localized: "Save entered values to this workspace")
     }
 
     /// The plan's names: secrets, then variables.
@@ -461,7 +463,7 @@ final class LocalRunReviewModel {
 
     var accessSummary: String {
         let keys = runKeys
-        if keys.isEmpty { return "None read by the ticked jobs. GitHub token and host environment are not passed" }
+        if keys.isEmpty { return String(localized: "None read by the ticked jobs. GitHub token and host environment are not passed") }
         let empty = missing.count
         return "\(keys.count - empty) passed, \(empty) empty. Workflow steps can read these values and send them over the network"
     }
@@ -634,8 +636,7 @@ final class LocalRunReviewModel {
                     if let text = typed(key) { try await values.save(workspaceID: workspaceID, key: key.in(environment), value: text) }
                 }
             } catch {
-                self.error = "Keychain did not save the entered values, so the run did not start. \(error.localizedDescription) "
-                    + "Turn off \u{201C}\(saveEnteredTitle)\u{201D} to run without saving them."
+                self.error = String(localized: "Keychain did not save the entered values, so the run did not start. \(error.localizedDescription) Turn off \u{201C}\(saveEnteredTitle)\u{201D} to run without saving them.")
                 return nil
             }
         }

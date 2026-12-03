@@ -14,60 +14,60 @@ struct SettingsItem: Equatable, Identifiable, Sendable {
 
 enum SettingsIndex {
     static let items: [SettingsItem] = [
-        SettingsItem(id: "account", section: .account, title: "GitHub account",
-                     detail: "Sign in with GitHub, see which repositories Runnir reaches, sign out",
+        SettingsItem(id: "account", section: .account, title: String(localized: "GitHub account"),
+                     detail: String(localized: "Sign in with GitHub, see which repositories Runnir reaches, sign out"),
                      keywords: ["sign in", "login", "log in", "token", "authorization", "github.com", "sign out", "logout"]),
-        SettingsItem(id: "enterprise", section: .account, title: "GitHub Enterprise servers",
-                     detail: "Add a server and sign in to it with a personal access token kept in your Keychain",
+        SettingsItem(id: "enterprise", section: .account, title: String(localized: "GitHub Enterprise servers"),
+                     detail: String(localized: "Add a server and sign in to it with a personal access token kept in your Keychain"),
                      keywords: ["ghe", "enterprise server", "personal access token", "pat", "keychain", "self-hosted"]),
-        SettingsItem(id: "touch-id", section: .runs, title: "Confirm manual runs with Touch ID",
-                     detail: "Ask for Touch ID or your Mac's password before Runnir sends a run to GitHub",
+        SettingsItem(id: "touch-id", section: .runs, title: String(localized: "Confirm manual runs with Touch ID"),
+                     detail: String(localized: "Ask for Touch ID or your Mac's password before Runnir sends a run to GitHub"),
                      keywords: ["manual runs", "run workflow", "dispatch", "password", "biometrics", "confirm", "owner"]),
         SettingsItem(id: "notify-checks", section: .notifications, title: "Pull request checks",
-                     detail: "Notify when the checks of a pull request you opened finish",
+                     detail: String(localized: "Notify when the checks of a pull request you opened finish"),
                      keywords: ["notifications", "alerts", "ci", "pr", "banner"]),
         SettingsItem(id: "notify-local", section: .notifications, title: "Local runs",
-                     detail: "Notify when a run with act on this Mac finishes or fails",
+                     detail: String(localized: "Notify when a run with act on this Mac finishes or fails"),
                      keywords: ["notifications", "alerts", "act", "banner"]),
-        SettingsItem(id: "notify-failures", section: .notifications, title: "Notify about failures only",
-                     detail: "Failures and successes, or failures only",
+        SettingsItem(id: "notify-failures", section: .notifications, title: String(localized: "Notify about failures only"),
+                     detail: String(localized: "Failures and successes, or failures only"),
                      keywords: ["notifications", "alerts", "success", "quiet"]),
         SettingsItem(id: "notify-system", section: .notifications, title: "macOS notification permission",
-                     detail: "Open System Settings when macOS has notifications from Runnir turned off",
+                     detail: String(localized: "Open System Settings when macOS has notifications from Runnir turned off"),
                      keywords: ["notifications", "allow", "denied", "focus", "system settings"]),
-        SettingsItem(id: "pr-shortcut", section: .pullRequests, title: "Pull Requests shortcut",
-                     detail: "Open the Pull Requests window from any app with a keyboard shortcut",
+        SettingsItem(id: "pr-shortcut", section: .pullRequests, title: String(localized: "Pull Requests shortcut"),
+                     detail: String(localized: "Open the Pull Requests window from any app with a keyboard shortcut"),
                      keywords: ["hotkey", "global shortcut", "keyboard", "menu bar", "pull requests window"]),
         SettingsItem(id: "installed-act", section: .tools, title: "Use installed act",
-                     detail: "Run local workflows with the act installed on this Mac instead of the bundled one",
+                     detail: String(localized: "Run local workflows with the act installed on this Mac instead of the bundled one"),
                      keywords: ["local runs", "experimental", "version", "homebrew"]),
-        SettingsItem(id: "tools", section: .tools, title: "Tools and container engine",
+        SettingsItem(id: "tools", section: .tools, title: String(localized: "Tools and container engine"),
                      detail: "act, the Docker CLI and the container engine: what is found and how to set them up",
                      keywords: ["docker", "colima", "orbstack", "podman", "engine", "act", "recheck", "install", "local runs"]),
         SettingsItem(id: "job-logs", section: .storage, title: "Keep job logs on this Mac",
-                     detail: "Logs of finished jobs open offline and are not downloaded again",
+                     detail: String(localized: "Logs of finished jobs open offline and are not downloaded again"),
                      keywords: ["logs", "offline", "disk", "100 MB", "output"]),
         SettingsItem(id: "mcp", section: .mcp, title: "MCP clients",
-                     detail: "Let Claude Code or Codex read runs and logs, start local runs and act on GitHub; turn actions off",
+                     detail: String(localized: "Let Claude Code or Codex read runs and logs, start local runs and act on GitHub; turn actions off"),
                      keywords: ["mcp", "model context protocol", "claude", "claude code", "codex", "agent", "secrets", "variables", "ai",
                                 "allow actions", "actions"]),
-        SettingsItem(id: "clear-cache", section: .storage, title: "Clear cache of a workspace",
-                     detail: "Delete saved activity that downloads again; local run history and presets stay",
+        SettingsItem(id: "clear-cache", section: .storage, title: String(localized: "Clear cache of a workspace"),
+                     detail: String(localized: "Delete saved activity that downloads again; local run history and presets stay"),
                      keywords: ["storage", "disk", "delete", "workspace data", "saved runs", "reset"]),
         SettingsItem(id: "search-index", section: .storage, title: "Clear Search Index",
-                     detail: "The runs Runnir keeps for search, also those GitHub deleted",
+                     detail: String(localized: "The runs Runnir keeps for search, also those GitHub deleted"),
                      keywords: ["search", "index", "history", "storage", "delete"]),
         SettingsItem(id: "analytics", section: .privacy, title: "Analytics",
-                     detail: "Anonymous counts of installs and saved minutes by default; screens and actions only with your permission",
+                     detail: String(localized: "Anonymous counts of installs and saved minutes by default; screens and actions only with your permission"),
                      keywords: ["privacy", "telemetry", "tracking", "data", "usage", "posthog", "analytics id", "off"]),
-        SettingsItem(id: "about", section: .about, title: "About Runnir",
-                     detail: "The app and Core versions, Runnir's license, and links to the website, privacy policy and terms",
+        SettingsItem(id: "about", section: .about, title: String(localized: "About Runnir"),
+                     detail: String(localized: "The app and Core versions, Runnir's license, and links to the website, privacy policy and terms"),
                      keywords: ["version", "license", "apache", "copy version", "website", "privacy policy", "terms", "build"]),
         SettingsItem(id: "updates", section: .about, title: "Check for Updates",
-                     detail: "Look for a new version of Runnir, turn automatic checks off, and get beta versions from 1.0",
+                     detail: String(localized: "Look for a new version of Runnir, turn automatic checks off, and get beta versions from 1.0"),
                      keywords: ["update", "upgrade", "new version", "release", "beta", "automatic", "download"]),
-        SettingsItem(id: "licenses", section: .about, title: "Third-party licenses",
-                     detail: "The open-source components the app, the Core and act include, with their licenses",
+        SettingsItem(id: "licenses", section: .about, title: String(localized: "Third-party licenses"),
+                     detail: String(localized: "The open-source components the app, the Core and act include, with their licenses"),
                      keywords: ["acknowledgements", "acknowledgments", "credits", "open source", "notices", "mit", "bsd", "apache"]),
     ]
 
@@ -147,7 +147,7 @@ struct SearchResult: Identifiable, Equatable, Sendable {
         var title: String {
             switch self {
             case .run: "Runs"
-            case .pullRequest: "Pull requests"
+            case .pullRequest: String(localized: "Pull requests")
             case .workflow: "Workflows"
             case .localRun: "Local runs"
             case .setting: "Settings"
@@ -194,7 +194,7 @@ final class GlobalSearchModel {
             switch self {
             case .all: "All"
             case .runs: "Runs"
-            case .pullRequests: "Pull requests"
+            case .pullRequests: String(localized: "Pull requests")
             case .workflows: "Workflows"
             case .settings: "Settings"
             }
@@ -354,7 +354,7 @@ final class GlobalSearchModel {
                                      destination: .run(id: run.id, number: run.runNumber)))
         }
         if hits.runsMatched > hits.runs.count {
-            rows.append(SearchResult(id: "runs-more-\(id)", kind: .run, title: "Show all \(hits.runsMatched) runs", detail: "in \(workspaceName)",
+            rows.append(SearchResult(id: "runs-more-\(id)", kind: .run, title: String(localized: "Show all \(hits.runsMatched) runs"), detail: String(localized: "in \(workspaceName)"),
                                      workspaceID: id, workspaceName: workspaceName, age: nil, outcome: nil,
                                      destination: .runsList(query: query), isMore: true))
         }
@@ -373,7 +373,7 @@ final class GlobalSearchModel {
         for run in hits.localRuns {
             let files = run.workflowPaths.map { $0.split(separator: "/").last.map(String.init) ?? $0 }
             let when = run.startedAt.map { $0.formatted(.relative(presentation: .numeric, unitsStyle: .narrow)) }
-            let title = files.count == 1 ? files[0] : files.isEmpty ? "Local run" : "\(files.count) workflows"
+            let title = files.count == 1 ? files[0] : files.isEmpty ? String(localized: "Local run") : String(localized: "\(files.count) workflows")
             rows.append(SearchResult(id: "local-\(id)-\(run.executionID)", kind: .localRun, title: title,
                                      detail: [run.scenario.isEmpty ? nil : run.scenario, run.state.capitalized, run.message.isEmpty ? nil : run.message, when]
                                         .compactMap { $0 }.joined(separator: " · "),

@@ -158,7 +158,7 @@ final class UpdateCenter {
             state = .outsideApplications(release)
             return
         case .notWritable?:
-            state = .failed(release, "Runnir can't write to the folder it is in. Download the new version and move it to Applications.")
+            state = .failed(release, String(localized: "Runnir can't write to the folder it is in. Download the new version and move it to Applications."))
             return
         case nil: break
         }

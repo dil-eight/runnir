@@ -55,10 +55,10 @@ enum MenuListTab: String, CaseIterable, Sendable {
     /// The window's title.
     var title: String { self == .pullRequests ? "Pull Requests" : "Runs" }
     /// The control's label.
-    var segment: String { self == .pullRequests ? "Pull requests" : "Runs" }
-    var refreshHelp: String { self == .pullRequests ? "Read pull requests again" : "Read runs again" }
+    var segment: String { self == .pullRequests ? String(localized: "Pull requests") : String(localized: "Runs") }
+    var refreshHelp: String { self == .pullRequests ? String(localized: "Read pull requests again") : String(localized: "Read runs again") }
     var restoreHelp: String {
-        self == .pullRequests ? "Bring back the closed pull requests removed from this list" : "Bring back the runs removed from this list"
+        self == .pullRequests ? String(localized: "Bring back the closed pull requests removed from this list") : String(localized: "Bring back the runs removed from this list")
     }
 }
 
@@ -219,38 +219,36 @@ enum WatchedRunText {
 
     /// After "Updated …": the number of repositories watched.
     static func updated(count: Int) -> String {
-        " · \(count) " + (count == 1 ? "repository" : "repositories")
+        String(localized: " · \(count) repositories")
     }
 
     static func skipped(_ count: Int) -> String {
-        count == 1
-            ? "1 repository skipped: Runnir can't read its Actions."
-            : "\(count) repositories skipped: Runnir can't read their Actions."
+        String(localized: "\(count) repositories skipped: Runnir can't read their Actions.")
     }
 
     static func budget(watched: Int, total: Int) -> String {
-        "Watching \(watched) of \(total) repositories: workspaces first, then starred ones in the order you starred them."
+        String(localized: "Watching \(watched) of \(total) repositories: workspaces first, then starred ones in the order you starred them.")
     }
 
     /// Under "No failed or running runs"; nil when nothing was read.
     static func scope(workspaces: Int, starred: Int) -> String? {
         var parts: [String] = []
-        if workspaces > 0 { parts.append("\(workspaces) " + (workspaces == 1 ? "workspace" : "workspaces")) }
-        if starred > 0 { parts.append("\(starred) starred " + (starred == 1 ? "repository" : "repositories")) }
-        return parts.isEmpty ? nil : "Your runs in " + parts.joined(separator: " and ") + "."
+        if workspaces > 0 { parts.append(String(localized: "\(workspaces) workspaces")) }
+        if starred > 0 { parts.append(String(localized: "\(starred) starred repositories")) }
+        return parts.isEmpty ? nil : String(localized: "Your runs in \(ListFormatter.localizedString(byJoining: parts)).")
     }
 
     /// The Core did not answer the last ask.
     static func unanswered(readAt: Date?) -> String {
-        "Runnir Core isn't answering, so your runs can't be read." + read(at: readAt)
+        String(localized: "Runnir Core isn't answering, so your runs can't be read.") + read(at: readAt)
     }
 
     static func paused(until: Date, readAt: Date?) -> String {
-        "Paused until \(time(until)) to keep the GitHub rate limit." + read(at: readAt)
+        String(localized: "Paused until \(time(until)) to keep the GitHub rate limit.") + read(at: readAt)
     }
 
     static func offline(readAt: Date?) -> String {
-        "GitHub can't be reached." + read(at: readAt)
+        String(localized: "GitHub can't be reached.") + read(at: readAt)
     }
 
     /// When the runs shown were read; nothing when none was.

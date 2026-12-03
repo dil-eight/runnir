@@ -41,11 +41,11 @@ struct StorageNoticeBanner: View {
     }
 
     static func title(_ notice: CoreStorageNotice) -> String {
-        notice.state == .memoryOnly ? "Runnir cannot save this workspace's data." : "Saved data of this workspace was recovered."
+        notice.state == .memoryOnly ? String(localized: "Runnir cannot save this workspace's data.") : String(localized: "Saved data of this workspace was recovered.")
     }
 
     static func detail(_ notice: CoreStorageNotice) -> String? {
-        notice.state == .memoryOnly ? "Runs, logs and local run history shown here are lost when Runnir quits." : nil
+        notice.state == .memoryOnly ? String(localized: "Runs, logs and local run history shown here are lost when Runnir quits.") : nil
     }
 
     static func canDismiss(_ notice: CoreStorageNotice) -> Bool { notice.state != .memoryOnly }
