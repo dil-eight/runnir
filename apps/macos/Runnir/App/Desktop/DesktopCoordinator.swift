@@ -1340,7 +1340,7 @@ extension DesktopCoordinator: McpDesktop {
 
     func mcpContext(for workspace: WorkspaceRecord, front: Bool) async -> Result<McpWorkspaceContext, McpRefusal> {
         guard let core else { return .failure(McpRefusal("Runnir Core is not running.")) }
-        guard !isLoading else { return .failure(McpRefusal(String(localized: "Runnir is still starting. Try again in a moment."))) }
+        guard !isLoading else { return .failure(McpRefusal("Runnir is still starting. Try again in a moment.")) }
         if openCount(workspace.id) == 0 {
             openRegistered(workspace)
             guard openCount(workspace.id) > 0 else {
@@ -1349,7 +1349,7 @@ extension DesktopCoordinator: McpDesktop {
             }
         }
         guard let windowID = windows.first(where: { $0.value.record.workspaceID == workspace.id })?.key else {
-            return .failure(McpRefusal(String(localized: "Runnir could not open \(workspace.name).")))
+            return .failure(McpRefusal("Runnir could not open \(workspace.name)."))
         }
         if front {
             NSApp.activate()
@@ -1363,14 +1363,14 @@ extension DesktopCoordinator: McpDesktop {
                     return .success(McpWorkspaceContext(windowID: windowID, workflows: session.workflows,
                                                         repositoryID: session.coreID ?? "", branch: session.branch))
                 case .failed(let reason):
-                    return .failure(McpRefusal(String(localized: "Runnir could not read \(workspace.name): \(reason)")))
+                    return .failure(McpRefusal("Runnir could not read \(workspace.name): \(reason)"))
                 default:
                     break
                 }
             }
             try? await Task.sleep(for: .milliseconds(100))
         }
-        return .failure(McpRefusal(String(localized: "Runnir did not finish reading \(workspace.name) in time. Try again.")))
+        return .failure(McpRefusal("Runnir did not finish reading \(workspace.name) in time. Try again."))
     }
 
     func mcpEnvironments(for workspaceID: UUID) async -> [String]? {
