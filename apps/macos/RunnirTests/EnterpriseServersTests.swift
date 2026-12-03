@@ -3,10 +3,11 @@ import Testing
 @testable import Runnir
 
 actor MemoryCredentialStore: CredentialStoring {
-    private(set) var stored: String?
-    func token() async throws -> String? { stored }
-    func saveToken(_ token: String) async throws { stored = token }
-    func removeToken() async throws { stored = nil }
+    private var credential: StoredCredential?
+    var stored: String? { credential?.accessToken }
+    func credential() async throws -> StoredCredential? { credential }
+    func saveCredential(_ credential: StoredCredential) async throws { self.credential = credential }
+    func removeToken() async throws { credential = nil }
 }
 
 /// One memory store per server id, shared across model instances.

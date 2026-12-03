@@ -25,14 +25,23 @@ actor KeychainCredentialStore: CredentialStoring {
     /// The build's sign-in service: Runnir Dev keeps its own (B47).
     static func service(for build: RunnirBuild) -> String { "\(build.keychainPrefix).github" }
 
-    func token() async throws -> String? {
+    /// A saved value that is not a credential (a plain token from an earlier
+    /// development build) is dropped: the user signs in again.
+    func credential() async throws -> StoredCredential? {
         guard let data = try GenericPassword.read(service: service, account: account) else { return nil }
-        guard let token = String(data: data, encoding: .utf8) else { throw KeychainError.invalidData }
-        return token
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        guard let credential = try? decoder.decode(StoredCredential.self, from: data) else {
+            try GenericPassword.delete(service: service, account: account)
+            return nil
+        }
+        return credential
     }
 
-    func saveToken(_ token: String) async throws {
-        try GenericPassword.write(Data(token.utf8), service: service, account: account)
+    func saveCredential(_ credential: StoredCredential) async throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        try GenericPassword.write(try encoder.encode(credential), service: service, account: account)
     }
 
     func removeToken() async throws {
