@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -221,7 +222,7 @@ func (m *Manager) Open(ctx context.Context, path string) (Info, error) {
 	}
 	scope, cancel := context.WithCancel(context.Background())
 	created := &entry{
-		id: idFor(resolved), path: resolved, fileInfo: fileInfo,
+		id: m.freeID(resolved), path: resolved, fileInfo: fileInfo,
 		ctx: scope, cancel: cancel,
 		ready: make(chan struct{}), refresh: make(chan struct{}, 1),
 	}
@@ -249,6 +250,19 @@ func (m *Manager) Open(ctx context.Context, path string) (Info, error) {
 	close(created.ready)
 	m.emit(Event{Type: RepositoryOpened, RepositoryID: created.id})
 	return created.info(), nil
+}
+
+// freeID is the id of a repository first opened at path: derived from the
+// path, so it stays the same across close and reopen. A repository moved from
+// that path keeps its id there, so when another repository is opened at the
+// old path its id is already taken: the next free one is used, and neither
+// entry is replaced. The caller holds m.mu.
+func (m *Manager) freeID(path string) string {
+	id := idFor(path)
+	for n := 2; m.entries[id] != nil; n++ {
+		id = idFor(path + "#" + strconv.Itoa(n))
+	}
+	return id
 }
 
 func (e *entry) awaitInfo(ctx context.Context) (Info, error) {

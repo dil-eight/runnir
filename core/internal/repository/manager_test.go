@@ -482,3 +482,45 @@ func TestLaunchPresetsComeFromTheLatestSnapshot(t *testing.T) {
 		t.Fatalf("unknown id = %v", err)
 	}
 }
+
+func TestAPathReusedAfterAMoveGetsAnIDOfItsOwn(t *testing.T) {
+	m, _ := newManager(&fakeScanner{})
+	parent := dir(t)
+	a, b := filepath.Join(parent, "a"), filepath.Join(parent, "b")
+	if err := os.Mkdir(a, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	first, err := m.Open(context.Background(), a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The repository is moved and opened again from its new place: the same
+	// entry, with its id from the first path.
+	if err := os.Rename(a, b); err != nil {
+		t.Fatal(err)
+	}
+	moved, err := m.Open(context.Background(), b)
+	if err != nil || moved.ID != first.ID || moved.Path != b {
+		t.Fatalf("moved repository = %+v, %v; want id %s at %s", moved, err, first.ID, b)
+	}
+	// Another repository at the old path must not take over that id.
+	if err := os.Mkdir(a, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	other, err := m.Open(context.Background(), a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other.ID == first.ID {
+		t.Fatalf("both repositories have id %s", other.ID)
+	}
+	if got, err := m.Get(first.ID); err != nil || got.Path != b {
+		t.Fatalf("moved repository = %+v, %v; want it still at %s", got, err, b)
+	}
+	if got, err := m.Get(other.ID); err != nil || got.Path != a {
+		t.Fatalf("new repository = %+v, %v; want it at %s", got, err, a)
+	}
+	if n := m.Count(); n != 2 {
+		t.Fatalf("%d repositories registered, want 2", n)
+	}
+}
