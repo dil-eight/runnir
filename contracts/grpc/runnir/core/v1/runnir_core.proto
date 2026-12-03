@@ -109,6 +109,10 @@ service RunnirCore {
   // that GitHub does not show without trying a change. A refused token is
   // TOKEN_REJECTED in `status`; the held credential is never changed.
   rpc CheckGitHubToken(CheckGitHubTokenRequest) returns (CheckGitHubTokenResponse);
+  // How to create a token Runnir can use: the form to open, pre-filled, and
+  // the checklist of rights to tick. The checklist, the link and
+  // CheckGitHubToken all come from the Core's one list of rights.
+  rpc GetGitHubTokenSetup(GetGitHubTokenSetupRequest) returns (GetGitHubTokenSetupResponse);
 
   // The signed-in user's open pull requests, each with the state of the
   // GitHub Actions runs on its head commit, and those closed since a time,
@@ -649,9 +653,63 @@ message CheckGitHubTokenResponse {
 }
 
 message GitHubTokenCheck {
+  // For a right, its title as GitHub's token form words it.
   string name = 1;
   GithubTokenCheckState state = 2;
   string detail = 3;
+  // Set when the row is one of the rights in the setup checklist: the same
+  // fields as GitHubRequirement.
+  string key = 4;
+  GithubPermissionAccess access = 5;
+  string why = 6;
+  string breaks = 7;
+}
+
+// A right a token needs: a fine-grained permission or a classic scope.
+message GitHubRequirement {
+  // GitHub's name for it: "actions", or the scope "repo".
+  string key = 1;
+  // As GitHub's token form names it: "Pull requests".
+  string title = 2;
+  // Unspecified for a classic scope.
+  GithubPermissionAccess access = 3;
+  // Why Runnir wants it, one phrase (English; the app translates by key).
+  string why = 4;
+  // What stops working without it (English; the app translates by key).
+  string breaks = 5;
+}
+
+enum GithubPermissionAccess {
+  GITHUB_PERMISSION_ACCESS_UNSPECIFIED = 0;
+  GITHUB_PERMISSION_ACCESS_READ = 1;
+  GITHUB_PERMISSION_ACCESS_WRITE = 2;
+}
+
+message GetGitHubTokenSetupRequest {
+  // The server the token is for; unset is github.com.
+  GithubServer server = 1;
+  // The web URL as the user wrote it, for an Enterprise server whose web
+  // address has a port, which `server.web_host` leaves out. Used only when
+  // it names that server's host; empty uses the host alone.
+  string web_url = 2;
+}
+
+message GetGitHubTokenSetupResponse {
+  // GITHUB_CREDENTIAL_KIND_FINE_GRAINED or GITHUB_CREDENTIAL_KIND_CLASSIC.
+  GithubCredentialKind kind = 1;
+  // The new-token form on the server's web host, pre-filled.
+  string url = 2;
+  repeated GitHubRequirement requirements = 3;
+  GithubTokenSetupReason reason = 4;
+}
+
+// Why the classic form is offered instead of a fine-grained one.
+enum GithubTokenSetupReason {
+  GITHUB_TOKEN_SETUP_REASON_UNSPECIFIED = 0;
+  // An Enterprise server older than 3.21, which has no pre-filled links.
+  GITHUB_TOKEN_SETUP_REASON_SERVER_TOO_OLD = 1;
+  // The server did not tell its version.
+  GITHUB_TOKEN_SETUP_REASON_VERSION_UNKNOWN = 2;
 }
 
 enum GithubTokenCheckState {
@@ -934,6 +992,9 @@ message GitHubAccountRepository {
 message ListGitHubWorkflowsResponse {
   GitHubStatus status = 1;
   repeated GitHubWorkflow workflows = 2;
+  // Set when the repository has no workflow and its root (read with one
+  // request) shows another CI system.
+  OtherCi other_ci = 3;
 }
 
 message GitHubWorkflow {
@@ -1914,6 +1975,29 @@ message WorkspaceActivity {
   // How the workspace's saved data stands when it needs saying: recovered,
   // or kept in memory only. Absent for a database opened as it was.
   StorageNotice storage_notice = 9;
+  // What the screens say when the repository has nothing to show.
+  ActionsState actions_state = 10;
+  // Set with ACTIONS_STATE_NO_WORKFLOWS when the working tree's root shows
+  // another CI system.
+  OtherCi other_ci = 11;
+}
+
+// Why a repository shows workflows and runs, or none. Worked out by the
+// Core so that every screen tells the cases apart the same way.
+enum ActionsState {
+  // Not known yet, or GitHub could not be read: the access banners say so.
+  ACTIONS_STATE_UNSPECIFIED = 0;
+  // At least one run is cached.
+  ACTIONS_STATE_HAS_RUNS = 1;
+  // Workflows exist (in the working tree or on GitHub), none has run yet.
+  ACTIONS_STATE_NO_RUNS = 2;
+  // No workflow in the working tree or on GitHub, and no run.
+  ACTIONS_STATE_NO_WORKFLOWS = 3;
+  // GitHub Actions is turned off for the repository.
+  ACTIONS_STATE_DISABLED = 4;
+  // GitHub answered the list of workflows with an error although the
+  // repository can be read.
+  ACTIONS_STATE_LIST_FAILED = 5;
 }
 
 // What the user should know about a workspace's saved data.
@@ -2429,6 +2513,37 @@ enum UsageEvent {
   USAGE_EVENT_ASYNC_APP_CORE_RESTARTED = 51;
   USAGE_EVENT_OVERLAY_SETTINGS_ABOUT = 52;
   USAGE_EVENT_OVERLAY_SETTINGS_MCP = 53;
+  // The activation funnel: the first workspace the app ever opened, the
+  // Run Locally button pressed (wherever it is), then the existing
+  // ACTION_LOCAL_RUN_RUN (the run started) and ASYNC_LOCAL_RUN_* (it ended).
+  USAGE_EVENT_ACTION_LOCAL_RUN_CLICKED = 54;
+  USAGE_EVENT_ASYNC_WORKSPACES_FIRST_OPENED = 55;
+  // Another CI system found in a repository that has no GitHub Actions
+  // workflow: one counter per system, the system being the only thing said.
+  USAGE_EVENT_ASYNC_CI_DETECTED_JENKINS = 56;
+  USAGE_EVENT_ASYNC_CI_DETECTED_GITLAB_CI = 57;
+  USAGE_EVENT_ASYNC_CI_DETECTED_AZURE_PIPELINES = 58;
+  USAGE_EVENT_ASYNC_CI_DETECTED_CIRCLECI = 59;
+  USAGE_EVENT_ASYNC_CI_DETECTED_BITBUCKET_PIPELINES = 60;
+  USAGE_EVENT_ASYNC_CI_DETECTED_TRAVIS_CI = 61;
+  USAGE_EVENT_ASYNC_CI_DETECTED_DRONE = 62;
+  USAGE_EVENT_ASYNC_CI_DETECTED_BUILDKITE = 63;
+  USAGE_EVENT_ASYNC_CI_DETECTED_TEAMCITY = 64;
+}
+
+// Another CI system a repository without GitHub Actions workflows uses,
+// from the files in its root.
+enum OtherCi {
+  OTHER_CI_UNSPECIFIED = 0;
+  OTHER_CI_JENKINS = 1;
+  OTHER_CI_GITLAB_CI = 2;
+  OTHER_CI_AZURE_PIPELINES = 3;
+  OTHER_CI_CIRCLECI = 4;
+  OTHER_CI_BITBUCKET_PIPELINES = 5;
+  OTHER_CI_TRAVIS_CI = 6;
+  OTHER_CI_DRONE = 7;
+  OTHER_CI_BUILDKITE = 8;
+  OTHER_CI_TEAMCITY = 9;
 }
 
 message RecordUsageRequest {

@@ -81,6 +81,9 @@ final class RepositorySession: Identifiable {
     fileprivate(set) var savings: [CoreSaving] = []
     /// How the workspace's saved data stands, when the user should know.
     fileprivate(set) var storageNotice: CoreStorageNotice?
+    /// Why there is nothing to show, as the Core worked it out.
+    fileprivate(set) var actionsState: CoreActionsState = .unknown
+    fileprivate(set) var otherCI: CoreOtherCI?
     /// The note of a recovery the user closed; the notice stays hidden in
     /// every window of the workspace until the Core reports another.
     fileprivate(set) var dismissedStorageNote: String?
@@ -482,6 +485,8 @@ final class CoreHub {
         session.historyComplete = activity.historyComplete
         session.savings = activity.savings
         session.storageNotice = activity.storageNotice
+        session.actionsState = activity.actionsState
+        session.otherCI = activity.otherCI
         // Whether an owner has to accept the pull request permission decides
         // what the note asks for.
         if activity.freshness.pullRequestsAccess == .permissionMissing, previousPullRequests != .permissionMissing {
@@ -775,6 +780,13 @@ final class CoreHub {
         } catch {
             return .failed(.unavailable)
         }
+    }
+
+    /// The token form to open for a server and the rights to tick in it; nil
+    /// when the Core cannot say.
+    func gitHubTokenSetup(server: GitHubServerRef = .dotCom) async -> CoreGitHubTokenSetup? {
+        guard isReady, let service = try? await provider.service() else { return nil }
+        return try? await service.gitHubTokenSetup(server: server)
     }
 
     /// The repositories a server's token reaches; "" is github.com.

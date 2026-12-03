@@ -22,6 +22,9 @@ enum CoreGitHubAccess: Equatable, Sendable {
 struct CoreGitHubResult<Item: Sendable>: Sendable {
     let access: CoreGitHubAccess
     let items: [Item]
+    /// Another CI the repository's root files show; only a list of workflows
+    /// that came back empty says.
+    var otherCI: CoreOtherCI? = nil
 }
 
 extension CoreGitHubResult: Equatable where Item: Equatable {}
@@ -182,6 +185,49 @@ enum CoreGitHubCredentialKind: Equatable, Sendable {
     var isPersonal: Bool { self != .appUser }
 }
 
+/// A right a token needs, one line of the checklist: a fine-grained
+/// permission or a classic scope. The Core owns the list.
+struct CoreGitHubRequirement: Equatable, Sendable, Identifiable {
+    enum Access: Equatable, Sendable { case none, read, write }
+
+    /// GitHub's name for it: "actions", or the scope "repo".
+    let key: String
+    /// As GitHub's token form names it.
+    let title: String
+    let access: Access
+    /// The Core's English wording; the app translates by `key`.
+    let why: String
+    let breaks: String
+    var id: String { key }
+
+    /// The level as GitHub's form words it; empty for a scope.
+    var accessTitle: String {
+        switch access {
+        case .none: ""
+        case .read: "Read-only"
+        case .write: "Read and write"
+        }
+    }
+}
+
+/// How to create a token Runnir can use: the form to open and the rights to
+/// tick in it.
+struct CoreGitHubTokenSetup: Equatable, Sendable {
+    enum Reason: Equatable, Sendable {
+        case none
+        /// An Enterprise server older than 3.21: no pre-filled fine-grained form.
+        case serverTooOld
+        /// The server did not tell its version.
+        case versionUnknown
+    }
+
+    /// `.fineGrained` or `.classic`.
+    let kind: CoreGitHubCredentialKind
+    let url: URL
+    let requirements: [CoreGitHubRequirement]
+    let reason: Reason
+}
+
 /// What a token can do, before Runnir uses it.
 struct CoreGitHubTokenCheck: Equatable, Sendable {
     enum State: Equatable, Sendable { case passed, missing, unknown }
@@ -191,6 +237,8 @@ struct CoreGitHubTokenCheck: Equatable, Sendable {
         let name: String
         let state: State
         let detail: String
+        /// Set when the row is one of the rights in the setup checklist.
+        var requirement: CoreGitHubRequirement? = nil
     }
 
     let access: CoreGitHubAccess

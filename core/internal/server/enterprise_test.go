@@ -165,3 +165,38 @@ func TestEnterpriseServerMustBeValid(t *testing.T) {
 		t.Fatalf("check against a bad server: %v", err)
 	}
 }
+
+func TestTokenSetupFollowsTheServerVersion(t *testing.T) {
+	version := `{"installed_version":"3.20.4"}`
+	enterprise := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/meta" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(version))
+	}))
+	defer enterprise.Close()
+	client, ctx := servedWith(t, Options{})
+	server := &corev1.GithubServer{Id: companyID, ApiUrl: enterprise.URL, WebHost: "github.company.com"}
+
+	old, err := client.GetGitHubTokenSetup(ctx, &corev1.GetGitHubTokenSetupRequest{Server: server})
+	if err != nil || old.Kind != corev1.GithubCredentialKind_GITHUB_CREDENTIAL_KIND_CLASSIC ||
+		old.Reason != corev1.GithubTokenSetupReason_GITHUB_TOKEN_SETUP_REASON_SERVER_TOO_OLD ||
+		!strings.HasPrefix(old.Url, "http://github.company.com/settings/tokens/new?scopes=repo") || len(old.Requirements) == 0 {
+		t.Fatalf("3.20 = %v, %v", old, err)
+	}
+	version = `{"installed_version":"3.21.0"}`
+	current, err := client.GetGitHubTokenSetup(ctx, &corev1.GetGitHubTokenSetupRequest{Server: server})
+	if err != nil || current.Kind != corev1.GithubCredentialKind_GITHUB_CREDENTIAL_KIND_FINE_GRAINED ||
+		!strings.Contains(current.Url, "/settings/personal-access-tokens/new?name=Runnir") || len(current.Requirements) != 3 {
+		t.Fatalf("3.21 = %v, %v", current, err)
+	}
+	dotcom, err := client.GetGitHubTokenSetup(ctx, &corev1.GetGitHubTokenSetupRequest{})
+	if err != nil || !strings.HasPrefix(dotcom.Url, "https://github.com/settings/personal-access-tokens/new?") {
+		t.Fatalf("github.com = %v, %v", dotcom, err)
+	}
+	bad := &corev1.GithubServer{Id: companyID, ApiUrl: "http://github.company.com/api/v3", WebHost: "github.company.com"}
+	if _, err := client.GetGitHubTokenSetup(ctx, &corev1.GetGitHubTokenSetupRequest{Server: bad}); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("bad server: %v", err)
+	}
+}

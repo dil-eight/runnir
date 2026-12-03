@@ -712,13 +712,17 @@ struct DesktopWorkspaceView: View {
         .mcpPrompts(desktop: desktop, windowID: windowID)
         .githubAccessAlert($accessHelp, github: desktop.github)
         .dropdownHost()
+        .environment(\.workspaceActions, workspaceActions)
         .sheet(isPresented: $reportingBug) {
             BugReportSheet(draft: BugReportDraft.current(coreVersion: desktop.core?.status.coreVersion)).dropdownHost()
         }
         .task { if let reader { await files.load(reader) } }
         .onChange(of: state.selectedSection) { _, value in desktop.selectSection(value, windowID: windowID) }
         .onChange(of: state.runsMode) { _, value in desktop.selectRunsMode(value, windowID: windowID) }
-        .onChange(of: desktop.core?.analytics, initial: true) { _, _ in desktop.offerAnalyticsPrompt(windowID: windowID) }
+        .onChange(of: desktop.core?.analytics, initial: true) { _, _ in
+            desktop.offerAnalyticsPrompt(windowID: windowID)
+            desktop.countFirstWorkspaceIfNeeded()
+        }
         .onDisappear { desktop.releaseAnalyticsPrompt(windowID: windowID) }
         // Once the Core has opened the working tree: its origin's GitHub
         // repository key, or none ("") when the origin is on no GitHub server.
@@ -793,6 +797,33 @@ struct DesktopWorkspaceView: View {
     private var session: RepositorySession? { desktop.core?.session(for: workspace.id) }
 
     private var canValidate: Bool { desktop.core != nil && session?.phase == .ready }
+
+    /// Run Locally from anywhere: the review of what would run, counted as
+    /// the funnel's click. While a local run is going on, the button shows
+    /// that run instead of starting another.
+    private func openLocalRunReview() {
+        desktop.core?.recordUsage(.actionLocalRunClicked)
+        if let run = localRun, !run.isFinished {
+            state.selectedSection = .workspace
+            state.workspaceTab = .localRun
+        } else {
+            state.localRunRequest = LocalRunRequest()
+        }
+    }
+
+    /// What the screens with nothing to show offer; see `ActionsEmptyState`.
+    private var workspaceActions: WorkspaceActions {
+        WorkspaceActions(
+            createWorkflow: {
+                state.selectedSection = .workspace
+                state.workspaceTab = .editor
+                askForFileName(.create)
+            },
+            openAnotherRepository: { desktop.importRepository() },
+            runLocally: { openLocalRunReview() },
+            runWorkflow: { requestRun(workflowID: nil) },
+            tryAgain: { Task { await desktop.core?.refresh(workspaceID: workspace.id) } })
+    }
 
     /// Checks the files on disk and reloads the ones shown, so diagnostics
     /// and the source on screen describe the same content.
@@ -1042,8 +1073,13 @@ struct DesktopWorkspaceView: View {
                     }
                 }
                 .disabled(reader == nil || files.isLoading || session?.isRefreshing == true).help("Refresh local workflows")
-                Button { requestRun(workflowID: nil) } label: { Label("Run Workflow...", systemImage: "play.fill") }
+                // Local runs need no GitHub and no Docker to be opened: the
+                // review says what is missing and how to fix it.
+                Button { openLocalRunReview() } label: { Label("Run Locally...", systemImage: "laptopcomputer") }
                     .buttonStyle(DesignButtonStyle(primary: true))
+                    .help(runLocallyHelp)
+                    .accessibilityIdentifier("run-locally")
+                Button { requestRun(workflowID: nil) } label: { Label("Run Workflow...", systemImage: "play.fill") }
                     .disabled(session?.githubRepository == nil)
                     .help(runWorkflowHelp)
             }
@@ -1069,7 +1105,7 @@ struct DesktopWorkspaceView: View {
                 .help("Stop act and remove this run's containers")
             }
         } else {
-            Button { state.localRunRequest = LocalRunRequest() } label: { Label("Run Locally...", systemImage: "play.fill") }
+            Button { openLocalRunReview() } label: { Label("Run Locally...", systemImage: "play.fill") }
                 .buttonStyle(DesignButtonStyle(primary: true))
                 .disabled(!canValidate || localRun.map { !$0.isFinished } == true)
                 .help(runLocallyHelp)
@@ -1239,7 +1275,7 @@ struct DesktopWorkspaceView: View {
         switch state.selectedSection {
         case .dashboard, .repositories, .artifacts:
             WorkspaceOverview(workspaceID: workspace.id, session: session, hub: desktop.core, github: desktop.github, files: files,
-                              favorites: desktop.favorites, presets: desktop.presets,
+                              favorites: desktop.favorites, presets: desktop.presets, intro: desktop.localRunIntro,
                               openRun: { run in
                                   state.selectedRunID = run.id
                                   state.selectedSection = .runs

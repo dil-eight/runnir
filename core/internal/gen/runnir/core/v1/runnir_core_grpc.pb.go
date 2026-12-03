@@ -56,6 +56,7 @@ const (
 	RunnirCore_SetGitHubCredential_FullMethodName       = "/runnir.core.v1.RunnirCore/SetGitHubCredential"
 	RunnirCore_ClearGitHubCredential_FullMethodName     = "/runnir.core.v1.RunnirCore/ClearGitHubCredential"
 	RunnirCore_CheckGitHubToken_FullMethodName          = "/runnir.core.v1.RunnirCore/CheckGitHubToken"
+	RunnirCore_GetGitHubTokenSetup_FullMethodName       = "/runnir.core.v1.RunnirCore/GetGitHubTokenSetup"
 	RunnirCore_ListPullRequests_FullMethodName          = "/runnir.core.v1.RunnirCore/ListPullRequests"
 	RunnirCore_ListWatchedRuns_FullMethodName           = "/runnir.core.v1.RunnirCore/ListWatchedRuns"
 	RunnirCore_GetGitHubOrigins_FullMethodName          = "/runnir.core.v1.RunnirCore/GetGitHubOrigins"
@@ -185,6 +186,10 @@ type RunnirCoreClient interface {
 	// that GitHub does not show without trying a change. A refused token is
 	// TOKEN_REJECTED in `status`; the held credential is never changed.
 	CheckGitHubToken(ctx context.Context, in *CheckGitHubTokenRequest, opts ...grpc.CallOption) (*CheckGitHubTokenResponse, error)
+	// How to create a token Runnir can use: the form to open, pre-filled, and
+	// the checklist of rights to tick. The checklist, the link and
+	// CheckGitHubToken all come from the Core's one list of rights.
+	GetGitHubTokenSetup(ctx context.Context, in *GetGitHubTokenSetupRequest, opts ...grpc.CallOption) (*GetGitHubTokenSetupResponse, error)
 	// The signed-in user's open pull requests, each with the state of the
 	// GitHub Actions runs on its head commit, and those closed since a time,
 	// newest first, at most 50 of each, read through GitHub's search.
@@ -636,6 +641,16 @@ func (c *runnirCoreClient) CheckGitHubToken(ctx context.Context, in *CheckGitHub
 	return out, nil
 }
 
+func (c *runnirCoreClient) GetGitHubTokenSetup(ctx context.Context, in *GetGitHubTokenSetupRequest, opts ...grpc.CallOption) (*GetGitHubTokenSetupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetGitHubTokenSetupResponse)
+	err := c.cc.Invoke(ctx, RunnirCore_GetGitHubTokenSetup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *runnirCoreClient) ListPullRequests(ctx context.Context, in *ListPullRequestsRequest, opts ...grpc.CallOption) (*ListPullRequestsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListPullRequestsResponse)
@@ -1060,6 +1075,10 @@ type RunnirCoreServer interface {
 	// that GitHub does not show without trying a change. A refused token is
 	// TOKEN_REJECTED in `status`; the held credential is never changed.
 	CheckGitHubToken(context.Context, *CheckGitHubTokenRequest) (*CheckGitHubTokenResponse, error)
+	// How to create a token Runnir can use: the form to open, pre-filled, and
+	// the checklist of rights to tick. The checklist, the link and
+	// CheckGitHubToken all come from the Core's one list of rights.
+	GetGitHubTokenSetup(context.Context, *GetGitHubTokenSetupRequest) (*GetGitHubTokenSetupResponse, error)
 	// The signed-in user's open pull requests, each with the state of the
 	// GitHub Actions runs on its head commit, and those closed since a time,
 	// newest first, at most 50 of each, read through GitHub's search.
@@ -1284,6 +1303,9 @@ func (UnimplementedRunnirCoreServer) ClearGitHubCredential(context.Context, *Cle
 }
 func (UnimplementedRunnirCoreServer) CheckGitHubToken(context.Context, *CheckGitHubTokenRequest) (*CheckGitHubTokenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckGitHubToken not implemented")
+}
+func (UnimplementedRunnirCoreServer) GetGitHubTokenSetup(context.Context, *GetGitHubTokenSetupRequest) (*GetGitHubTokenSetupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetGitHubTokenSetup not implemented")
 }
 func (UnimplementedRunnirCoreServer) ListPullRequests(context.Context, *ListPullRequestsRequest) (*ListPullRequestsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPullRequests not implemented")
@@ -1949,6 +1971,24 @@ func _RunnirCore_CheckGitHubToken_Handler(srv interface{}, ctx context.Context, 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(RunnirCoreServer).CheckGitHubToken(ctx, req.(*CheckGitHubTokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RunnirCore_GetGitHubTokenSetup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGitHubTokenSetupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunnirCoreServer).GetGitHubTokenSetup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunnirCore_GetGitHubTokenSetup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunnirCoreServer).GetGitHubTokenSetup(ctx, req.(*GetGitHubTokenSetupRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2648,6 +2688,10 @@ var RunnirCore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckGitHubToken",
 			Handler:    _RunnirCore_CheckGitHubToken_Handler,
+		},
+		{
+			MethodName: "GetGitHubTokenSetup",
+			Handler:    _RunnirCore_GetGitHubTokenSetup_Handler,
 		},
 		{
 			MethodName: "ListPullRequests",

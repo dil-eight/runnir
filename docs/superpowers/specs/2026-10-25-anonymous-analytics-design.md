@@ -179,18 +179,21 @@ Usage counters (`full` only). Each is one `UsageEvent` value of the proto, named
 | `overview` | `overview.page` | | | |
 | `workflows` | `workflows.list` | | `workflows.favorite` (a workflow or repository starred) | |
 | `runs` | `runs.list` | `runs.dispatch` (Run Workflow), `runs.skipped_job` (why a job was skipped) | `runs.dispatch`, `runs.cancel`, `runs.rerun` (any rerun) (Core, when GitHub accepts) | |
-| `local_run` | `local_run.history` (Workspace › Local Run) | `local_run.review`, `local_run.limits` | `local_run.run` (Core, when it starts) | `local_run.succeeded`, `local_run.failed`, `local_run.cancelled` (Core) |
+| `local_run` | `local_run.history` (Workspace › Local Run) | `local_run.review`, `local_run.limits` | `local_run.run` (Core, when it starts), `local_run.clicked` (the Run Locally button of the toolbar, the Overview card or an empty state, before the review opens) | `local_run.succeeded`, `local_run.failed`, `local_run.cancelled` (Core) |
 | `editor` | `editor.workflow` (Workspace › Editor) | `editor.file_name` (new or renamed file) | `editor.save`, `editor.create`, `editor.rename`, `editor.insert_concurrency` (Core), `editor.validate` (started by the user, not the check after a save) | |
 | `secrets` | `secrets.values` | | `secrets.import_env` | |
 | `presets` | | | `presets.save` (a Mac preset), `presets.apply` (any preset) | |
 | `logs` | | `logs.viewer` | `logs.save` (saved and opened in an editor; Core) | |
-| `workspaces` | `workspaces.manager` | | | |
+| `workspaces` | `workspaces.manager` | | | `workspaces.first_opened` (once per install: the first workspace window that opens) |
+| `ci` | | | | `ci.detected_jenkins`, `ci.detected_gitlab_ci`, `ci.detected_azure_pipelines`, `ci.detected_circleci`, `ci.detected_bitbucket_pipelines`, `ci.detected_travis_ci`, `ci.detected_drone`, `ci.detected_buildkite`, `ci.detected_teamcity` (Core, once per repository and Core run, when a repository with no GitHub Actions workflows has that CI's files at its root; the repository is not sent, only remembered in memory to count it once) |
 | `github` | `github.manager` | `github.connect`, `github.enterprise_server` | `github.open_on_github` (any Open on GitHub link) | `github.sync_failed`, `github.rate_limited`, `github.token_rejected` (Core, once when a workspace's sync turns to that outcome, not on every retry) |
 | `settings` | | `settings.account`, `settings.runs`, `settings.notifications`, `settings.pull_requests`, `settings.tools`, `settings.mcp`, `settings.storage`, `settings.privacy`, `settings.about` | | |
 | `search` | | `search.global` | | |
 | `notifications` | | `notifications.panel` | | `notifications.delivered` |
 | `pull_requests` | | `pull_requests.menu_bar` | | |
 | `app` | | `app.bug_report` | `app.report_bug` (a prefilled issue page opens) | `app.core_restarted` |
+
+The activation funnel is four counters read together: `async:workspaces.first_opened`, `action:local_run.clicked`, `action:local_run.run` and the `async:local_run.*` results. The CI counters carry the CI type in the name and nothing else: no repository, owner, host or path, and the check reads only which root files exist. Both groups are `full` only, like every usage counter.
 
 Adding an event later is a proto value, a row here, and the call where it happens; a new area is also added to the Core's list.
 

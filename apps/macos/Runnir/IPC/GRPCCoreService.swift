@@ -337,7 +337,34 @@ struct GRPCCoreService: CoreServicing {
             changes: activity.changes.map(map), concurrencyHints: activity.concurrencyHints.map(map),
             cachedRuns: Int(activity.cachedRuns), historyComplete: activity.historyComplete,
             savings: activity.savings.compactMap(map),
-            storageNotice: activity.hasStorageNotice ? map(activity.storageNotice) : nil)
+            storageNotice: activity.hasStorageNotice ? map(activity.storageNotice) : nil,
+            actionsState: Self.map(activity.actionsState), otherCI: Self.map(activity.otherCi))
+    }
+
+    static func map(_ ci: Runnir_Core_V1_OtherCi) -> CoreOtherCI? {
+        switch ci {
+        case .jenkins: .jenkins
+        case .gitlabCi: .gitLabCI
+        case .azurePipelines: .azurePipelines
+        case .circleci: .circleCI
+        case .bitbucketPipelines: .bitbucketPipelines
+        case .travisCi: .travisCI
+        case .drone: .drone
+        case .buildkite: .buildkite
+        case .teamcity: .teamCity
+        default: nil
+        }
+    }
+
+    private static func map(_ state: Runnir_Core_V1_ActionsState) -> CoreActionsState {
+        switch state {
+        case .hasRuns: .hasRuns
+        case .noRuns: .noRuns
+        case .noWorkflows: .noWorkflows
+        case .disabled: .disabled
+        case .listFailed: .listFailed
+        default: .unknown
+        }
     }
 
     static func map(_ notice: Runnir_Core_V1_StorageNotice) -> CoreStorageNotice {
@@ -591,9 +618,47 @@ struct GRPCCoreService: CoreServicing {
                 case .missing: .missing
                 default: .unknown
                 }
-                return CoreGitHubTokenCheck.Item(name: check.name, state: state, detail: check.detail)
+                return CoreGitHubTokenCheck.Item(name: check.name, state: state, detail: check.detail,
+                                                 requirement: check.key.isEmpty ? nil : Self.map(check, title: check.name))
             },
             suitable: response.suitable)
+    }
+
+    func gitHubTokenSetup(server: GitHubServerRef) async throws -> CoreGitHubTokenSetup {
+        let response = try await call {
+            try await client.getGitHubTokenSetup(.with {
+                if !server.isDotCom {
+                    $0.server = Self.message(server)
+                    // The host alone loses a port; the Core uses the URL only where it names this server.
+                    if let webURL = server.webURL { $0.webURL = webURL.absoluteString }
+                }
+            }, options: Self.options(.seconds(15)))
+        }
+        guard let url = URL(string: response.url) else { throw CoreServiceError.invalidArgument("token form URL") }
+        let reason: CoreGitHubTokenSetup.Reason = switch response.reason {
+        case .serverTooOld: .serverTooOld
+        case .versionUnknown: .versionUnknown
+        default: .none
+        }
+        return CoreGitHubTokenSetup(kind: Self.map(response.kind), url: url,
+                                    requirements: response.requirements.map(Self.map), reason: reason)
+    }
+
+    private static func map(_ requirement: Runnir_Core_V1_GitHubRequirement) -> CoreGitHubRequirement {
+        CoreGitHubRequirement(key: requirement.key, title: requirement.title, access: map(requirement.access),
+                              why: requirement.why, breaks: requirement.breaks)
+    }
+
+    private static func map(_ check: Runnir_Core_V1_GitHubTokenCheck, title: String) -> CoreGitHubRequirement {
+        CoreGitHubRequirement(key: check.key, title: title, access: map(check.access), why: check.why, breaks: check.breaks)
+    }
+
+    private static func map(_ access: Runnir_Core_V1_GithubPermissionAccess) -> CoreGitHubRequirement.Access {
+        switch access {
+        case .read: .read
+        case .write: .write
+        default: .none
+        }
     }
 
     static func map(_ kind: Runnir_Core_V1_GithubCredentialKind) -> CoreGitHubCredentialKind {
@@ -686,7 +751,7 @@ struct GRPCCoreService: CoreServicing {
                 $0.target(target)
             }, options: Self.options(Self.callTimeout))
         }
-        return CoreGitHubResult(access: Self.map(response.status), items: response.workflows.map(Self.map))
+        return CoreGitHubResult(access: Self.map(response.status), items: response.workflows.map(Self.map), otherCI: Self.map(response.otherCi))
     }
 
     func gitHubRepository(target: CoreGitHubTarget) async throws -> CoreGitHubRepository {

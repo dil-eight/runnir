@@ -55,7 +55,7 @@ func TestAClassicTokenNeedsTheRepoScope(t *testing.T) {
 	}
 	scopes = "public_repo"
 	check, _ = client.CheckToken(context.Background(), "ghp_checked")
-	if check.Suitable || !strings.Contains(states(check), "Scope repo=missing") || !strings.Contains(check.Checks[1].Detail, "public_repo only") {
+	if check.Suitable || !strings.Contains(states(check), "repo=missing") || !strings.Contains(check.Checks[1].Detail, "public_repo only") {
 		t.Fatalf("public_repo = %+v", check)
 	}
 	// The held token is not touched.
@@ -74,6 +74,8 @@ func TestAFineGrainedTokenIsReadInItsFirstRepository(t *testing.T) {
 			_, _ = w.Write([]byte(`[{"full_name":"o/r"},{"full_name":"o/s"}]`))
 		case "/repos/o/r/actions/runs":
 			_, _ = w.Write([]byte(`{"total_count":0,"workflow_runs":[]}`))
+		case "/repos/o/r/pulls":
+			_, _ = w.Write([]byte(`[]`))
 		case "/repos/o/r/branches":
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(`{"message":"Resource not accessible by personal access token"}`))
@@ -85,7 +87,7 @@ func TestAFineGrainedTokenIsReadInItsFirstRepository(t *testing.T) {
 	if err != nil || check.Kind != TokenFineGrained || check.Repositories != 2 || check.Suitable {
 		t.Fatalf("check = %+v, %v", check, err)
 	}
-	want := "GitHub accepts the token=ok, Repository access=ok, Actions (read)=ok, Contents (read)=missing, Actions (write)=unknown, Single sign-on=missing"
+	want := "GitHub accepts the token=ok, Repository access=ok, Actions=unknown, Contents=missing, Pull requests=ok, Single sign-on=missing"
 	if got := states(check); got != want {
 		t.Fatalf("states = %s", got)
 	}
@@ -103,7 +105,7 @@ func TestAFineGrainedTokenWithoutRepositoriesIsNotSuitable(t *testing.T) {
 		_, _ = w.Write([]byte(`[]`))
 	})
 	check, err := client.CheckToken(context.Background(), "github_pat_empty")
-	if err != nil || check.Suitable || states(check) != "GitHub accepts the token=ok, Repository access=missing" {
+	if err != nil || check.Suitable || states(check) != "GitHub accepts the token=ok, Repository access=missing, Actions=unknown, Contents=unknown, Pull requests=unknown" {
 		t.Fatalf("check = %+v, %v", check, err)
 	}
 }

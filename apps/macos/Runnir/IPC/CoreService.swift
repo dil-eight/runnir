@@ -230,6 +230,8 @@ protocol CoreServicing: Sendable {
     func setGitHubCredential(_ token: String?, server: GitHubServerRef) async throws -> CoreGitHubCredentialKind?
     /// What a token can do on a server; the held tokens are not changed.
     func checkGitHubToken(_ token: String, server: GitHubServerRef) async throws -> CoreGitHubTokenCheck
+    /// The token form to open for a server, and the rights to tick in it.
+    func gitHubTokenSetup(server: GitHubServerRef) async throws -> CoreGitHubTokenSetup
     /// The user's open pull requests on one server with their CI, and those
     /// closed since.
     func listPullRequests(server: String, closedSince: Date) async throws -> CorePullRequests
@@ -357,6 +359,10 @@ extension CoreServicing {
 
     func checkGitHubToken(_ token: String) async throws -> CoreGitHubTokenCheck {
         try await checkGitHubToken(token, server: .dotCom)
+    }
+
+    func gitHubTokenSetup() async throws -> CoreGitHubTokenSetup {
+        try await gitHubTokenSetup(server: .dotCom)
     }
 
     func gitHubRepository(repositoryID: String) async throws -> CoreGitHubRepository {

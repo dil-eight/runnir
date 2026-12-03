@@ -429,6 +429,19 @@ internal enum Runnir_Core_V1_RunnirCore: Sendable {
                 type: .unary
             )
         }
+        /// Namespace for "GetGitHubTokenSetup" metadata.
+        internal enum GetGitHubTokenSetup: Sendable {
+            /// Request type for "GetGitHubTokenSetup".
+            internal typealias Input = Runnir_Core_V1_GetGitHubTokenSetupRequest
+            /// Response type for "GetGitHubTokenSetup".
+            internal typealias Output = Runnir_Core_V1_GetGitHubTokenSetupResponse
+            /// Descriptor for "GetGitHubTokenSetup".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "runnir.core.v1.RunnirCore"),
+                method: "GetGitHubTokenSetup",
+                type: .unary
+            )
+        }
         /// Namespace for "ListPullRequests" metadata.
         internal enum ListPullRequests: Sendable {
             /// Request type for "ListPullRequests".
@@ -878,6 +891,7 @@ internal enum Runnir_Core_V1_RunnirCore: Sendable {
             SetGitHubCredential.descriptor,
             ClearGitHubCredential.descriptor,
             CheckGitHubToken.descriptor,
+            GetGitHubTokenSetup.descriptor,
             ListPullRequests.descriptor,
             ListWatchedRuns.descriptor,
             GetGitHubOrigins.descriptor,
@@ -1504,6 +1518,26 @@ extension Runnir_Core_V1_RunnirCore {
             request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_CheckGitHubTokenRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_CheckGitHubTokenResponse>
+
+        /// Handle the "GetGitHubTokenSetup" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > How to create a token Runnir can use: the form to open, pre-filled, and
+        /// > the checklist of rights to tick. The checklist, the link and
+        /// > CheckGitHubToken all come from the Core's one list of rights.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Runnir_Core_V1_GetGitHubTokenSetupRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Runnir_Core_V1_GetGitHubTokenSetupResponse` messages.
+        func getGitHubTokenSetup(
+            request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>
 
         /// Handle the "ListPullRequests" method.
         ///
@@ -2702,6 +2736,26 @@ extension Runnir_Core_V1_RunnirCore {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_CheckGitHubTokenResponse>
 
+        /// Handle the "GetGitHubTokenSetup" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > How to create a token Runnir can use: the form to open, pre-filled, and
+        /// > the checklist of rights to tick. The checklist, the link and
+        /// > CheckGitHubToken all come from the Core's one list of rights.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_GetGitHubTokenSetupRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Runnir_Core_V1_GetGitHubTokenSetupResponse` message.
+        func getGitHubTokenSetup(
+            request: GRPCCore.ServerRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>
+
         /// Handle the "ListPullRequests" method.
         ///
         /// > Source IDL Documentation:
@@ -3898,6 +3952,26 @@ extension Runnir_Core_V1_RunnirCore {
             context: GRPCCore.ServerContext
         ) async throws -> Runnir_Core_V1_CheckGitHubTokenResponse
 
+        /// Handle the "GetGitHubTokenSetup" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > How to create a token Runnir can use: the form to open, pre-filled, and
+        /// > the checklist of rights to tick. The checklist, the link and
+        /// > CheckGitHubToken all come from the Core's one list of rights.
+        ///
+        /// - Parameters:
+        ///   - request: A `Runnir_Core_V1_GetGitHubTokenSetupRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Runnir_Core_V1_GetGitHubTokenSetupResponse` to respond with.
+        func getGitHubTokenSetup(
+            request: Runnir_Core_V1_GetGitHubTokenSetupRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Runnir_Core_V1_GetGitHubTokenSetupResponse
+
         /// Handle the "ListPullRequests" method.
         ///
         /// > Source IDL Documentation:
@@ -4866,6 +4940,17 @@ extension Runnir_Core_V1_RunnirCore.StreamingServiceProtocol {
             }
         )
         router.registerHandler(
+            forMethod: Runnir_Core_V1_RunnirCore.Method.GetGitHubTokenSetup.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_GetGitHubTokenSetupRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_GetGitHubTokenSetupResponse>(),
+            handler: { request, context in
+                try await self.getGitHubTokenSetup(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
             forMethod: Runnir_Core_V1_RunnirCore.Method.ListPullRequests.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListPullRequestsRequest>(),
             serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListPullRequestsResponse>(),
@@ -5558,6 +5643,17 @@ extension Runnir_Core_V1_RunnirCore.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_CheckGitHubTokenResponse> {
         let response = try await self.checkGitHubToken(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func getGitHubTokenSetup(
+        request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse> {
+        let response = try await self.getGitHubTokenSetup(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -6320,6 +6416,19 @@ extension Runnir_Core_V1_RunnirCore.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_CheckGitHubTokenResponse> {
         return GRPCCore.ServerResponse<Runnir_Core_V1_CheckGitHubTokenResponse>(
             message: try await self.checkGitHubToken(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func getGitHubTokenSetup(
+        request: GRPCCore.ServerRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse> {
+        return GRPCCore.ServerResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>(
+            message: try await self.getGitHubTokenSetup(
                 request: request.message,
                 context: context
             ),
@@ -7479,6 +7588,31 @@ extension Runnir_Core_V1_RunnirCore {
             deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_CheckGitHubTokenResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_CheckGitHubTokenResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "GetGitHubTokenSetup" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > How to create a token Runnir can use: the form to open, pre-filled, and
+        /// > the checklist of rights to tick. The checklist, the link and
+        /// > CheckGitHubToken all come from the Core's one list of rights.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_GetGitHubTokenSetupRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_GetGitHubTokenSetupRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_GetGitHubTokenSetupResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func getGitHubTokenSetup<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_GetGitHubTokenSetupResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "ListPullRequests" method.
@@ -9333,6 +9467,42 @@ extension Runnir_Core_V1_RunnirCore {
             try await self.client.unary(
                 request: request,
                 descriptor: Runnir_Core_V1_RunnirCore.Method.CheckGitHubToken.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "GetGitHubTokenSetup" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > How to create a token Runnir can use: the form to open, pre-filled, and
+        /// > the checklist of rights to tick. The checklist, the link and
+        /// > CheckGitHubToken all come from the Core's one list of rights.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_GetGitHubTokenSetupRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_GetGitHubTokenSetupRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_GetGitHubTokenSetupResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func getGitHubTokenSetup<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_GetGitHubTokenSetupResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Runnir_Core_V1_RunnirCore.Method.GetGitHubTokenSetup.descriptor,
                 serializer: serializer,
                 deserializer: deserializer,
                 options: options,
@@ -11382,6 +11552,37 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
         )
     }
 
+    /// Call the "GetGitHubTokenSetup" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > How to create a token Runnir can use: the form to open, pre-filled, and
+    /// > the checklist of rights to tick. The checklist, the link and
+    /// > CheckGitHubToken all come from the Core's one list of rights.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Runnir_Core_V1_GetGitHubTokenSetupRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func getGitHubTokenSetup<Result>(
+        request: GRPCCore.ClientRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.getGitHubTokenSetup(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_GetGitHubTokenSetupRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_GetGitHubTokenSetupResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
     /// Call the "ListPullRequests" method.
     ///
     /// > Source IDL Documentation:
@@ -13381,6 +13582,41 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
             metadata: metadata
         )
         return try await self.checkGitHubToken(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "GetGitHubTokenSetup" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > How to create a token Runnir can use: the form to open, pre-filled, and
+    /// > the checklist of rights to tick. The checklist, the link and
+    /// > CheckGitHubToken all come from the Core's one list of rights.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func getGitHubTokenSetup<Result>(
+        _ message: Runnir_Core_V1_GetGitHubTokenSetupRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_GetGitHubTokenSetupResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Runnir_Core_V1_GetGitHubTokenSetupRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.getGitHubTokenSetup(
             request: request,
             options: options,
             onResponse: handleResponse

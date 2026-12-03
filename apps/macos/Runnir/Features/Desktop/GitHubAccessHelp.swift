@@ -174,9 +174,9 @@ struct GitHubAccessHelp: Equatable, Identifiable {
             return GitHubAccessHelp(title: "This token can't see \(name)", message: message, fix: .editToken(settings))
         case .permissionMissing:
             if purpose != .read, details?.canPush == false { return noWriteAccess(name, purpose: purpose) }
-            let message = credential == .fineGrained
-                ? "To \(purpose.phrase) in \(name), a fine-grained token needs Actions: Read and write, Contents: Read-only and Pull requests: Read-only for it."
-                : "To \(purpose.phrase) in \(name), the token needs the repo scope."
+            // The rights themselves are the Core's list; the token form that
+            // asks for all of them is the Create Token button.
+            let message = "To \(purpose.phrase) in \(name), the token lacks a permission Runnir needs. Sign out, then connect again with a new token: Create Token on GitHub opens a form with every permission filled in."
             return GitHubAccessHelp(title: "The token lacks a permission", message: message, fix: .editToken(settings))
         default:
             return nil

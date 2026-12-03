@@ -116,6 +116,11 @@ func (s *service) ListGitHubWorkflows(ctx context.Context, request *corev1.ListG
 	for _, w := range workflows {
 		out.Workflows = append(out.Workflows, &corev1.GitHubWorkflow{Id: w.ID, Name: w.Name, Path: w.Path, State: w.State, HtmlUrl: w.HTMLURL})
 	}
+	// No workflow: another CI system may be the reason, seen in the root.
+	if fetchErr == nil && len(workflows) == 0 {
+		out.OtherCi = s.remoteOtherCI(ctx, target.account.Client, target.owner, target.name,
+			"remote:"+request.GetGithubServer()+"/"+target.owner+"/"+target.name)
+	}
 	return out, nil
 }
 
@@ -453,9 +458,48 @@ func (s *service) CheckGitHubToken(ctx context.Context, request *corev1.CheckGit
 		case github.CheckUnknown:
 			state = corev1.GithubTokenCheckState_GITHUB_TOKEN_CHECK_STATE_UNKNOWN
 		}
-		out.Checks = append(out.Checks, &corev1.GitHubTokenCheck{Name: item.Name, State: state, Detail: item.Detail})
+		out.Checks = append(out.Checks, &corev1.GitHubTokenCheck{Name: item.Name, State: state, Detail: item.Detail,
+			Key: item.Key, Access: permissionAccess(item.Access), Why: item.Why, Breaks: item.Breaks})
 	}
 	return out, nil
+}
+
+// GetGitHubTokenSetup says which token form to open for a server and what to
+// tick in it. An Enterprise server is asked for its version; github.com is
+// not.
+func (s *service) GetGitHubTokenSetup(ctx context.Context, request *corev1.GetGitHubTokenSetupRequest) (*corev1.GetGitHubTokenSetupResponse, error) {
+	server := serverFrom(request.GetServer())
+	checker, err := s.accounts.Checker(server)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "not a valid GitHub server")
+	}
+	if server.ID == "" {
+		dotcom, _ := s.accounts.Get("")
+		server = dotcom.Server
+	}
+	setup := checker.TokenSetupFor(ctx, server, request.GetWebUrl())
+	out := &corev1.GetGitHubTokenSetupResponse{Kind: credentialKind(setup.Kind), Url: setup.URL}
+	switch setup.Reason {
+	case github.SetupServerTooOld:
+		out.Reason = corev1.GithubTokenSetupReason_GITHUB_TOKEN_SETUP_REASON_SERVER_TOO_OLD
+	case github.SetupVersionUnknown:
+		out.Reason = corev1.GithubTokenSetupReason_GITHUB_TOKEN_SETUP_REASON_VERSION_UNKNOWN
+	}
+	for _, r := range setup.Requirements {
+		out.Requirements = append(out.Requirements, &corev1.GitHubRequirement{
+			Key: r.Key, Title: r.Title, Access: permissionAccess(r.Access), Why: r.Why, Breaks: r.Breaks})
+	}
+	return out, nil
+}
+
+func permissionAccess(access github.Access) corev1.GithubPermissionAccess {
+	switch access {
+	case github.AccessRead:
+		return corev1.GithubPermissionAccess_GITHUB_PERMISSION_ACCESS_READ
+	case github.AccessWrite:
+		return corev1.GithubPermissionAccess_GITHUB_PERMISSION_ACCESS_WRITE
+	}
+	return corev1.GithubPermissionAccess_GITHUB_PERMISSION_ACCESS_UNSPECIFIED
 }
 
 func credentialKind(kind github.TokenKind) corev1.GithubCredentialKind {

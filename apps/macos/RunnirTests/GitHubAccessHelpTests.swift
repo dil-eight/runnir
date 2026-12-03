@@ -74,10 +74,10 @@ struct GitHubAccessHelpTests {
 
         let classic = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .run, details: details(canPush: true), credential: .classic)
         #expect(classic?.fix == .editToken(GitHubTokenAdvice.classicSettingsURL))
-        #expect(classic?.message.contains("repo scope") == true)
+        #expect(classic?.message.contains("Create Token on GitHub") == true)
 
         let actions = GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .change, details: details(canPush: true), credential: .fineGrained)
-        #expect(actions?.message.contains("Actions: Read and write") == true)
+        #expect(actions?.message.contains("Create Token on GitHub") == true)
 
         // The user's own rights are still the user's own.
         #expect(GitHubAccessHelp.forAccess(.permissionMissing, repository: "o/r", purpose: .run, details: details(canPush: false),
@@ -190,5 +190,102 @@ struct EnterpriseAccessHelpTests {
         pr.server = company.id
         #expect(PullRequestRow.subtitle(pr, serverHost: "github.company.com") == "github.company.com · org/app #3 · CI passed")
         #expect(PullRequestRow.subtitle(pr, serverHost: nil) == "org/app #3 · CI passed")
+    }
+}
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct GitHubTokenSetupTests {
+    @Test func theHubPassesOnWhatTheCoreSays() async {
+        let (hub, provider) = await makeReadyHub()
+        #expect(await hub.gitHubTokenSetup() == nil)
+        let setup = CoreGitHubTokenSetup(
+            kind: .fineGrained, url: URL(string: "https://github.com/settings/personal-access-tokens/new?name=Runnir")!,
+            requirements: [CoreGitHubRequirement(key: "actions", title: "Actions", access: .write, why: "w", breaks: "b")], reason: .none)
+        provider.core.tokenSetup = setup
+        #expect(await hub.gitHubTokenSetup() == setup)
+    }
+
+    @Test func everyKeyTheCoreSendsHasATranslatableText() {
+        for key in ["actions", "contents", "pull_requests", "repo"] {
+            let requirement = CoreGitHubRequirement(key: key, title: key, access: .read, why: "core why", breaks: "core breaks")
+            #expect(GitHubRequirementText.why(requirement) != "core why", "\(key) why")
+            #expect(GitHubRequirementText.breaks(requirement) != "core breaks", "\(key) breaks")
+        }
+        let unknown = CoreGitHubRequirement(key: "new_right", title: "New", access: .read, why: "core why", breaks: "core breaks")
+        #expect(GitHubRequirementText.why(unknown) == "core why")
+    }
+
+    @Test func aWriteRightStaysUnknownAndAMissingOneSaysWhatBreaks() {
+        let actions = CoreGitHubRequirement(key: "actions", title: "Actions", access: .write, why: "", breaks: "")
+        let unknown = CoreGitHubTokenCheck.Item(name: "Actions", state: .unknown, detail: "", requirement: actions)
+        #expect(GitHubRequirementText.note(unknown, requirement: actions)?.contains("Read and write") == true)
+        let missing = CoreGitHubTokenCheck.Item(name: "Actions", state: .missing, detail: "", requirement: actions)
+        #expect(GitHubRequirementText.note(missing, requirement: actions) == GitHubRequirementText.breaks(actions))
+        let passed = CoreGitHubTokenCheck.Item(name: "Actions", state: .passed, detail: "", requirement: actions)
+        #expect(GitHubRequirementText.note(passed, requirement: actions) == nil)
+    }
+}
+
+@Suite(.timeLimit(.minutes(1)))
+struct ActionsEmptyStateTests {
+    @Test func everyEmptyCaseSaysWhatIsTheMatterAndTheOthersSayNothing() {
+        let empties: [CoreActionsState] = [.noWorkflows, .noRuns, .disabled, .listFailed]
+        var titles = Set<String>()
+        for state in empties {
+            #expect(state.isEmpty)
+            let words = ActionsEmptyState.words(state)
+            #expect(words != nil, "\(state)")
+            if let words {
+                #expect(!String(localized: words.detail).isEmpty)
+                titles.insert(String(localized: words.title))
+            }
+        }
+        #expect(titles.count == empties.count, "no two cases share a title")
+        for state in [CoreActionsState.unknown, .hasRuns] {
+            #expect(!state.isEmpty)
+            #expect(ActionsEmptyState.words(state) == nil)
+        }
+    }
+
+    @Test func noWorkflowsIsNotSaidOfADisabledOrFailedList() {
+        #expect(String(localized: ActionsEmptyState.words(.noWorkflows)!.title).contains("no GitHub Actions workflows"))
+        #expect(!String(localized: ActionsEmptyState.words(.disabled)!.title).contains("no GitHub Actions workflows"))
+        #expect(!String(localized: ActionsEmptyState.words(.listFailed)!.title).contains("no GitHub Actions workflows"))
+    }
+}
+
+@Suite("Another CI")
+struct OtherCITests {
+    @Test func theSupportRequestHoldsTheCINameAndTheVersionOnly() throws {
+        for ci in CoreOtherCI.allCases {
+            let request = CISupportRequest(ci: ci, appVersion: "1.2.3 (45)")
+            let url = request.url
+            #expect(url.host() == "github.com")
+            #expect(url.path().hasSuffix("/issues/new"))
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            #expect(Set(items.map(\.name)) == ["title", "body"])
+            let text = items.compactMap(\.value).joined(separator: "\n")
+            #expect(text.contains(ci.name))
+            #expect(text.contains("1.2.3 (45)"))
+            // Nothing else is in the text: strip the two known values and the
+            // fixed words, and no owner, repository, host or path is left.
+            let rest = text.replacingOccurrences(of: ci.name, with: "").replacingOccurrences(of: "1.2.3 (45)", with: "")
+            for forbidden in ["/", "@", "http", ".git", "Users"] {
+                #expect(!rest.contains(forbidden), "\(ci.name): \(forbidden)")
+            }
+        }
+    }
+
+    @Test func everyCIHasAName() {
+        let names = CoreOtherCI.allCases.map(\.name)
+        #expect(Set(names).count == names.count)
+        #expect(names.allSatisfy { !$0.isEmpty })
+    }
+
+    @Test func theSentenceNamesTheCIAndGitHubActions() {
+        let sentence = OtherCIWords.sentence(.jenkins)
+        #expect(sentence.contains("Jenkins"))
+        #expect(OtherCIWords.buttonTitle(.gitLabCI).contains("GitLab CI"))
     }
 }

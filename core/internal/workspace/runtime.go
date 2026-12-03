@@ -76,7 +76,28 @@ type Snapshot struct {
 	// PullRequestsAccess is the last pull request read's outcome once a pass
 	// ran in this process; UNSPECIFIED before.
 	PullRequestsAccess corev1.GithubAccess
+	// Actions says why a repository shows no workflows when GitHub said so:
+	// turned off, or the list could not be read. Known once a pass ran in
+	// this process.
+	Actions ActionsProblem
 }
+
+// ActionsProblem is what the last pass found wrong with the repository's
+// workflow list, apart from access to GitHub itself.
+type ActionsProblem int
+
+const (
+	ActionsFine ActionsProblem = iota
+	// ActionsDisabled: GitHub Actions is turned off for the repository.
+	ActionsDisabled
+	// ActionsListFailed: GitHub answered the workflow list with an error
+	// although the runs could be read.
+	ActionsListFailed
+)
+
+// actionsProbeEvery bounds how often an empty repository is asked whether
+// Actions is turned on.
+const actionsProbeEvery = 10 * time.Minute
 
 type config struct {
 	store     *store.Store
@@ -125,6 +146,10 @@ type Runtime struct {
 	// when someone asks for a refresh.
 	pullsRefused   bool
 	pullsRefusedAt time.Time
+	// actions is the last pass's finding; actionsProbedAt when an empty
+	// repository was last asked whether Actions is on.
+	actions         ActionsProblem
+	actionsProbedAt time.Time
 }
 
 func newRuntime(workspaceID, repositoryID string, resolve Resolver, cfg config) *Runtime {
@@ -351,10 +376,19 @@ func (r *Runtime) read(resolve Resolver) (store.Pass, *Target) {
 	switch {
 	case errors.Is(err, github.ErrNotModified):
 		p.Workflows = &store.WorkflowsUpdate{NotModified: true, ETag: tags.Workflows}
+		// Unchanged lists are counted from the cache; a refusal of the list
+		// found earlier is over, as GitHub answers it again.
+		r.setActions(r.actionsProblem(client, target, -1, p.Runs))
+	case errors.Is(err, github.ErrPermissionMissing), errors.Is(err, github.ErrNotVisible):
+		// The runs could be read: the repository is reachable, only its
+		// workflow list is refused. The pass goes on without it, and the
+		// cache keeps the workflows it had.
+		r.setActions(ActionsListFailed)
 	case err != nil:
 		return r.failed(p, target, err), &target
 	default:
 		p.Workflows = &store.WorkflowsUpdate{Workflows: workflows, ETag: workflowsTag}
+		r.setActions(r.actionsProblem(client, target, len(workflows), p.Runs))
 	}
 	r.mu.Lock()
 	refused := r.pullsRefused && r.cfg.now().Sub(r.pullsRefusedAt) < r.cfg.intervals.PullsRetry
@@ -377,6 +411,60 @@ func (r *Runtime) read(resolve Resolver) (store.Pass, *Target) {
 	}
 	p.At, p.OK, p.Access = r.cfg.now(), true, int32(corev1.GithubAccess_GITHUB_ACCESS_OK)
 	return p, &target
+}
+
+func (r *Runtime) setActions(problem ActionsProblem) {
+	r.mu.Lock()
+	r.actions = problem
+	r.mu.Unlock()
+}
+
+// actionsProblem tells, for a repository with neither workflows nor runs,
+// whether Actions is turned off. A repository that has either is fine, and
+// GitHub's answer is asked for at most every actionsProbeEvery, whether or
+// not the lists changed since the last pass. listed is the number of
+// workflows read now, or -1 when GitHub said they are unchanged; unchanged
+// runs likewise. What did not change is counted from the cache.
+func (r *Runtime) actionsProblem(client *github.Client, target Target, listed int, runs *store.RunsUpdate) ActionsProblem {
+	workflows, runCount := listed, -1
+	if runs != nil && !runs.NotModified {
+		runCount = len(runs.Runs)
+	}
+	if workflows < 0 || runCount < 0 {
+		cached, err := r.cfg.store.Activity(r.ctx, 1)
+		if err != nil {
+			r.mu.Lock()
+			last := r.actions
+			r.mu.Unlock()
+			return last
+		}
+		if workflows < 0 {
+			workflows = len(cached.Workflows)
+		}
+		if runCount < 0 {
+			runCount = cached.CachedRuns
+		}
+	}
+	if workflows > 0 || runCount > 0 {
+		return ActionsFine
+	}
+	r.mu.Lock()
+	recently := !r.actionsProbedAt.IsZero() && r.cfg.now().Sub(r.actionsProbedAt) < actionsProbeEvery
+	last := r.actions
+	if !recently {
+		r.actionsProbedAt = r.cfg.now()
+	}
+	r.mu.Unlock()
+	if recently {
+		if last == ActionsDisabled {
+			return ActionsDisabled
+		}
+		return ActionsFine
+	}
+	if enabled, known := client.ActionsEnabled(r.ctx, target.Owner, target.Name); known && !enabled {
+		return ActionsDisabled
+	}
+	return ActionsFine
 }
 
 // refreshUnfinished reads again, one by one, at most maxRefreshed cached
@@ -437,6 +525,7 @@ func (r *Runtime) publish() {
 func (r *Runtime) Snapshot(ctx context.Context, limit int) (Snapshot, error) {
 	r.mu.Lock()
 	resolve, syncing, live, passed := r.resolve, r.syncing, r.live, r.finished > 0
+	actions := r.actions
 	r.mu.Unlock()
 	a, err := r.cfg.store.Activity(ctx, store.MaxRuns)
 	if err != nil {
@@ -452,6 +541,7 @@ func (r *Runtime) Snapshot(ctx context.Context, limit int) (Snapshot, error) {
 	if passed {
 		snap.Access, snap.RetryAfter = corev1.GithubAccess(a.Access), a.RetryAfter
 		snap.PullRequestsAccess = corev1.GithubAccess(a.PullRequestsAccess)
+		snap.Actions = actions
 	}
 	target, problem := resolve()
 	if problem != corev1.GithubAccess_GITHUB_ACCESS_OK {

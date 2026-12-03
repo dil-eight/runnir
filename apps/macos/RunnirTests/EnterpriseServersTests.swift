@@ -228,9 +228,6 @@ struct EnterpriseHubTests {
 struct EnterpriseServerFormTests {
     @Test func tokenLinksUseTheServersWebURL() {
         let web = URL(string: "https://github.company.com")!
-        #expect(GitHubTokenAdvice.newClassicURL(webURL: web).absoluteString == "https://github.company.com/settings/tokens/new?scopes=repo&description=Runnir")
-        #expect(GitHubTokenAdvice.newFineGrainedURL(webURL: web).absoluteString == "https://github.company.com/settings/personal-access-tokens/new")
-        #expect(GitHubTokenAdvice.newClassicURL.absoluteString == "https://github.com/settings/tokens/new?scopes=repo&description=Runnir")
         #expect(GitHubAccessHelp.tokenSettingsURL(.fineGrained, webURL: web).absoluteString == "https://github.company.com/settings/personal-access-tokens")
     }
 

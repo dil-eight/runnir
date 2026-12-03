@@ -322,6 +322,87 @@ nonisolated enum Runnir_Core_V1_GithubCredentialKind: SwiftProtobuf.Enum, Swift.
 
 }
 
+nonisolated enum Runnir_Core_V1_GithubPermissionAccess: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+  case read // = 1
+  case write // = 2
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .read
+    case 2: self = .write
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .read: return 1
+    case .write: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_GithubPermissionAccess] = [
+    .unspecified,
+    .read,
+    .write,
+  ]
+
+}
+
+/// Why the classic form is offered instead of a fine-grained one.
+nonisolated enum Runnir_Core_V1_GithubTokenSetupReason: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+
+  /// An Enterprise server older than 3.21, which has no pre-filled links.
+  case serverTooOld // = 1
+
+  /// The server did not tell its version.
+  case versionUnknown // = 2
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .serverTooOld
+    case 2: self = .versionUnknown
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .serverTooOld: return 1
+    case .versionUnknown: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_GithubTokenSetupReason] = [
+    .unspecified,
+    .serverTooOld,
+    .versionUnknown,
+  ]
+
+}
+
 nonisolated enum Runnir_Core_V1_GithubTokenCheckState: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -1270,6 +1351,71 @@ nonisolated enum Runnir_Core_V1_LocalJobState: SwiftProtobuf.Enum, Swift.CaseIte
 
 }
 
+/// Why a repository shows workflows and runs, or none. Worked out by the
+/// Core so that every screen tells the cases apart the same way.
+nonisolated enum Runnir_Core_V1_ActionsState: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+
+  /// Not known yet, or GitHub could not be read: the access banners say so.
+  case unspecified // = 0
+
+  /// At least one run is cached.
+  case hasRuns // = 1
+
+  /// Workflows exist (in the working tree or on GitHub), none has run yet.
+  case noRuns // = 2
+
+  /// No workflow in the working tree or on GitHub, and no run.
+  case noWorkflows // = 3
+
+  /// GitHub Actions is turned off for the repository.
+  case disabled // = 4
+
+  /// GitHub answered the list of workflows with an error although the
+  /// repository can be read.
+  case listFailed // = 5
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .hasRuns
+    case 2: self = .noRuns
+    case 3: self = .noWorkflows
+    case 4: self = .disabled
+    case 5: self = .listFailed
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .hasRuns: return 1
+    case .noRuns: return 2
+    case .noWorkflows: return 3
+    case .disabled: return 4
+    case .listFailed: return 5
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_ActionsState] = [
+    .unspecified,
+    .hasRuns,
+    .noRuns,
+    .noWorkflows,
+    .disabled,
+    .listFailed,
+  ]
+
+}
+
 nonisolated enum Runnir_Core_V1_SavingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -1709,6 +1855,24 @@ nonisolated enum Runnir_Core_V1_UsageEvent: SwiftProtobuf.Enum, Swift.CaseIterab
   case asyncAppCoreRestarted // = 51
   case overlaySettingsAbout // = 52
   case overlaySettingsMcp // = 53
+
+  /// The activation funnel: the first workspace the app ever opened, the
+  /// Run Locally button pressed (wherever it is), then the existing
+  /// ACTION_LOCAL_RUN_RUN (the run started) and ASYNC_LOCAL_RUN_* (it ended).
+  case actionLocalRunClicked // = 54
+  case asyncWorkspacesFirstOpened // = 55
+
+  /// Another CI system found in a repository that has no GitHub Actions
+  /// workflow: one counter per system, the system being the only thing said.
+  case asyncCiDetectedJenkins // = 56
+  case asyncCiDetectedGitlabCi // = 57
+  case asyncCiDetectedAzurePipelines // = 58
+  case asyncCiDetectedCircleci // = 59
+  case asyncCiDetectedBitbucketPipelines // = 60
+  case asyncCiDetectedTravisCi // = 61
+  case asyncCiDetectedDrone // = 62
+  case asyncCiDetectedBuildkite // = 63
+  case asyncCiDetectedTeamcity // = 64
   case UNRECOGNIZED(Int)
 
   init() {
@@ -1771,6 +1935,17 @@ nonisolated enum Runnir_Core_V1_UsageEvent: SwiftProtobuf.Enum, Swift.CaseIterab
     case 51: self = .asyncAppCoreRestarted
     case 52: self = .overlaySettingsAbout
     case 53: self = .overlaySettingsMcp
+    case 54: self = .actionLocalRunClicked
+    case 55: self = .asyncWorkspacesFirstOpened
+    case 56: self = .asyncCiDetectedJenkins
+    case 57: self = .asyncCiDetectedGitlabCi
+    case 58: self = .asyncCiDetectedAzurePipelines
+    case 59: self = .asyncCiDetectedCircleci
+    case 60: self = .asyncCiDetectedBitbucketPipelines
+    case 61: self = .asyncCiDetectedTravisCi
+    case 62: self = .asyncCiDetectedDrone
+    case 63: self = .asyncCiDetectedBuildkite
+    case 64: self = .asyncCiDetectedTeamcity
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -1831,6 +2006,17 @@ nonisolated enum Runnir_Core_V1_UsageEvent: SwiftProtobuf.Enum, Swift.CaseIterab
     case .asyncAppCoreRestarted: return 51
     case .overlaySettingsAbout: return 52
     case .overlaySettingsMcp: return 53
+    case .actionLocalRunClicked: return 54
+    case .asyncWorkspacesFirstOpened: return 55
+    case .asyncCiDetectedJenkins: return 56
+    case .asyncCiDetectedGitlabCi: return 57
+    case .asyncCiDetectedAzurePipelines: return 58
+    case .asyncCiDetectedCircleci: return 59
+    case .asyncCiDetectedBitbucketPipelines: return 60
+    case .asyncCiDetectedTravisCi: return 61
+    case .asyncCiDetectedDrone: return 62
+    case .asyncCiDetectedBuildkite: return 63
+    case .asyncCiDetectedTeamcity: return 64
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -1891,6 +2077,85 @@ nonisolated enum Runnir_Core_V1_UsageEvent: SwiftProtobuf.Enum, Swift.CaseIterab
     .asyncAppCoreRestarted,
     .overlaySettingsAbout,
     .overlaySettingsMcp,
+    .actionLocalRunClicked,
+    .asyncWorkspacesFirstOpened,
+    .asyncCiDetectedJenkins,
+    .asyncCiDetectedGitlabCi,
+    .asyncCiDetectedAzurePipelines,
+    .asyncCiDetectedCircleci,
+    .asyncCiDetectedBitbucketPipelines,
+    .asyncCiDetectedTravisCi,
+    .asyncCiDetectedDrone,
+    .asyncCiDetectedBuildkite,
+    .asyncCiDetectedTeamcity,
+  ]
+
+}
+
+/// Another CI system a repository without GitHub Actions workflows uses,
+/// from the files in its root.
+nonisolated enum Runnir_Core_V1_OtherCi: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+  case jenkins // = 1
+  case gitlabCi // = 2
+  case azurePipelines // = 3
+  case circleci // = 4
+  case bitbucketPipelines // = 5
+  case travisCi // = 6
+  case drone // = 7
+  case buildkite // = 8
+  case teamcity // = 9
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .jenkins
+    case 2: self = .gitlabCi
+    case 3: self = .azurePipelines
+    case 4: self = .circleci
+    case 5: self = .bitbucketPipelines
+    case 6: self = .travisCi
+    case 7: self = .drone
+    case 8: self = .buildkite
+    case 9: self = .teamcity
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .jenkins: return 1
+    case .gitlabCi: return 2
+    case .azurePipelines: return 3
+    case .circleci: return 4
+    case .bitbucketPipelines: return 5
+    case .travisCi: return 6
+    case .drone: return 7
+    case .buildkite: return 8
+    case .teamcity: return 9
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_OtherCi] = [
+    .unspecified,
+    .jenkins,
+    .gitlabCi,
+    .azurePipelines,
+    .circleci,
+    .bitbucketPipelines,
+    .travisCi,
+    .drone,
+    .buildkite,
+    .teamcity,
   ]
 
 }
@@ -2849,11 +3114,95 @@ nonisolated struct Runnir_Core_V1_GitHubTokenCheck: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// For a right, its title as GitHub's token form words it.
   var name: String = String()
 
   var state: Runnir_Core_V1_GithubTokenCheckState = .unspecified
 
   var detail: String = String()
+
+  /// Set when the row is one of the rights in the setup checklist: the same
+  /// fields as GitHubRequirement.
+  var key: String = String()
+
+  var access: Runnir_Core_V1_GithubPermissionAccess = .unspecified
+
+  var why: String = String()
+
+  var breaks: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// A right a token needs: a fine-grained permission or a classic scope.
+nonisolated struct Runnir_Core_V1_GitHubRequirement: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// GitHub's name for it: "actions", or the scope "repo".
+  var key: String = String()
+
+  /// As GitHub's token form names it: "Pull requests".
+  var title: String = String()
+
+  /// Unspecified for a classic scope.
+  var access: Runnir_Core_V1_GithubPermissionAccess = .unspecified
+
+  /// Why Runnir wants it, one phrase (English; the app translates by key).
+  var why: String = String()
+
+  /// What stops working without it (English; the app translates by key).
+  var breaks: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+nonisolated struct Runnir_Core_V1_GetGitHubTokenSetupRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The server the token is for; unset is github.com.
+  var server: Runnir_Core_V1_GithubServer {
+    get {_server ?? Runnir_Core_V1_GithubServer()}
+    set {_server = newValue}
+  }
+  /// Returns true if `server` has been explicitly set.
+  var hasServer: Bool {self._server != nil}
+  /// Clears the value of `server`. Subsequent reads from it will return its default value.
+  mutating func clearServer() {self._server = nil}
+
+  /// The web URL as the user wrote it, for an Enterprise server whose web
+  /// address has a port, which `server.web_host` leaves out. Used only when
+  /// it names that server's host; empty uses the host alone.
+  var webURL: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _server: Runnir_Core_V1_GithubServer? = nil
+}
+
+nonisolated struct Runnir_Core_V1_GetGitHubTokenSetupResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// GITHUB_CREDENTIAL_KIND_FINE_GRAINED or GITHUB_CREDENTIAL_KIND_CLASSIC.
+  var kind: Runnir_Core_V1_GithubCredentialKind = .unspecified
+
+  /// The new-token form on the server's web host, pre-filled.
+  var url: String = String()
+
+  var requirements: [Runnir_Core_V1_GitHubRequirement] = []
+
+  var reason: Runnir_Core_V1_GithubTokenSetupReason = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3497,6 +3846,10 @@ nonisolated struct Runnir_Core_V1_ListGitHubWorkflowsResponse: Sendable {
   mutating func clearStatus() {self._status = nil}
 
   var workflows: [Runnir_Core_V1_GitHubWorkflow] = []
+
+  /// Set when the repository has no workflow and its root (read with one
+  /// request) shows another CI system.
+  var otherCi: Runnir_Core_V1_OtherCi = .unspecified
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5833,6 +6186,19 @@ nonisolated struct Runnir_Core_V1_WorkspaceActivity: @unchecked Sendable {
   /// Clears the value of `storageNotice`. Subsequent reads from it will return its default value.
   mutating func clearStorageNotice() {_uniqueStorage()._storageNotice = nil}
 
+  /// What the screens say when the repository has nothing to show.
+  var actionsState: Runnir_Core_V1_ActionsState {
+    get {_storage._actionsState}
+    set {_uniqueStorage()._actionsState = newValue}
+  }
+
+  /// Set with ACTIONS_STATE_NO_WORKFLOWS when the working tree's root shows
+  /// another CI system.
+  var otherCi: Runnir_Core_V1_OtherCi {
+    get {_storage._otherCi}
+    set {_uniqueStorage()._otherCi = newValue}
+  }
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -6906,6 +7272,14 @@ nonisolated extension Runnir_Core_V1_GithubCredentialKind: SwiftProtobuf._ProtoN
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GITHUB_CREDENTIAL_KIND_UNSPECIFIED\0\u{1}GITHUB_CREDENTIAL_KIND_APP_USER\0\u{1}GITHUB_CREDENTIAL_KIND_CLASSIC\0\u{1}GITHUB_CREDENTIAL_KIND_FINE_GRAINED\0\u{1}GITHUB_CREDENTIAL_KIND_OAUTH\0\u{1}GITHUB_CREDENTIAL_KIND_OTHER\0")
 }
 
+nonisolated extension Runnir_Core_V1_GithubPermissionAccess: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GITHUB_PERMISSION_ACCESS_UNSPECIFIED\0\u{1}GITHUB_PERMISSION_ACCESS_READ\0\u{1}GITHUB_PERMISSION_ACCESS_WRITE\0")
+}
+
+nonisolated extension Runnir_Core_V1_GithubTokenSetupReason: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GITHUB_TOKEN_SETUP_REASON_UNSPECIFIED\0\u{1}GITHUB_TOKEN_SETUP_REASON_SERVER_TOO_OLD\0\u{1}GITHUB_TOKEN_SETUP_REASON_VERSION_UNKNOWN\0")
+}
+
 nonisolated extension Runnir_Core_V1_GithubTokenCheckState: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GITHUB_TOKEN_CHECK_STATE_UNSPECIFIED\0\u{1}GITHUB_TOKEN_CHECK_STATE_PASSED\0\u{1}GITHUB_TOKEN_CHECK_STATE_MISSING\0\u{1}GITHUB_TOKEN_CHECK_STATE_UNKNOWN\0")
 }
@@ -6974,6 +7348,10 @@ nonisolated extension Runnir_Core_V1_LocalJobState: SwiftProtobuf._ProtoNameProv
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0LOCAL_JOB_STATE_UNSPECIFIED\0\u{1}LOCAL_JOB_STATE_WAITING\0\u{1}LOCAL_JOB_STATE_RUNNING\0\u{1}LOCAL_JOB_STATE_SUCCEEDED\0\u{1}LOCAL_JOB_STATE_FAILED\0\u{1}LOCAL_JOB_STATE_SKIPPED\0\u{1}LOCAL_JOB_STATE_UNSUPPORTED\0\u{1}LOCAL_JOB_STATE_CANCELLED\0\u{1}LOCAL_JOB_STATE_NOT_RUN\0")
 }
 
+nonisolated extension Runnir_Core_V1_ActionsState: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ACTIONS_STATE_UNSPECIFIED\0\u{1}ACTIONS_STATE_HAS_RUNS\0\u{1}ACTIONS_STATE_NO_RUNS\0\u{1}ACTIONS_STATE_NO_WORKFLOWS\0\u{1}ACTIONS_STATE_DISABLED\0\u{1}ACTIONS_STATE_LIST_FAILED\0")
+}
+
 nonisolated extension Runnir_Core_V1_SavingKind: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SAVING_KIND_UNSPECIFIED\0\u{1}SAVING_KIND_LOCAL_RUNS\0")
 }
@@ -7007,7 +7385,11 @@ nonisolated extension Runnir_Core_V1_AnalyticsLevel: SwiftProtobuf._ProtoNamePro
 }
 
 nonisolated extension Runnir_Core_V1_UsageEvent: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0USAGE_EVENT_UNSPECIFIED\0\u{1}USAGE_EVENT_SCREEN_OVERVIEW_PAGE\0\u{1}USAGE_EVENT_SCREEN_WORKFLOWS_LIST\0\u{1}USAGE_EVENT_SCREEN_RUNS_LIST\0\u{1}USAGE_EVENT_SCREEN_LOCAL_RUN_HISTORY\0\u{1}USAGE_EVENT_SCREEN_EDITOR_WORKFLOW\0\u{1}USAGE_EVENT_SCREEN_SECRETS_VALUES\0\u{1}USAGE_EVENT_SCREEN_WORKSPACES_MANAGER\0\u{1}USAGE_EVENT_SCREEN_GITHUB_MANAGER\0\u{1}USAGE_EVENT_OVERLAY_RUNS_DISPATCH\0\u{1}USAGE_EVENT_OVERLAY_RUNS_SKIPPED_JOB\0\u{1}USAGE_EVENT_OVERLAY_LOCAL_RUN_REVIEW\0\u{1}USAGE_EVENT_OVERLAY_LOCAL_RUN_LIMITS\0\u{1}USAGE_EVENT_OVERLAY_EDITOR_FILE_NAME\0\u{1}USAGE_EVENT_OVERLAY_LOGS_VIEWER\0\u{1}USAGE_EVENT_OVERLAY_GITHUB_CONNECT\0\u{1}USAGE_EVENT_OVERLAY_GITHUB_ENTERPRISE_SERVER\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_ACCOUNT\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_RUNS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_NOTIFICATIONS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_PULL_REQUESTS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_TOOLS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_STORAGE\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_PRIVACY\0\u{1}USAGE_EVENT_OVERLAY_SEARCH_GLOBAL\0\u{1}USAGE_EVENT_OVERLAY_NOTIFICATIONS_PANEL\0\u{1}USAGE_EVENT_OVERLAY_PULL_REQUESTS_MENU_BAR\0\u{1}USAGE_EVENT_OVERLAY_APP_BUG_REPORT\0\u{1}USAGE_EVENT_ACTION_WORKFLOWS_FAVORITE\0\u{1}USAGE_EVENT_ACTION_RUNS_DISPATCH\0\u{1}USAGE_EVENT_ACTION_RUNS_CANCEL\0\u{1}USAGE_EVENT_ACTION_RUNS_RERUN\0\u{1}USAGE_EVENT_ACTION_LOCAL_RUN_RUN\0\u{1}USAGE_EVENT_ACTION_EDITOR_SAVE\0\u{1}USAGE_EVENT_ACTION_EDITOR_CREATE\0\u{1}USAGE_EVENT_ACTION_EDITOR_RENAME\0\u{1}USAGE_EVENT_ACTION_EDITOR_VALIDATE\0\u{1}USAGE_EVENT_ACTION_EDITOR_INSERT_CONCURRENCY\0\u{1}USAGE_EVENT_ACTION_SECRETS_IMPORT_ENV\0\u{1}USAGE_EVENT_ACTION_PRESETS_SAVE\0\u{1}USAGE_EVENT_ACTION_PRESETS_APPLY\0\u{1}USAGE_EVENT_ACTION_LOGS_SAVE\0\u{1}USAGE_EVENT_ACTION_GITHUB_OPEN_ON_GITHUB\0\u{1}USAGE_EVENT_ACTION_APP_REPORT_BUG\0\u{1}USAGE_EVENT_ASYNC_LOCAL_RUN_SUCCEEDED\0\u{1}USAGE_EVENT_ASYNC_LOCAL_RUN_FAILED\0\u{1}USAGE_EVENT_ASYNC_LOCAL_RUN_CANCELLED\0\u{1}USAGE_EVENT_ASYNC_GITHUB_SYNC_FAILED\0\u{1}USAGE_EVENT_ASYNC_GITHUB_RATE_LIMITED\0\u{1}USAGE_EVENT_ASYNC_GITHUB_TOKEN_REJECTED\0\u{1}USAGE_EVENT_ASYNC_NOTIFICATIONS_DELIVERED\0\u{1}USAGE_EVENT_ASYNC_APP_CORE_RESTARTED\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_ABOUT\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_MCP\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0USAGE_EVENT_UNSPECIFIED\0\u{1}USAGE_EVENT_SCREEN_OVERVIEW_PAGE\0\u{1}USAGE_EVENT_SCREEN_WORKFLOWS_LIST\0\u{1}USAGE_EVENT_SCREEN_RUNS_LIST\0\u{1}USAGE_EVENT_SCREEN_LOCAL_RUN_HISTORY\0\u{1}USAGE_EVENT_SCREEN_EDITOR_WORKFLOW\0\u{1}USAGE_EVENT_SCREEN_SECRETS_VALUES\0\u{1}USAGE_EVENT_SCREEN_WORKSPACES_MANAGER\0\u{1}USAGE_EVENT_SCREEN_GITHUB_MANAGER\0\u{1}USAGE_EVENT_OVERLAY_RUNS_DISPATCH\0\u{1}USAGE_EVENT_OVERLAY_RUNS_SKIPPED_JOB\0\u{1}USAGE_EVENT_OVERLAY_LOCAL_RUN_REVIEW\0\u{1}USAGE_EVENT_OVERLAY_LOCAL_RUN_LIMITS\0\u{1}USAGE_EVENT_OVERLAY_EDITOR_FILE_NAME\0\u{1}USAGE_EVENT_OVERLAY_LOGS_VIEWER\0\u{1}USAGE_EVENT_OVERLAY_GITHUB_CONNECT\0\u{1}USAGE_EVENT_OVERLAY_GITHUB_ENTERPRISE_SERVER\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_ACCOUNT\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_RUNS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_NOTIFICATIONS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_PULL_REQUESTS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_TOOLS\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_STORAGE\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_PRIVACY\0\u{1}USAGE_EVENT_OVERLAY_SEARCH_GLOBAL\0\u{1}USAGE_EVENT_OVERLAY_NOTIFICATIONS_PANEL\0\u{1}USAGE_EVENT_OVERLAY_PULL_REQUESTS_MENU_BAR\0\u{1}USAGE_EVENT_OVERLAY_APP_BUG_REPORT\0\u{1}USAGE_EVENT_ACTION_WORKFLOWS_FAVORITE\0\u{1}USAGE_EVENT_ACTION_RUNS_DISPATCH\0\u{1}USAGE_EVENT_ACTION_RUNS_CANCEL\0\u{1}USAGE_EVENT_ACTION_RUNS_RERUN\0\u{1}USAGE_EVENT_ACTION_LOCAL_RUN_RUN\0\u{1}USAGE_EVENT_ACTION_EDITOR_SAVE\0\u{1}USAGE_EVENT_ACTION_EDITOR_CREATE\0\u{1}USAGE_EVENT_ACTION_EDITOR_RENAME\0\u{1}USAGE_EVENT_ACTION_EDITOR_VALIDATE\0\u{1}USAGE_EVENT_ACTION_EDITOR_INSERT_CONCURRENCY\0\u{1}USAGE_EVENT_ACTION_SECRETS_IMPORT_ENV\0\u{1}USAGE_EVENT_ACTION_PRESETS_SAVE\0\u{1}USAGE_EVENT_ACTION_PRESETS_APPLY\0\u{1}USAGE_EVENT_ACTION_LOGS_SAVE\0\u{1}USAGE_EVENT_ACTION_GITHUB_OPEN_ON_GITHUB\0\u{1}USAGE_EVENT_ACTION_APP_REPORT_BUG\0\u{1}USAGE_EVENT_ASYNC_LOCAL_RUN_SUCCEEDED\0\u{1}USAGE_EVENT_ASYNC_LOCAL_RUN_FAILED\0\u{1}USAGE_EVENT_ASYNC_LOCAL_RUN_CANCELLED\0\u{1}USAGE_EVENT_ASYNC_GITHUB_SYNC_FAILED\0\u{1}USAGE_EVENT_ASYNC_GITHUB_RATE_LIMITED\0\u{1}USAGE_EVENT_ASYNC_GITHUB_TOKEN_REJECTED\0\u{1}USAGE_EVENT_ASYNC_NOTIFICATIONS_DELIVERED\0\u{1}USAGE_EVENT_ASYNC_APP_CORE_RESTARTED\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_ABOUT\0\u{1}USAGE_EVENT_OVERLAY_SETTINGS_MCP\0\u{1}USAGE_EVENT_ACTION_LOCAL_RUN_CLICKED\0\u{1}USAGE_EVENT_ASYNC_WORKSPACES_FIRST_OPENED\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_JENKINS\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_GITLAB_CI\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_AZURE_PIPELINES\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_CIRCLECI\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_BITBUCKET_PIPELINES\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_TRAVIS_CI\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_DRONE\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_BUILDKITE\0\u{1}USAGE_EVENT_ASYNC_CI_DETECTED_TEAMCITY\0")
+}
+
+nonisolated extension Runnir_Core_V1_OtherCi: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OTHER_CI_UNSPECIFIED\0\u{1}OTHER_CI_JENKINS\0\u{1}OTHER_CI_GITLAB_CI\0\u{1}OTHER_CI_AZURE_PIPELINES\0\u{1}OTHER_CI_CIRCLECI\0\u{1}OTHER_CI_BITBUCKET_PIPELINES\0\u{1}OTHER_CI_TRAVIS_CI\0\u{1}OTHER_CI_DRONE\0\u{1}OTHER_CI_BUILDKITE\0\u{1}OTHER_CI_TEAMCITY\0")
 }
 
 nonisolated extension Runnir_Core_V1_McpBridgeCallToolRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -8909,7 +9291,7 @@ nonisolated extension Runnir_Core_V1_CheckGitHubTokenResponse: SwiftProtobuf.Mes
 
 nonisolated extension Runnir_Core_V1_GitHubTokenCheck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GitHubTokenCheck"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}state\0\u{1}detail\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}state\0\u{1}detail\0\u{1}key\0\u{1}access\0\u{1}why\0\u{1}breaks\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8920,6 +9302,10 @@ nonisolated extension Runnir_Core_V1_GitHubTokenCheck: SwiftProtobuf.Message, Sw
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.state) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.detail) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.key) }()
+      case 5: try { try decoder.decodeSingularEnumField(value: &self.access) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.why) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.breaks) }()
       default: break
       }
     }
@@ -8935,6 +9321,18 @@ nonisolated extension Runnir_Core_V1_GitHubTokenCheck: SwiftProtobuf.Message, Sw
     if !self.detail.isEmpty {
       try visitor.visitSingularStringField(value: self.detail, fieldNumber: 3)
     }
+    if !self.key.isEmpty {
+      try visitor.visitSingularStringField(value: self.key, fieldNumber: 4)
+    }
+    if self.access != .unspecified {
+      try visitor.visitSingularEnumField(value: self.access, fieldNumber: 5)
+    }
+    if !self.why.isEmpty {
+      try visitor.visitSingularStringField(value: self.why, fieldNumber: 6)
+    }
+    if !self.breaks.isEmpty {
+      try visitor.visitSingularStringField(value: self.breaks, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8942,6 +9340,144 @@ nonisolated extension Runnir_Core_V1_GitHubTokenCheck: SwiftProtobuf.Message, Sw
     if lhs.name != rhs.name {return false}
     if lhs.state != rhs.state {return false}
     if lhs.detail != rhs.detail {return false}
+    if lhs.key != rhs.key {return false}
+    if lhs.access != rhs.access {return false}
+    if lhs.why != rhs.why {return false}
+    if lhs.breaks != rhs.breaks {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_GitHubRequirement: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".GitHubRequirement"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}title\0\u{1}access\0\u{1}why\0\u{1}breaks\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.key) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.access) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.why) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.breaks) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.key.isEmpty {
+      try visitor.visitSingularStringField(value: self.key, fieldNumber: 1)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 2)
+    }
+    if self.access != .unspecified {
+      try visitor.visitSingularEnumField(value: self.access, fieldNumber: 3)
+    }
+    if !self.why.isEmpty {
+      try visitor.visitSingularStringField(value: self.why, fieldNumber: 4)
+    }
+    if !self.breaks.isEmpty {
+      try visitor.visitSingularStringField(value: self.breaks, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_GitHubRequirement, rhs: Runnir_Core_V1_GitHubRequirement) -> Bool {
+    if lhs.key != rhs.key {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.access != rhs.access {return false}
+    if lhs.why != rhs.why {return false}
+    if lhs.breaks != rhs.breaks {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_GetGitHubTokenSetupRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".GetGitHubTokenSetupRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0\u{3}web_url\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._server) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.webURL) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._server {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.webURL.isEmpty {
+      try visitor.visitSingularStringField(value: self.webURL, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_GetGitHubTokenSetupRequest, rhs: Runnir_Core_V1_GetGitHubTokenSetupRequest) -> Bool {
+    if lhs._server != rhs._server {return false}
+    if lhs.webURL != rhs.webURL {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_GetGitHubTokenSetupResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".GetGitHubTokenSetupResponse"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}url\0\u{1}requirements\0\u{1}reason\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.requirements) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.reason) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 2)
+    }
+    if !self.requirements.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.requirements, fieldNumber: 3)
+    }
+    if self.reason != .unspecified {
+      try visitor.visitSingularEnumField(value: self.reason, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_GetGitHubTokenSetupResponse, rhs: Runnir_Core_V1_GetGitHubTokenSetupResponse) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.url != rhs.url {return false}
+    if lhs.requirements != rhs.requirements {return false}
+    if lhs.reason != rhs.reason {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10079,7 +10615,7 @@ nonisolated extension Runnir_Core_V1_GitHubAccountRepository: SwiftProtobuf.Mess
 
 nonisolated extension Runnir_Core_V1_ListGitHubWorkflowsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ListGitHubWorkflowsResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{1}workflows\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{1}workflows\0\u{3}other_ci\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10089,6 +10625,7 @@ nonisolated extension Runnir_Core_V1_ListGitHubWorkflowsResponse: SwiftProtobuf.
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._status) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.workflows) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.otherCi) }()
       default: break
       }
     }
@@ -10105,12 +10642,16 @@ nonisolated extension Runnir_Core_V1_ListGitHubWorkflowsResponse: SwiftProtobuf.
     if !self.workflows.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.workflows, fieldNumber: 2)
     }
+    if self.otherCi != .unspecified {
+      try visitor.visitSingularEnumField(value: self.otherCi, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Runnir_Core_V1_ListGitHubWorkflowsResponse, rhs: Runnir_Core_V1_ListGitHubWorkflowsResponse) -> Bool {
     if lhs._status != rhs._status {return false}
     if lhs.workflows != rhs.workflows {return false}
+    if lhs.otherCi != rhs.otherCi {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -14182,7 +14723,7 @@ nonisolated extension Runnir_Core_V1_RefreshWorkspaceActivityRequest: SwiftProto
 
 nonisolated extension Runnir_Core_V1_WorkspaceActivity: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".WorkspaceActivity"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}runs\0\u{1}workflows\0\u{1}freshness\0\u{1}changes\0\u{3}concurrency_hints\0\u{3}cached_runs\0\u{3}history_complete\0\u{1}savings\0\u{3}storage_notice\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}runs\0\u{1}workflows\0\u{1}freshness\0\u{1}changes\0\u{3}concurrency_hints\0\u{3}cached_runs\0\u{3}history_complete\0\u{1}savings\0\u{3}storage_notice\0\u{3}actions_state\0\u{3}other_ci\0")
 
   fileprivate class _StorageClass {
     var _runs: [Runnir_Core_V1_WorkflowRun] = []
@@ -14194,6 +14735,8 @@ nonisolated extension Runnir_Core_V1_WorkspaceActivity: SwiftProtobuf.Message, S
     var _historyComplete: Bool = false
     var _savings: [Runnir_Core_V1_Saving] = []
     var _storageNotice: Runnir_Core_V1_StorageNotice? = nil
+    var _actionsState: Runnir_Core_V1_ActionsState = .unspecified
+    var _otherCi: Runnir_Core_V1_OtherCi = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -14213,6 +14756,8 @@ nonisolated extension Runnir_Core_V1_WorkspaceActivity: SwiftProtobuf.Message, S
       _historyComplete = source._historyComplete
       _savings = source._savings
       _storageNotice = source._storageNotice
+      _actionsState = source._actionsState
+      _otherCi = source._otherCi
     }
   }
 
@@ -14240,6 +14785,8 @@ nonisolated extension Runnir_Core_V1_WorkspaceActivity: SwiftProtobuf.Message, S
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._historyComplete) }()
         case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._savings) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._storageNotice) }()
+        case 10: try { try decoder.decodeSingularEnumField(value: &_storage._actionsState) }()
+        case 11: try { try decoder.decodeSingularEnumField(value: &_storage._otherCi) }()
         default: break
         }
       }
@@ -14279,6 +14826,12 @@ nonisolated extension Runnir_Core_V1_WorkspaceActivity: SwiftProtobuf.Message, S
       try { if let v = _storage._storageNotice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
+      if _storage._actionsState != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._actionsState, fieldNumber: 10)
+      }
+      if _storage._otherCi != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._otherCi, fieldNumber: 11)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -14297,6 +14850,8 @@ nonisolated extension Runnir_Core_V1_WorkspaceActivity: SwiftProtobuf.Message, S
         if _storage._historyComplete != rhs_storage._historyComplete {return false}
         if _storage._savings != rhs_storage._savings {return false}
         if _storage._storageNotice != rhs_storage._storageNotice {return false}
+        if _storage._actionsState != rhs_storage._actionsState {return false}
+        if _storage._otherCi != rhs_storage._otherCi {return false}
         return true
       }
       if !storagesAreEqual {return false}

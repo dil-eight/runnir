@@ -251,6 +251,11 @@ final class FakeCore: CoreServicing, @unchecked Sendable {
     private var _tokenCheckServers: [GitHubServerRef] = []
     var checkedTokens: [String] { lock.withLock { _checkedTokens } }
     var tokenCheckServers: [GitHubServerRef] { lock.withLock { _tokenCheckServers } }
+    var tokenSetup: CoreGitHubTokenSetup?
+    func gitHubTokenSetup(server: GitHubServerRef) async throws -> CoreGitHubTokenSetup {
+        guard let tokenSetup else { throw CoreServiceError.unavailable }
+        return tokenSetup
+    }
     func checkGitHubToken(_ token: String, server: GitHubServerRef) async throws -> CoreGitHubTokenCheck {
         lock.withLock {
             _checkedTokens.append(token)
