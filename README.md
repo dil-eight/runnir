@@ -4,6 +4,8 @@ Runnir is an open-source native macOS workspace for GitHub Actions and local wor
 
 Status: native SwiftUI + Go Core foundation. MVP v0.1 is specified but not complete; existing macOS source paths are preserved.
 
+Documentation for users: [www.runnir.com/docs](https://www.runnir.com/docs). What changed in each release: [www.runnir.com/changelog](https://www.runnir.com/changelog).
+
 ## Implemented
 
 - Native SwiftUI/AppKit desktop shell based on the Pen designs: splash, Workspace Manager, independent restorable workspace windows and a workspace switcher (Shift-Command-O).
