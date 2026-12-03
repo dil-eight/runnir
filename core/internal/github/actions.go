@@ -109,3 +109,39 @@ func (c *Client) post(ctx context.Context, path string, id int64) error {
 	_, _, err := c.send(ctx, http.MethodPost, path, nil, []byte("{}"), "application/vnd.github+json")
 	return err
 }
+
+// ActionsEnabled asks whether GitHub Actions is turned on for the repository.
+// known is false when GitHub does not say (the read needs admin rights on
+// the repository) or cannot be asked.
+func (c *Client) ActionsEnabled(ctx context.Context, owner, name string) (enabled, known bool) {
+	var permissions struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := c.get(ctx, repoPath(owner, name, "/actions/permissions"), nil, &permissions); err != nil || permissions.Enabled == nil {
+		return false, false
+	}
+	return *permissions.Enabled, true
+}
+
+// RootEntry is a name in a repository's root folder.
+type RootEntry struct {
+	Name string
+	Dir  bool
+}
+
+// RootEntries lists the repository's root folder on its default branch with
+// one request.
+func (c *Client) RootEntries(ctx context.Context, owner, name string) ([]RootEntry, error) {
+	var items []struct {
+		Name string `json:"name"`
+		Type string `json:"type"`
+	}
+	if err := c.get(ctx, repoPath(owner, name, "/contents/"), nil, &items); err != nil {
+		return nil, err
+	}
+	out := make([]RootEntry, 0, len(items))
+	for _, item := range items {
+		out = append(out, RootEntry{Name: item.Name, Dir: item.Type == "dir"})
+	}
+	return out, nil
+}

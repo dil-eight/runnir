@@ -114,6 +114,15 @@ final class DesktopCoordinator {
         analyticsPromptWindowID = windowID
     }
 
+    /// Counts the first workspace the app opened, once, when Usage analytics
+    /// is on: the start of the activation funnel.
+    func countFirstWorkspaceIfNeeded() {
+        let mark = FirstWorkspaceMark()
+        guard let core, mark.shouldCount(level: core.analytics?.level) else { return }
+        core.recordUsage(.asyncWorkspacesFirstOpened)
+        mark.counted()
+    }
+
     /// The window closed: another one may ask later.
     func releaseAnalyticsPrompt(windowID: UUID) {
         if analyticsPromptWindowID == windowID { analyticsPromptWindowID = nil }
@@ -202,6 +211,8 @@ final class DesktopCoordinator {
     var updates: UpdateCenter?
     /// Saved Run Workflow presets, kept on this Mac.
     let presets: DispatchPresetLibrary
+    /// The card that points a workspace's first Overview at Run Locally.
+    let localRunIntro = LocalRunIntro()
     /// Favorite workflows of each workspace, kept on this Mac.
     let favorites: WorkflowFavorites
     /// Workflows whose concurrency suggestion the user turned off, per workspace.
@@ -1231,6 +1242,7 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
         hub.githubTokenProvider = { [github] in await github.currentToken() }
         github.onCredentialChange = { [hub] in hub.githubCredentialChanged() }
         github.tokenChecker = { [hub] token in await hub.checkGitHubToken(token) }
+        github.tokenSetupLoader = { [hub] in await hub.gitHubTokenSetup() }
         hub.onGitHubTokenRejected = { [github] in await github.tokenWasRejected() }
         hub.enterpriseCredentialsProvider = { [enterpriseServers] in
             var out: [(server: GitHubServerRef, token: String)] = []

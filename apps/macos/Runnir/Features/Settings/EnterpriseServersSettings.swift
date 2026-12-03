@@ -143,6 +143,7 @@ struct AddEnterpriseServerSheet: View {
     let hub: CoreHub
     @State private var form: EnterpriseServerForm
     @State private var saveProblem: String?
+    @State private var tokenSetup: CoreGitHubTokenSetup?
     @Environment(\.dismiss) private var dismiss
 
     init(servers: EnterpriseServers, hub: CoreHub) {
@@ -165,11 +166,8 @@ struct AddEnterpriseServerSheet: View {
                     ForEach(form.shownProblems, id: \.self) { problem in
                         Label(problem, systemImage: "exclamationmark.circle").font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
                     }
-                    if let check = form.check {
-                        GitHubTokenCheckView(check: check)
-                    }
-                    if let web = form.draft?.webURL {
-                        GitHubTokenAdvice(emphasized: form.check.map { $0.access == .ok && !$0.suitable } ?? false, webURL: web, enterprise: true)
+                    if form.draft != nil {
+                        GitHubTokenSetupView(setup: tokenSetup, check: form.check)
                     }
                     if let saveProblem {
                         Label(saveProblem, systemImage: "exclamationmark.triangle").font(.system(size: 11)).foregroundStyle(RunnirTheme.warning)
@@ -192,6 +190,15 @@ struct AddEnterpriseServerSheet: View {
         .padding(20)
         .frame(width: 520)
         .countsUsage(.overlayGithubEnterpriseServer)
+        // Which token form the server has depends on its version: asked once
+        // the URLs stop changing.
+        .task(id: form.webURL + "\n" + form.apiURL) {
+            tokenSetup = nil
+            guard form.draft != nil else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let draft = form.draft else { return }
+            tokenSetup = await hub.gitHubTokenSetup(server: draft.ref)
+        }
     }
 
     private func add() async {

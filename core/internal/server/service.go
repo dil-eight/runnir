@@ -54,6 +54,8 @@ type service struct {
 	// service by hand. analyticsSending: this build sends it.
 	analytics        *analytics.Ledger
 	analyticsSending bool
+	// ciCounted keeps the other-CI counts to one per repository and run.
+	ciCounted ciCounted
 	// mcp holds the calls of MCP clients until the app answers them; nil
 	// only in tests that build a service by hand.
 	mcp *mcpbridge.Broker

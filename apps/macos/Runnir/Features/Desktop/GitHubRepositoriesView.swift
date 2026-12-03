@@ -740,7 +740,11 @@ private struct RemoteRepositoryDetail: View {
             }
             if let workflows = model.workflows {
                 if workflows.access == .ok, workflows.items.isEmpty {
-                    Text("This repository has no workflows on GitHub.").font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+                    if let ci = workflows.otherCI {
+                        OtherCINotice(ci: ci)
+                    } else {
+                        Text("This repository has no workflows on GitHub.").font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+                    }
                 }
                 ForEach(workflows.items) { workflow in
                     HStack(spacing: 10) {

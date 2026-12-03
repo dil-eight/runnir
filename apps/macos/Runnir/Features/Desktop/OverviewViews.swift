@@ -96,6 +96,7 @@ struct WorkspaceOverview: View {
     let files: WorkspaceFilesModel
     let favorites: WorkflowFavorites
     let presets: DispatchPresetLibrary
+    let intro: LocalRunIntro
     let openRun: (CoreWorkflowRun) -> Void
     let openRuns: () -> Void
     let openFile: (LocalWorkflowFile) -> Void
@@ -108,6 +109,7 @@ struct WorkspaceOverview: View {
     /// A job's log over the Overview, as on Runs, and the run it belongs to.
     @State private var logLayer: RunLayerModel?
     @State private var logRun: CoreWorkflowRun?
+    @Environment(\.workspaceActions) private var workspaceActions
 
     /// GitHub could not be reached, so what is shown is the last data read.
     private var isStale: Bool {
@@ -137,10 +139,24 @@ struct WorkspaceOverview: View {
                                        hub: hub, workspaceID: workspaceID)
                             .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
                     }
+                    // The first Overview of a workspace points at Run Locally, once.
+                    if intro.isShown(for: workspaceID), !files.files.isEmpty, session?.actionsState.isEmpty != true,
+                       let runLocally = workspaceActions.runLocally {
+                        LocalRunIntroCard(run: {
+                            intro.dismiss(workspaceID)
+                            runLocally()
+                        }, close: { intro.dismiss(workspaceID) })
+                    }
+                    // Nothing to list for a reason the Core knows: say why, and what next.
+                    if let session, session.actionsState.isEmpty, !files.isLoading {
+                        ActionsEmptyState(state: session.actionsState, otherCI: session.otherCI)
+                    }
                     if files.files.isEmpty {
-                        UnavailableFeature(title: files.isLoading ? "Reading workflows..." : "No workflows",
-                                           detail: "Workflow files in .github/workflows of this working tree appear here.",
-                                           symbol: "point.3.connected.trianglepath.dotted")
+                        if session?.actionsState.isEmpty != true || files.isLoading {
+                            UnavailableFeature(title: files.isLoading ? "Reading workflows..." : "No workflows",
+                                               detail: "Workflow files in .github/workflows of this working tree appear here.",
+                                               symbol: "point.3.connected.trianglepath.dotted")
+                        }
                     } else if let flow {
                         ScenarioFlowView(model: flow, session: session, hub: hub, favorites: favorites, selectedPath: selectedPath,
                                          openRun: openRun, openJob: openJob, openFile: { openFile(LocalWorkflowFile(relativePath: $0)) })

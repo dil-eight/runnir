@@ -12,6 +12,7 @@ struct GitHubConnectView: View {
     @State private var usingToken = false
     @State private var token = ""
     @State private var tokenCheck: CoreGitHubTokenCheck?
+    @State private var tokenSetup: CoreGitHubTokenSetup?
     @State private var checkingToken = false
 
     var body: some View {
@@ -42,7 +43,7 @@ struct GitHubConnectView: View {
                 Text(session.connection == .restoring ? "Checking the saved sign-in..." : "Requesting a code from GitHub...")
             }
         case .signedOut where usingToken:
-            GitHubTokenForm(token: $token, check: tokenCheck, checking: checkingToken)
+            GitHubTokenForm(token: $token, check: tokenCheck, setup: tokenSetup, checking: checkingToken)
                 .onChange(of: token) { tokenCheck = nil }
         case .signedOut(let problem):
             VStack(alignment: .leading, spacing: 8) {
@@ -118,7 +119,7 @@ struct GitHubConnectView: View {
         case .signedOut:
             Button("Close") { dismiss() }
             if session.tokenChecker != nil {
-                Button("Use a Token Instead...") { usingToken = true }
+                Button("Use a Token Instead...") { usingToken = true; loadSetup() }
                     .help("Sign in with a personal access token: Runnir checks what it can do first")
             }
             Button("Connect") { session.signIn() }.buttonStyle(DesignButtonStyle(primary: true)).keyboardShortcut(.defaultAction)
@@ -137,6 +138,11 @@ struct GitHubConnectView: View {
 }
 
 extension GitHubConnectView {
+    private func loadSetup() {
+        guard tokenSetup == nil, let loader = session.tokenSetupLoader else { return }
+        Task { tokenSetup = await loader() }
+    }
+
     private func checkToken() {
         guard let checker = session.tokenChecker else { return }
         let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -163,23 +169,20 @@ extension GitHubConnectView {
 struct GitHubTokenForm: View {
     @Binding var token: String
     let check: CoreGitHubTokenCheck?
+    let setup: CoreGitHubTokenSetup?
     let checking: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Paste a personal access token. Runnir asks GitHub what it can do before using it, and keeps it only in your Keychain.")
                 .font(.system(size: 13)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
+            GitHubTokenSetupView(setup: setup, check: checking ? nil : check)
             SecureField("github_pat_… or ghp_…", text: $token)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("github-token")
             if checking {
                 HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Asking GitHub what the token can do...") }
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
-            } else if let check {
-                GitHubTokenCheckView(check: check)
-            }
-            if check.map({ !$0.suitable }) ?? true {
-                GitHubTokenAdvice(emphasized: check != nil && check?.access == .ok)
             }
         }
     }
@@ -194,13 +197,18 @@ struct GitHubTokenCheckView: View {
             if check.access == .ok {
                 Text(summary).font(.system(size: 13, weight: .medium))
                 ForEach(check.checks) { item in
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: symbol(item.state)).foregroundStyle(tint(item.state)).padding(.top, 1)
-                            .accessibilityLabel(label(item.state))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.name).font(.system(size: 12, weight: .medium))
-                            Text(item.detail).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
-                                .fixedSize(horizontal: false, vertical: true)
+                    if let requirement = item.requirement {
+                        GitHubRequirementRow(requirement: requirement, state: item.state,
+                                             note: GitHubRequirementText.note(item, requirement: requirement))
+                    } else {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: symbol(item.state)).foregroundStyle(tint(item.state)).padding(.top, 1)
+                                .accessibilityLabel(label(item.state))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name).font(.system(size: 12, weight: .medium))
+                                Text(item.detail).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
@@ -263,52 +271,17 @@ struct GitHubTokenCheckView: View {
     }
 }
 
-/// What to choose for a token Runnir can use.
-struct GitHubTokenAdvice: View {
-    /// The token checked does not fit: say so first.
-    var emphasized = false
-    /// The server's web URL, for the links; github.com unless an
-    /// Enterprise server is being added.
-    var webURL: URL = GitHubTokenAdvice.dotComWebURL
-    /// An Enterprise server: say which versions have fine-grained tokens.
-    var enterprise = false
-    @Environment(\.openURL) private var openURL
-
+/// Where a server's token settings are. Which rights a new token needs, and
+/// the pre-filled form that asks for them, come from the Core
+/// (`CoreGitHubTokenSetup`).
+enum GitHubTokenAdvice {
     nonisolated static let dotComWebURL = URL(string: "https://github.com")!
 
-    nonisolated static func newFineGrainedURL(webURL: URL) -> URL { webURL.appending(path: "settings/personal-access-tokens/new") }
-    nonisolated static func newClassicURL(webURL: URL) -> URL {
-        var components = URLComponents(url: webURL.appending(path: "settings/tokens/new"), resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "scopes", value: "repo"), URLQueryItem(name: "description", value: "Runnir")]
-        return components?.url ?? webURL
-    }
     nonisolated static func fineGrainedSettingsURL(webURL: URL) -> URL { webURL.appending(path: "settings/personal-access-tokens") }
     nonisolated static func classicSettingsURL(webURL: URL) -> URL { webURL.appending(path: "settings/tokens") }
 
-    nonisolated static let newFineGrainedURL = newFineGrainedURL(webURL: dotComWebURL)
-    nonisolated static let newClassicURL = newClassicURL(webURL: dotComWebURL)
     nonisolated static let fineGrainedSettingsURL = fineGrainedSettingsURL(webURL: dotComWebURL)
     nonisolated static let classicSettingsURL = classicSettingsURL(webURL: dotComWebURL)
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(emphasized ? "This token does not have what Runnir needs. Create one that does:" : "A token Runnir can use:")
-                .font(.system(size: 12, weight: .semibold))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Fine-grained token (recommended)").font(.system(size: 12, weight: .medium))
-                Text("Resource owner: your account or the organization. Repository access: the repositories you use in Runnir, or all. Repository permissions: Actions — Read and write; Contents — Read-only. GitHub adds Metadata — Read-only."
-                     + (enterprise ? " Fine-grained tokens need GitHub Enterprise Server 3.10 or later; use a classic token on older servers." : ""))
-                    .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
-                Button("New Fine-Grained Token...") { openURL(Self.newFineGrainedURL(webURL: webURL)) }.buttonStyle(.link).pointerStyle(.link).font(.system(size: 11))
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Classic token").font(.system(size: 12, weight: .medium))
-                Text("Scope: repo. For an organization that uses single sign-on, authorize the token for it afterwards (Configure SSO).")
-                    .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
-                Button("New Classic Token...") { openURL(Self.newClassicURL(webURL: webURL)) }.buttonStyle(.link).pointerStyle(.link).font(.system(size: 11))
-            }
-        }
-    }
 }
 
 /// The account row at the bottom of a workspace sidebar.

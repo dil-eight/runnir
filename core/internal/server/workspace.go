@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"runnir/core/internal/changes"
+	"runnir/core/internal/ci"
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 	"runnir/core/internal/store"
 	"runnir/core/internal/workspace"
@@ -99,6 +100,13 @@ func (s *service) snapshotMessage(ctx context.Context, rt *workspace.Runtime, li
 	}
 	out := &corev1.WorkspaceActivity{Freshness: freshness, CachedRuns: uint32(snap.CachedRuns), HistoryComplete: snap.HistoryComplete}
 	out.StorageNotice = storageNotice(rt.Store())
+	localWorkflows := len(s.localWorkflows(repositoryID))
+	out.ActionsState = actionsState(snap, localWorkflows)
+	if out.ActionsState == corev1.ActionsState_ACTIONS_STATE_NO_WORKFLOWS {
+		if info, err := s.repositories.Get(repositoryID); err == nil {
+			out.OtherCi = s.noteOtherCI("local:"+repositoryID, ci.Detect(ci.Root(info.Path)))
+		}
+	}
 	for _, r := range snap.Runs {
 		message := runMessage(r)
 		message.Link = linkMessage(snap.Analysis.Links[r.ID])
@@ -113,6 +121,26 @@ func (s *service) snapshotMessage(ctx context.Context, rt *workspace.Runtime, li
 	out.ConcurrencyHints = hintMessages(changes.Hints(snap.Analysis, snap.Workflows, s.localWorkflows(repositoryID)))
 	out.Savings = savingMessages(snap.Savings)
 	return out, nil
+}
+
+// actionsState says why there is nothing to show, or that there is
+// something. Reading GitHub failing or not being allowed is not a state of
+// the repository: it stays unspecified and the access banners speak.
+func actionsState(snap workspace.Snapshot, localWorkflows int) corev1.ActionsState {
+	if snap.Access != corev1.GithubAccess_GITHUB_ACCESS_OK || snap.SyncedAt.IsZero() {
+		return corev1.ActionsState_ACTIONS_STATE_UNSPECIFIED
+	}
+	switch {
+	case snap.CachedRuns > 0:
+		return corev1.ActionsState_ACTIONS_STATE_HAS_RUNS
+	case snap.Actions == workspace.ActionsDisabled:
+		return corev1.ActionsState_ACTIONS_STATE_DISABLED
+	case snap.Actions == workspace.ActionsListFailed:
+		return corev1.ActionsState_ACTIONS_STATE_LIST_FAILED
+	case len(snap.Workflows) > 0 || localWorkflows > 0:
+		return corev1.ActionsState_ACTIONS_STATE_NO_RUNS
+	}
+	return corev1.ActionsState_ACTIONS_STATE_NO_WORKFLOWS
 }
 
 // savingMessages leaves out kinds this Core does not know.

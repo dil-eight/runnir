@@ -268,3 +268,51 @@ func TestAnUnfinishedRunBeyondTheNewestPageIsReadAgain(t *testing.T) {
 		t.Fatal("read again within Intervals.Unfinished")
 	}
 }
+
+func TestARepositoryWithNothingAskedWhetherActionsIsOn(t *testing.T) {
+	fake, accounts := newFake(t)
+	fake.set(func(f *fakeGitHub) {
+		f.runs = `{"workflow_runs":[]}`
+		f.workflows = `{"total_count":0,"workflows":[]}`
+		f.extra["/repos/o/r/actions/permissions"] = `{"enabled":false}`
+	})
+	r := startRuntime(t, t.TempDir(), fixedResolver(accounts, "o", "r"), nil)
+	waitRefresh(t, r)
+	snap, _ := r.Snapshot(context.Background(), 50)
+	if snap.Actions != ActionsDisabled || len(snap.Workflows) != 0 {
+		t.Fatalf("disabled: %+v", snap)
+	}
+	// Turned on, or not said (a token without admin rights): just no workflows.
+	fake.set(func(f *fakeGitHub) { f.extra["/repos/o/r/actions/permissions"] = `{"enabled":true}` })
+	r.mu.Lock()
+	r.actionsProbedAt = time.Time{}
+	r.mu.Unlock()
+	fake.set(func(f *fakeGitHub) { f.etag = `"v2"` })
+	waitRefresh(t, r)
+	if snap, _ = r.Snapshot(context.Background(), 50); snap.Actions != ActionsFine {
+		t.Fatalf("enabled: %+v", snap)
+	}
+}
+
+func TestAWorkflowListThatIsRefusedDoesNotFailThePass(t *testing.T) {
+	fake, accounts := newFake(t)
+	fake.set(func(f *fakeGitHub) { f.workflowsStatus = http.StatusNotFound })
+	r := startRuntime(t, t.TempDir(), fixedResolver(accounts, "o", "r"), nil)
+	waitRefresh(t, r)
+	snap, _ := r.Snapshot(context.Background(), 50)
+	if snap.Actions != ActionsListFailed || snap.Access != corev1.GithubAccess_GITHUB_ACCESS_OK || len(snap.Runs) != 1 {
+		t.Fatalf("list refused: %+v", snap)
+	}
+}
+
+func TestARepositoryWithWorkflowsOrRunsIsNotAskedAboutActions(t *testing.T) {
+	fake, accounts := newFake(t)
+	r := startRuntime(t, t.TempDir(), fixedResolver(accounts, "o", "r"), nil)
+	waitRefresh(t, r)
+	if snap, _ := r.Snapshot(context.Background(), 50); snap.Actions != ActionsFine {
+		t.Fatalf("fine: %+v", snap)
+	}
+	if n := fake.count("/repos/o/r/actions/permissions"); n != 0 {
+		t.Fatalf("permissions asked %d times", n)
+	}
+}

@@ -43,6 +43,51 @@ struct CoreWorkspaceActivity: Equatable, Sendable {
     var savings: [CoreSaving] = []
     /// How the workspace's saved data stands when the user should know.
     var storageNotice: CoreStorageNotice?
+    /// Why the repository shows nothing, when it does not; the Core tells the
+    /// cases apart.
+    var actionsState: CoreActionsState = .unknown
+    /// Another CI the repository's root files show, when it has no workflows.
+    var otherCI: CoreOtherCI?
+}
+
+/// A CI system other than GitHub Actions, named from the files at the root of
+/// a repository. Runnir only works with GitHub Actions; the name is for the
+/// words on the empty screen and for the "I want this supported" request.
+enum CoreOtherCI: CaseIterable, Equatable, Sendable {
+    case jenkins, gitLabCI, azurePipelines, circleCI, bitbucketPipelines, travisCI, drone, buildkite, teamCity
+
+    /// The product's own name, which stays as written in every language.
+    var name: String {
+        switch self {
+        case .jenkins: "Jenkins"
+        case .gitLabCI: "GitLab CI"
+        case .azurePipelines: "Azure Pipelines"
+        case .circleCI: "CircleCI"
+        case .bitbucketPipelines: "Bitbucket Pipelines"
+        case .travisCI: "Travis CI"
+        case .drone: "Drone"
+        case .buildkite: "Buildkite"
+        case .teamCity: "TeamCity"
+        }
+    }
+}
+
+/// What a repository's GitHub Actions looks like, for the screens that would
+/// otherwise be empty. `.unknown` is before the first read and whenever
+/// GitHub could not be read: the access banners speak then.
+enum CoreActionsState: Equatable, Sendable {
+    case unknown
+    case hasRuns
+    /// Workflows exist, none has run yet.
+    case noRuns
+    case noWorkflows
+    /// Actions is turned off for the repository.
+    case disabled
+    /// GitHub refused the list of workflows although it showed the runs.
+    case listFailed
+
+    /// A state with nothing to list: the screens say why instead of staying blank.
+    var isEmpty: Bool { self == .noRuns || self == .noWorkflows || self == .disabled || self == .listFailed }
 }
 
 /// The workspace's saved data was recovered when it was opened, or lives in
@@ -460,4 +505,15 @@ enum UsageEvent: Int, CaseIterable, Sendable {
          asyncAppCoreRestarted
     case overlaySettingsAbout = 52
     case overlaySettingsMcp = 53
+    case actionLocalRunClicked = 54
+    case asyncWorkspacesFirstOpened = 55
+    case asyncCiDetectedJenkins = 56
+    case asyncCiDetectedGitlabCi = 57
+    case asyncCiDetectedAzurePipelines = 58
+    case asyncCiDetectedCircleci = 59
+    case asyncCiDetectedBitbucketPipelines = 60
+    case asyncCiDetectedTravisCi = 61
+    case asyncCiDetectedDrone = 62
+    case asyncCiDetectedBuildkite = 63
+    case asyncCiDetectedTeamcity = 64
 }

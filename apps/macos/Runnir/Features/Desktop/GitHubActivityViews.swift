@@ -164,7 +164,11 @@ struct RecentRunsList: View {
                 if session.isLoadingGitHub {
                     HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Loading runs...").font(.system(size: 12)) }
                 } else if session.githubAccess == .ok {
-                    UnavailableFeature(title: "No runs yet", detail: "No workflow has run on GitHub for this repository.", symbol: "play.circle")
+                    if showsAccessNotice, session.actionsState.isEmpty {
+                        ActionsEmptyState(state: session.actionsState, otherCI: session.otherCI).padding(.vertical, 6)
+                    } else {
+                        UnavailableFeature(title: "No runs yet", detail: "No workflow has run on GitHub for this repository.", symbol: "play.circle")
+                    }
                 }
             }
             let pullRequests = RunPresentation.pullRequests(session.changes)
@@ -424,8 +428,12 @@ struct WorkspaceRunsView: View {
             DeepSearchFooter(model: search, githubReady: session.githubAccess == .ok)
         }
         if runs.isEmpty && !narrowing && session.githubAccess == .ok {
-            Text(onlyCurrentBranch ? "No runs on this branch." : "No runs yet.")
-                .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).padding(12)
+            if !onlyCurrentBranch, session.actionsState.isEmpty {
+                ActionsEmptyState(state: session.actionsState, otherCI: session.otherCI).padding(12)
+            } else {
+                Text(onlyCurrentBranch ? "No runs on this branch." : "No runs yet.")
+                    .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).padding(12)
+            }
         }
         let hidden = RunPresentation.hiddenCount(branchRuns)
         if !narrowing, showingSuperseded || hidden > 0 {
@@ -468,8 +476,12 @@ struct WorkspaceRunsView: View {
                            addConcurrency: addConcurrency, dismissHint: dismissHint)
         }
         if changes.isEmpty && !narrowing && session.githubAccess == .ok {
-            Text(onlyCurrentBranch ? "No runs on this branch." : "No runs yet.")
-                .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).padding(12)
+            if !onlyCurrentBranch, session.actionsState.isEmpty {
+                ActionsEmptyState(state: session.actionsState, otherCI: session.otherCI).padding(12)
+            } else {
+                Text(onlyCurrentBranch ? "No runs on this branch." : "No runs yet.")
+                    .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).padding(12)
+            }
         }
     }
 
@@ -562,7 +574,9 @@ struct WorkspaceWorkflowsView: View {
                     .padding(.horizontal, 12).frame(height: 52)
                     DesignDivider()
                 }
-                if session.remoteWorkflows.isEmpty && session.githubAccess == .ok {
+                if session.remoteWorkflows.isEmpty && session.githubAccess == .ok && session.actionsState.isEmpty {
+                    ActionsEmptyState(state: session.actionsState, otherCI: session.otherCI)
+                } else if session.remoteWorkflows.isEmpty && session.githubAccess == .ok {
                     UnavailableFeature(title: "No workflows on GitHub",
                                        detail: "Workflows appear here after they are pushed to GitHub. Local files are in the Workspace section.",
                                        symbol: "point.3.connected.trianglepath.dotted")

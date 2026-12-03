@@ -77,6 +77,9 @@ final class GitHubSession {
     /// Asks what a pasted token can do before it is used; the app sets it to
     /// the Core's check. Nil hides signing in with a token.
     @ObservationIgnored var tokenChecker: (@MainActor (String) async -> CoreGitHubTokenCheck)?
+    /// Asks the Core how to create a token: the form to open, pre-filled, and
+    /// the rights to tick. Nil hides the button and the checklist.
+    @ObservationIgnored var tokenSetupLoader: (@MainActor () async -> CoreGitHubTokenSetup?)?
 
     /// Where a user revokes Runnir's authorization at GitHub.
     static let authorizationsURL = URL(string: "https://github.com/settings/apps/authorizations")!

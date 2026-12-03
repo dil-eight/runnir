@@ -67,6 +67,27 @@ type TokenCheckItem struct {
 	Name   string
 	State  CheckState
 	Detail string
+	// Key, Access, Why and Breaks are set when the item is one of the
+	// Requirements: the same row the checklist shows before the token exists.
+	Key    string
+	Access Access
+	Why    string
+	Breaks string
+}
+
+// requirementItem is a checklist row for a requirement with what was found.
+func requirementItem(r Requirement, state CheckState, detail string) TokenCheckItem {
+	return TokenCheckItem{Name: r.Title, State: state, Detail: detail, Key: r.Key, Access: r.Access, Why: r.Why, Breaks: r.Breaks}
+}
+
+// unchecked lists every requirement as not known, for a token whose
+// repositories could not be probed.
+func unchecked(detail string) []TokenCheckItem {
+	var items []TokenCheckItem
+	for _, r := range FineGrainedRequirements {
+		items = append(items, requirementItem(r, CheckUnknown, detail))
+	}
+	return items
 }
 
 // TokenCheck is what Runnir found out about a token before using it.
@@ -120,7 +141,7 @@ func (c *Client) CheckToken(ctx context.Context, token string) (TokenCheck, erro
 		check.Checks = append(check.Checks, TokenCheckItem{Name: "Repositories", State: CheckPassed,
 			Detail: "This token comes from the Runnir Desktop app and reaches the repositories where the app is installed."})
 	case check.Kind == TokenClassic || check.Kind == TokenOAuth || hasScopes:
-		check.Checks = append(check.Checks, scopeCheck(check.Scopes))
+		check.Checks = append(check.Checks, scopeCheck(check.Scopes)...)
 	default:
 		check.Checks = append(check.Checks, client.fineGrainedChecks(ctx, &check)...)
 	}
@@ -137,61 +158,65 @@ func (c *Client) CheckToken(ctx context.Context, token string) (TokenCheck, erro
 	return check, nil
 }
 
-func scopeCheck(scopes []string) TokenCheckItem {
+func scopeCheck(scopes []string) []TokenCheckItem {
 	has := map[string]bool{}
 	for _, scope := range scopes {
 		has[scope] = true
 	}
-	switch {
-	case has["repo"]:
-		return TokenCheckItem{Name: "Scope repo", State: CheckPassed,
-			Detail: "Reads and starts workflows in public and private repositories you can reach."}
-	case has["public_repo"]:
-		return TokenCheckItem{Name: "Scope repo", State: CheckMissing,
-			Detail: "The token has public_repo only: private repositories and starting workflows in them need repo."}
-	default:
-		return TokenCheckItem{Name: "Scope repo", State: CheckMissing,
-			Detail: "Without repo the token cannot read Actions in private repositories or start, cancel and re-run workflows."}
+	var items []TokenCheckItem
+	for _, r := range ClassicRequirements {
+		switch {
+		case has[r.Key]:
+			items = append(items, requirementItem(r, CheckPassed, r.Why))
+		case r.Key == "repo" && has["public_repo"]:
+			items = append(items, requirementItem(r, CheckMissing,
+				"The token has public_repo only: private repositories and starting workflows in them need repo."))
+		default:
+			items = append(items, requirementItem(r, CheckMissing, r.Breaks))
+		}
 	}
+	return items
 }
 
-// fineGrainedChecks counts the repositories the token reaches and reads
-// Actions and Contents in the most recently pushed one.
+// fineGrainedChecks counts the repositories the token reaches and probes
+// each permission in the most recently pushed one. Reading proves a
+// permission only for a read requirement: a write one stays unknown once
+// its read half works, since GitHub shows write only when it is tried.
 func (c *Client) fineGrainedChecks(ctx context.Context, check *TokenCheck) []TokenCheckItem {
 	var repositories []struct {
 		FullName string `json:"full_name"`
 	}
 	query := url.Values{"per_page": {"100"}, "sort": {"pushed"}}
 	if err := c.get(ctx, "/user/repos", query, &repositories); err != nil {
-		return []TokenCheckItem{{Name: "Repository access", State: CheckUnknown, Detail: "GitHub did not list the token's repositories."}}
+		return append([]TokenCheckItem{{Name: "Repository access", State: CheckUnknown, Detail: "GitHub did not list the token's repositories."}},
+			unchecked("Not checked: GitHub did not list the token's repositories.")...)
 	}
 	check.Repositories = len(repositories)
 	if len(repositories) == 0 {
-		return []TokenCheckItem{{Name: "Repository access", State: CheckMissing, Detail: "The token reaches no repositories."}}
+		return append([]TokenCheckItem{{Name: "Repository access", State: CheckMissing, Detail: "The token reaches no repositories."}},
+			unchecked("Not checked: the token reaches no repositories.")...)
 	}
 	items := []TokenCheckItem{{Name: "Repository access", State: CheckPassed, Detail: repositoryCount(len(repositories)) + "."}}
 	first := repositories[0].FullName
 	owner, name, ok := strings.Cut(first, "/")
 	if !ok {
-		return items
+		return append(items, unchecked("Not checked: GitHub did not name a repository.")...)
 	}
-	probe := func(title, suffix, needs string) TokenCheckItem {
+	for _, r := range FineGrainedRequirements {
 		var ignored json.RawMessage
-		err := c.get(ctx, repoPath(owner, name, suffix), url.Values{"per_page": {"1"}}, &ignored)
+		err := c.get(ctx, repoPath(owner, name, r.probe), url.Values{"per_page": {"1"}}, &ignored)
 		switch {
+		case err == nil && r.Access == AccessWrite:
+			items = append(items, requirementItem(r, CheckUnknown,
+				"Readable in "+first+". Write shows only when a change is tried; choose "+r.Title+": "+r.AccessTitle()+"."))
 		case err == nil:
-			return TokenCheckItem{Name: title, State: CheckPassed, Detail: "Readable in " + first + "."}
+			items = append(items, requirementItem(r, CheckPassed, "Readable in "+first+"."))
 		case errors.Is(err, ErrPermissionMissing), errors.Is(err, ErrNotVisible):
-			return TokenCheckItem{Name: title, State: CheckMissing, Detail: "Not readable in " + first + ": the token needs " + needs + "."}
+			items = append(items, requirementItem(r, CheckMissing, "Not readable in "+first+": the token needs "+r.Title+": "+r.AccessTitle()+"."))
 		default:
-			return TokenCheckItem{Name: title, State: CheckUnknown, Detail: "GitHub did not answer for " + first + "."}
+			items = append(items, requirementItem(r, CheckUnknown, "GitHub did not answer for "+first+"."))
 		}
 	}
-	items = append(items,
-		probe("Actions (read)", "/actions/runs", "Actions: Read and write"),
-		probe("Contents (read)", "/branches", "Contents: Read-only"),
-		TokenCheckItem{Name: "Actions (write)", State: CheckUnknown,
-			Detail: "Needed to start, cancel and re-run. GitHub shows it only when one of these is tried; choose Actions: Read and write."})
 	return items
 }
 

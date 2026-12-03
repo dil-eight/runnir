@@ -64,7 +64,7 @@ var categories = []Category{Screen, Overlay, Action, Async}
 // named USAGE_EVENT_<CATEGORY>_<AREA>_<NAME>; a new area is added here.
 var areas = []string{
 	"overview", "workflows", "runs", "local_run", "editor", "secrets", "presets", "logs",
-	"workspaces", "github", "settings", "search", "notifications", "pull_requests", "app",
+	"workspaces", "github", "settings", "search", "notifications", "pull_requests", "app", "ci",
 }
 
 // Usage is what a UsageEvent counts.

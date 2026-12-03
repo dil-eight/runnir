@@ -22,17 +22,19 @@ import (
 // extra paths, and counts requests per path ("?created" is added for older
 // runs). gate, when set, blocks newest-runs reads until closed.
 type fakeGitHub struct {
-	mu          sync.Mutex
-	runs        string // JSON body for /actions/runs
-	etag        string
-	older       string // JSON body for /actions/runs?created=…
-	pulls       string // JSON body for /pulls
-	pullsTag    string
-	pullsStatus int               // non-zero: /pulls, /pulls/… and /commits/… answer it
-	extra       map[string]string // more paths and their JSON bodies
-	status      int               // non-zero: answer every request with it
-	gate        chan struct{}
-	requests    map[string]int
+	mu              sync.Mutex
+	runs            string // JSON body for /actions/runs
+	etag            string
+	older           string // JSON body for /actions/runs?created=…
+	pulls           string // JSON body for /pulls
+	pullsTag        string
+	pullsStatus     int               // non-zero: /pulls, /pulls/… and /commits/… answer it
+	extra           map[string]string // more paths and their JSON bodies
+	status          int               // non-zero: answer every request with it
+	workflows       string            // JSON body for /actions/workflows; empty is one workflow
+	workflowsStatus int               // non-zero: /actions/workflows answers it
+	gate            chan struct{}
+	requests        map[string]int
 }
 
 func newFake(t *testing.T) (*fakeGitHub, *github.Accounts) {
@@ -59,6 +61,7 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 		f.requests[path]++
 	}
 	status, body, etag, gate := f.status, f.runs, f.etag, f.gate
+	workflowsBody, workflowsStatus := f.workflows, f.workflowsStatus
 	olderBody, pulls, pullsTag, pullsStatus := f.older, f.pulls, f.pullsTag, f.pullsStatus
 	extra, hasExtra := f.extra[path]
 	f.mu.Unlock()
@@ -82,6 +85,11 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("ETag", etag)
 		_, _ = w.Write([]byte(body))
+	case path == "/repos/o/r/actions/workflows" && workflowsStatus != 0:
+		w.WriteHeader(workflowsStatus)
+		_, _ = w.Write([]byte(`{"message":"Not Found"}`))
+	case path == "/repos/o/r/actions/workflows" && workflowsBody != "":
+		_, _ = w.Write([]byte(workflowsBody))
 	case path == "/repos/o/r/actions/workflows":
 		_, _ = w.Write([]byte(`{"total_count":1,"workflows":[{"id":3,"name":"CI","path":".github/workflows/ci.yml","state":"active"}]}`))
 	case path == "/repos/o/r/actions/runs/7/jobs":

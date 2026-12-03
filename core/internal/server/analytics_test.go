@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -148,5 +149,72 @@ func TestTheCoreCountsTheActionsItDoes(t *testing.T) {
 	a, err := client.GetAnalytics(ctx, &corev1.GetAnalyticsRequest{})
 	if err != nil || counted(a.GetToday(), "action:editor.save") != 1 {
 		t.Fatalf("today = %+v, %v", a.GetToday(), err)
+	}
+}
+
+func TestAnotherCISeenInARepositoryIsNamedAndCountedOnceAtUsageAnalytics(t *testing.T) {
+	var contents string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/o/r/actions/runs":
+			_, _ = w.Write([]byte(`{"workflow_runs":[]}`))
+		case "/repos/o/r/actions/workflows":
+			_, _ = w.Write([]byte(`{"total_count":0,"workflows":[]}`))
+		case "/repos/o/r/contents/":
+			_, _ = w.Write([]byte(contents))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(api.Close)
+	client := analyticsClient(t, Options{DataDir: t.TempDir(), GitHubBaseURL: api.URL})
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := client.SetGitHubCredential(ctx, &corev1.SetGitHubCredentialRequest{Token: "ghu_test"}); err != nil {
+		t.Fatal(err)
+	}
+	list := func() *corev1.ListGitHubWorkflowsResponse {
+		t.Helper()
+		out, err := client.ListGitHubWorkflows(ctx, &corev1.ListGitHubWorkflowsRequest{GithubRepository: "o/r"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	contents = `[{"name":"README.md","type":"file"},{"name":"Jenkinsfile","type":"file"}]`
+	// The default level (Basic) names the system and counts nothing.
+	if got := list().OtherCi; got != corev1.OtherCi_OTHER_CI_JENKINS {
+		t.Fatalf("other ci = %v", got)
+	}
+	a, _ := client.GetAnalytics(ctx, &corev1.GetAnalyticsRequest{})
+	for _, c := range a.GetToday() {
+		t.Fatalf("a count at Basic: %v", c)
+	}
+
+	if _, err := client.SetAnalyticsLevel(ctx, &corev1.SetAnalyticsLevelRequest{Level: corev1.AnalyticsLevel_ANALYTICS_LEVEL_FULL, FromPrompt: true}); err != nil {
+		t.Fatal(err)
+	}
+	// Seen before consent did not spend the count: the first sight at Usage analytics counts,
+	// and the same repository again does not, whatever it shows.
+	list()
+	contents = `[{"name":".gitlab-ci.yml","type":"file"}]`
+	if got := list().OtherCi; got != corev1.OtherCi_OTHER_CI_GITLAB_CI {
+		t.Fatalf("second read = %v", got)
+	}
+	a, _ = client.GetAnalytics(ctx, &corev1.GetAnalyticsRequest{})
+	if counted(a.GetToday(), "async:ci.detected_jenkins") != 1 || counted(a.GetToday(), "async:ci.detected_gitlab_ci") != 0 || len(a.GetToday()) != 1 {
+		t.Fatalf("today = %+v", a.GetToday())
+	}
+	// Only the system is ever in a counter's name.
+	for _, c := range a.GetToday() {
+		if strings.Contains(c.GetName(), "o/r") {
+			t.Fatalf("repository in %q", c.GetName())
+		}
+	}
+
+	contents = `[{"name":"main.go","type":"file"}]`
+	if got := list().OtherCi; got != corev1.OtherCi_OTHER_CI_UNSPECIFIED {
+		t.Fatalf("nothing = %v", got)
 	}
 }

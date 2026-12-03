@@ -63,6 +63,7 @@ private struct FakeService: CoreServicing {
     }
     func setGitHubCredential(_ token: String?, server: GitHubServerRef) async throws -> CoreGitHubCredentialKind? { nil }
     func checkGitHubToken(_ token: String, server: GitHubServerRef) async throws -> CoreGitHubTokenCheck { .failed(.unavailable) }
+    func gitHubTokenSetup(server: GitHubServerRef) async throws -> CoreGitHubTokenSetup { throw CoreServiceError.unavailable }
     func listGitHubRepositories(server: String) async throws -> CoreGitHubAccount { .failed(.ok) }
     func githubOrigins(paths: [String]) async throws -> [String: GitHubRepositoryRef] { [:] }
     func listPullRequests(server: String, closedSince: Date) async throws -> CorePullRequests { .failed(.ok) }
