@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Updates by a click (B50): checks GitHub Releases at launch and once a
-/// day and offers the newest version the build may take (`UpdatePolicy`).
+/// Updates by a click (B50): checks GitHub Releases at launch and every few
+/// hours in the background and offers the newest version the build may take (`UpdatePolicy`).
 /// Download fetches it and checks its signature while Runnir keeps working;
 /// Update quits, and the app is replaced only once quitting goes ahead, then
 /// opens again. Nothing installs by itself.
@@ -58,6 +58,7 @@ final class UpdateCenter {
     private let block: @MainActor () -> UpdateBlock?
     private let defaults: UserDefaults
     private let now: () -> Date
+    private let automaticInterval: Duration
     private var work: Task<Void, Never>?
     private var automatic: Task<Void, Never>?
     /// The checked app of the `ready` release.
@@ -73,8 +74,14 @@ final class UpdateCenter {
         static let installFailure = "updates.installFailure"
     }
 
+    /// How long Runnir waits between two automatic checks. Six hours finds a
+    /// new alpha the same day and stays far below GitHub's 60 requests an hour
+    /// for calls without a token.
+    static let automaticInterval: Duration = .seconds(6 * 60 * 60)
+
     init(build: RunnirBuild, current: UpdateVersion?, feed: any UpdateFeed, installer: any UpdateInstalling,
-         block: @escaping @MainActor () -> UpdateBlock?, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
+         block: @escaping @MainActor () -> UpdateBlock?, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
+         automaticInterval: Duration = UpdateCenter.automaticInterval) {
         self.build = build
         self.current = current
         self.feed = feed
@@ -82,6 +89,7 @@ final class UpdateCenter {
         self.block = block
         self.defaults = defaults
         self.now = now
+        self.automaticInterval = automaticInterval
         checksAutomatically = defaults.object(forKey: Keys.automatic) as? Bool ?? true
         getsBetas = defaults.bool(forKey: Keys.betas)
         lastChecked = defaults.object(forKey: Keys.lastChecked) as? Date
@@ -100,13 +108,16 @@ final class UpdateCenter {
         }
     }
 
-    /// Checks now, then once a day, while automatic checks are on.
+    /// Checks now, then every `automaticInterval`, while automatic checks are
+    /// on. The wait counts the time the Mac sleeps, so a check follows soon
+    /// after waking when the interval has passed.
     func startAutomaticChecks() {
         guard isEnabled, checksAutomatically, automatic == nil else { return }
         automatic = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.check(userInitiated: false)
-                try? await Task.sleep(for: .seconds(24 * 60 * 60))
+                guard let interval = self?.automaticInterval else { return }
+                try? await Task.sleep(for: interval)
             }
         }
     }

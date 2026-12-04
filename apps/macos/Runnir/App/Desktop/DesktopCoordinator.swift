@@ -1284,7 +1284,7 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
         }
         desktop.pullRequests.startPolling(hub: coreHub, isSignedIn: { [desktop] in desktop.isSignedIn })
         // Updates by a click (B50): a release, alpha or beta build asks GitHub
-        // at launch and once a day; dev and local builds never do.
+        // at launch and every few hours; dev and local builds never do.
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let bundleURL = Bundle.main.bundleURL
         let updates = UpdateCenter(build: .current, current: version.flatMap(UpdateVersion.init),

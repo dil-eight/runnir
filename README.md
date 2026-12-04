@@ -4,6 +4,8 @@ Runnir is an open-source native macOS workspace for GitHub Actions and local wor
 
 Status: native SwiftUI + Go Core foundation. MVP v0.1 is specified but not complete; existing macOS source paths are preserved.
 
+Documentation for users: [www.runnir.com/docs](https://www.runnir.com/docs). What changed in each release: [www.runnir.com/changelog](https://www.runnir.com/changelog).
+
 ## Implemented
 
 - Native SwiftUI/AppKit desktop shell based on the Pen designs: splash, Workspace Manager, independent restorable workspace windows and a workspace switcher (Shift-Command-O).
@@ -141,7 +143,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, scoped tasks, native/Core chec
 
 Runnir is licensed under the [Apache License 2.0](LICENSE) ([ADR 0008](docs/decisions/0008-apache-2-license.md)). The licenses of the third-party code it ships (the app's Swift packages, the Core's Go modules, act and its modules, and Go) are in Settings › About, in `Contents/Resources/Licenses/notices.json`, printed by `runnir licenses`, and published with each release ([B49](docs/superpowers/specs/2026-11-06-license-notices-design.md)); `scripts/update-notices.sh` regenerates them and CI fails when they are out of date.
 
-Releases are tag-based:
+Releases are tag-based. Before a tag is pushed, the user documentation on the website (`www.runnir.com/docs`, repository `runnir-landing`), its changelog and [landing-status.json](docs/product/landing-status.json) are updated for that tag and merged (see [AGENTS.md](AGENTS.md)):
 
 ```bash
 git tag v0.1.0

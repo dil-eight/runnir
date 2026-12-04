@@ -200,6 +200,48 @@ final class FakeUpdateInstaller: UpdateInstalling, @unchecked Sendable {
         #expect(center.checkError == "GitHub answered 503")
     }
 
+    /// A center whose automatic checks come every few milliseconds.
+    private func fastCenter(_ build: RunnirBuild = .alpha) -> (UpdateCenter, FakeUpdateFeed) {
+        let feed = FakeUpdateFeed()
+        let center = UpdateCenter(build: build, current: UpdateVersion("0.2.0-alpha.1"), feed: feed, installer: FakeUpdateInstaller(),
+                                  block: { nil }, defaults: UserDefaults(suiteName: "UpdateCenterTests-\(UUID().uuidString)")!,
+                                  now: { Date(timeIntervalSince1970: 1_000) }, automaticInterval: .milliseconds(20))
+        return (center, feed)
+    }
+
+    @Test func automaticChecksComeAgainAndAgain() async {
+        let (center, feed) = fastCenter()
+        center.startAutomaticChecks()
+        #expect(await eventually { feed.calls >= 3 }, "at launch, then every interval")
+        center.stopAutomaticChecks()
+    }
+
+    @Test func turningAutomaticChecksOffStopsTheRepeats() async {
+        let (center, feed) = fastCenter()
+        center.startAutomaticChecks()
+        #expect(await eventually { feed.calls >= 2 })
+        center.checksAutomatically = false
+        try? await Task.sleep(for: .milliseconds(60))
+        let stopped = feed.calls
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(feed.calls == stopped)
+        // On again: it checks right away and goes on.
+        center.checksAutomatically = true
+        #expect(await eventually { feed.calls >= stopped + 2 })
+        center.stopAutomaticChecks()
+    }
+
+    @Test func theDefaultWaitIsSixHours() {
+        #expect(UpdateCenter.automaticInterval == .seconds(6 * 60 * 60))
+    }
+
+    @Test func devAndLocalBuildsDoNotCheckInTheBackground() async {
+        let (center, feed) = fastCenter(.dev)
+        center.startAutomaticChecks()
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(feed.calls == 0)
+    }
+
     @Test func devAndLocalBuildsNeverAsk() async {
         for build in [RunnirBuild.dev, .local] {
             let (center, feed, _, _) = center(build)
