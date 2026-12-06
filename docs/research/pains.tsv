@@ -17,3 +17,4 @@ P13	Duplicate and superseded runs, linking runs to pull requests	built	B30: runs
 P14	Noticing failed runs across repositories	partial	menu bar pull requests with CI state built; B39 cross-repository list planned	failed workflow notification ;; "workflow runs" multiple repositories ;; "actions dashboard"
 P15	Validating and editing workflow YAML before pushing	built	B03, B04: actionlint in the Core, editor with diagnostics	actionlint ;; "workflow syntax" validate ;; "workflow editor"
 P16	Slow GitHub Actions web pages	built	B26, B27: saved data shown first, native UI	Actions UI slow ;; "workflow run page" slow ;; "actions page" slow
+P17	An AI agent fixes CI by pushing and waiting	partial	local runs with act (beta) and the MCP server let an agent start a run before the push and read its job log; not yet tried by hand with both clients	"AI agent" "GitHub Actions" ;; "Claude Code" "GitHub Actions" ;; Copilot agent fix failing workflow ;; agent CI loop logs
