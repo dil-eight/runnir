@@ -387,9 +387,9 @@
         },
         {
           "name": "golang.org/x/sys",
-          "version": "v0.49.0",
+          "version": "v0.50.0",
           "license": "BSD-3-Clause",
-          "source": "https://proxy.golang.org/golang.org/x/sys/@v/v0.49.0.zip",
+          "source": "https://proxy.golang.org/golang.org/x/sys/@v/v0.50.0.zip",
           "texts": [
             "22975ebe4136"
           ]
