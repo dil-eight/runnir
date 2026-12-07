@@ -1,10 +1,10 @@
 # GitHub Actions pain points and Runnir opportunities
 
-Accumulated publication window: **2026-04-26 through 2026-12-06**, inclusive through review time. The October 26 baseline and weekly reviews are followed by a [six-month regional and coding-agent review](weekly/2026-12-06.md) covering June 6 through December 6.
+Accumulated publication window: **2026-04-26 through 2026-12-07**, inclusive through review time. The October 26 baseline and weekly reviews are followed by a [six-month regional and coding-agent review](weekly/2026-12-06.md) covering June 6 through December 6, then the [December 7 weekly review](weekly/2026-12-07.md) covering November 23 through December 7.
 
 ## Executive summary
 
-The [evidence database](pain-points.csv) contains **57 evidence rows from 49 parent publications or threads, 56 distinct source/comment permalinks, and 22 pain points**. The records identify 56 distinct platform and author-name combinations, including company accounts and blog bylines. Different accounts across platforms do not prove different people or organizations. One HN comment describes two problems, so evidence rows are not a user count. One transferable CI/CD example does not identify its provider and is labeled `firsthand_cross_ci`.
+The [evidence database](pain-points.csv) contains **61 evidence rows from 53 parent publications or threads, 60 distinct source/comment permalinks, and 22 pain points**. The records identify 60 distinct platform and author-name combinations, including company accounts and blog bylines. Different accounts across platforms do not prove different people or organizations. One HN comment describes two problems, so evidence rows are not a user count. One transferable CI/CD example does not identify its provider and is labeled `firsthand_cross_ci`.
 
 The strongest recurring product signal is the need to validate workflows before pushing and explain the limits of local execution. Six authors describe a difficult feedback loop or local-runner incompatibility. The latest reports also support inspecting individual matrix legs and distinguishing missing schedule opportunities from queued runs. Three authors describe separate manual-dispatch frustrations. Queue diagnosis is useful, but Runnir cannot repair GitHub's internal scheduler.
 
@@ -14,10 +14,10 @@ The [earlier report](../github-actions-pain-points.md), [tracker](../pain-tracke
 
 | Category | Evidence rows | Distinct pains |
 |---|---:|---:|
-| A - Pipelines and workflows | 24 | 8 |
+| A - Pipelines and workflows | 25 | 8 |
 | B - Deployments and manual launch | 7 | 5 |
-| C - Runs and jobs | 26 | 9 |
-| Total | 57 | 22 |
+| C - Runs and jobs | 29 | 9 |
+| Total | 61 | 22 |
 
 Each pain has one category. Manual launch belongs to B even when the workflow is not a deployment. Totals include historical bugs, feature requests, and weak opinions; they are not counts of active confirmed defects. Evidence strength describes the specificity of the source, not proof of the alleged cause. Reports were not reproduced on the authors' infrastructure. A read-only check of one public matrix run corroborated the reported cancelled zero-step leg and successful gate; it did not reproduce GitHub's aggregation behavior.
 
@@ -47,12 +47,12 @@ The table links every included evidence row. Author counts identify different ac
 | P24 | A | Artifact storage, accrued usage, and upload restrictions are hard to reconcile | 3 author account(s): [E0041](https://www.reddit.com/r/vibecoding/comments/1xmhx3y/hit_my_github_usage_amount_and_not_sure_what_to_do/), [E0046](https://github.com/orgs/community/discussions/214142), [E0047](https://github.com/orgs/community/discussions/214313) | Uploads can remain blocked while current inventory does not explain the usage or restriction. | Separate inventory, accrued usage, and enforcement; expose coverage and support evidence without promising cleanup will unblock uploads. | P2 |
 | P08 | B | No one-time future dispatch with custom inputs | 1 author account(s): [E0005](https://github.com/orgs/community/discussions/204703) | An operator must wait for a maintenance window. | Keep outside the MVP: reliable scheduling requires an available executor. | P3 |
 | P21 | C | Historical stale API results selected an incorrect baseline | 3 author account(s): [E0016](https://github.com/orgs/community/discussions/206725), [E0030](https://github.com/community/community/discussions/206725#discussioncomment-18275373), [E0031](https://github.com/community/community/discussions/206725#discussioncomment-18776081) | Builds repeated unnecessarily or consumed outdated dependencies. | Validate freshness and coverage; the primary upstream defect was reported resolved. | P3 |
-| P25 | C | CI run volume per landed change is hard to account for | [E0052](https://habr.com/ru/articles/1076812/), [E0053](https://news.ycombinator.com/item?id=49612773), [E0056](https://brunoj.com/our-coding-agents-outgrew-githubs-runners/), [E0057](https://dou.ua/forums/topic/63446/) | Repeated suites consume runner time and private compute allowances. | Compare event, PR, attempt, and job time in a bounded history. | P2 |
-| P26 | A | Concurrent agent PRs change shared code in incompatible ways | [E0050](https://www.reddit.com/r/GitKraken/comments/1ugbmp3/we_started_running_multiple_ai_coding_agents_in/) | Reviewers reconstruct relationships across branches. | Surface file overlap and both diffs for inspection. | P2 |
+| P25 | C | CI run volume per landed change is hard to account for | [E0052](https://habr.com/ru/articles/1076812/), [E0053](https://news.ycombinator.com/item?id=49612773), [E0056](https://brunoj.com/our-coding-agents-outgrew-githubs-runners/), [E0057](https://dou.ua/forums/topic/63446/), [E0058](https://www.reddit.com/r/macosprogramming/comments/1yb8du7/our_monthy_ci_bill_went_from_370_to_2000_but_we/), [E0060](https://github.com/orgs/community/discussions/214918), [E0061](https://dev.to/vousmeevoyez/we-changed-ci-four-times-since-july-the-cheapest-one-per-pr-is-the-one-we-switched-off-2mcb) | Repeated suites consume runner time and private compute allowances. | Compare event, PR, attempt, and job time in a bounded history. | P2 |
+| P26 | A | Concurrent agent PRs change shared code in incompatible ways | [E0050](https://www.reddit.com/r/GitKraken/comments/1ugbmp3/we_started_running_multiple_ai_coding_agents_in/), [E0059](https://www.reddit.com/r/micro_saas/comments/1y47dy1/running_multiple_ai_coding_agents_on_one_repo/) | Reviewers reconstruct relationships across branches. | Surface file overlap and both diffs for inspection. | P2 |
 
 ## Vibe coder pain points
 
-The [six-month review](weekly/2026-12-06.md) groups E0050, E0051, E0053, E0054, E0056 and E0057 by agent workflow. This cross-cutting category reuses A and C records. Regional coverage also includes E0052 and E0055.
+The [six-month review](weekly/2026-12-06.md) groups E0050, E0051, E0053, E0054, E0056 and E0057 by agent workflow. This cross-cutting category reuses A and C records. Regional coverage also includes E0052 and E0055. The [December 7 review](weekly/2026-12-07.md) adds E0058-E0061 under P25/P26, with explicit vendor labels and no new pain IDs. These four sources are in English and do not establish additional European or CIS coverage.
 
 ## Priority rationale
 
@@ -72,7 +72,7 @@ P0 means a demonstrated Runnir release blocker. **No new P0 is established by th
 | P22 | One detailed report; one public job snapshot corroborates a cancelled leg and successful gate | Attempt-specific Jobs API is available; value is accurate inspection rather than changing aggregation | P1 diagnostic candidate, not a new release gate or an automatic gate rewrite |
 | P23 | Two accounts report missing schedule opportunities with operational impact; shared cause and incident independence are unproven | Compare intended schedule with observed runs; an always-on scheduler exceeds a desktop MVP | P2 visibility candidate; absence of a run cannot identify a dropped event or guarantee a deadline |
 | P13 | One author reports duplicate suites and another reports premature completion of agent-created PRs | Runs/checks can be grouped read-only; GitHub's internal selection rule is not established | P2 extension of existing run-by-change inspection; no branch-policy bypass |
-| P25/P26 | Four operator accounts describe compute pressure. For overlapping PRs, one vendor account describes reviewer effort and two related replays measure textual conflicts. | Run grouping and file comparisons are feasible. The financial benefit and predictive value of warnings need validation. | P2 discovery. Start from the existing PR and CI view. |
+| P25/P26 | Seven platform/author combinations describe CI consumption, including a non-agent merge-queue case; two vendor accounts describe parallel-agent integration effort. Cross-platform identity and shared causes remain unverified. | Run grouping and file comparisons are feasible; provider exports and historical/current SHA coverage differ. Cost savings and predictive accuracy require validation. | P2 discovery. Add bounded inspection to the existing PR/CI view; do not cancel checks or resolve conflicts automatically. |
 
 ## Verified GitHub API capabilities
 
@@ -112,7 +112,7 @@ For v0.4, consider explicit artifact promotion and build-once-deploy-many throug
 
 ## Research limitations
 
-- This is a targeted, nonrepresentative sample. The 49 parent publications or threads are included sources, not all examined results. Included publications start in May; no April entries does not establish an absence of problems.
+- This is a targeted, nonrepresentative sample. The 53 parent publications or threads are included sources, not all examined results. Included publications start in May; no April entries does not establish an absence of problems.
 - Platform coverage is uneven, especially Stack Overflow and engineering blogs. No saturation or population-frequency claim is supported.
 - Some Reddit content was unavailable or removed. Cached content that disagreed with the current source was excluded. The old acceleration claim from post 1uaafd5 was not imported.
 - HN comments were verified through Algolia because the direct page was unavailable. A DEV deployment story with an unconfirmed publication year was excluded. Crawl dates were not substituted for publication dates.
@@ -120,7 +120,7 @@ For v0.4, consider explicit artifact promotion and build-once-deploy-many throug
 - Several queue reports may describe the same incident. Reported causes are not independent reproductions or proof that Runnir can repair GitHub infrastructure.
 - API findings describe the checked github.com contract; GHES support requires version-specific verification. Monetary savings, arbitrary-workflow safety, and full local/remote parity are unproven.
 
-See the [baseline findings](weekly/2026-10-26.md), [2026-11-02 findings](weekly/2026-11-02.md), [2026-11-09 findings](weekly/2026-11-09.md), [2026-11-16 findings](weekly/2026-11-16.md), [2026-11-23 findings](weekly/2026-11-23.md), and [latest findings](weekly/2026-11-30.md). The latest review adds four records for P24, P23, and P10. Prior weekly reports remain unchanged.
+See the [baseline findings](weekly/2026-10-26.md), [2026-11-02 findings](weekly/2026-11-02.md), [2026-11-09 findings](weekly/2026-11-09.md), [2026-11-16 findings](weekly/2026-11-16.md), [2026-11-23 findings](weekly/2026-11-23.md), [2026-11-30 findings](weekly/2026-11-30.md), [six-month regional findings](weekly/2026-12-06.md), and [latest findings](weekly/2026-12-07.md). The latest review adds four records for P25/P26. Prior weekly reports remain unchanged.
 
 ## Latest API and upstream review - 2026-11-02
 
@@ -164,3 +164,9 @@ E0046/E0047 add two storage/upload reports to P24, E0048 adds a missing-schedule
 [Schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) acknowledges load-related delay and drops. The [Runs API](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-repository) exposes recorded runs, not a documented missed-tick ledger. A missing record does not distinguish a dropped event from another trigger failure, and dispatch acceptance does not guarantee job start.
 
 [OIDC documentation](https://docs.github.com/en/actions/reference/security/oidc#filtering-for-a-specific-environment) explains environment-based subjects. E0049's error text is consistent with that context but is not an inspected token or verified provider fix. Compare explicitly supplied configuration; do not broaden federation trust or assume the repository's default claim template.
+
+## Latest coding-agent review - 2026-12-07
+
+E0058/E0060/E0061 extend P25; E0059 extends P26. Three new records describe their authors' own work while promoting a product or consulting; one is a firsthand billing complaint. They add specific scenarios, not audited costs, independent-user prevalence, a new conflict rate, or proof that any check was redundant. All prior CSV rows and weekly reports are preserved.
+
+[Runs](https://docs.github.com/en/rest/actions/workflow-runs) and [Jobs](https://docs.github.com/en/rest/actions/workflow-jobs) APIs support bounded event/attempt/job inspection; observed duration is not a provider invoice or proof of agent authorship. [Changed files](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files) can support overlap warnings after pagination, subject to the documented 3,000-file limit. Neither overlap nor a clean merge proves behavioral compatibility. [Provider budgets](https://docs.github.com/en/billing/concepts/budgets-and-alerts) are separate controls; a desktop report must not imply it enforces an account cap or changes historical charges. P25/P26 remain P2 hypotheses rather than new release gates.
