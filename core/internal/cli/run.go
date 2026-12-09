@@ -141,6 +141,8 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		fmt.Fprintln(diagnostics, "runnir: the arguments could not be read")
 		return 2
 	}
+	// SIGTERM (the caller's context) ends a followed run's command too.
+	terminated := ctx.Done()
 	// Ctrl-C ends a command; a run that is followed it stops first.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -194,7 +196,7 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 			unwatch = func() {}
 			interrupted := ctx.Err() != nil
 			f := follower{bridge: connection.Bridge, repository: settings.Folder, executionID: started.ExecutionID,
-				asJSON: asJSON, out: out, diagnostics: diagnostics, interrupt: settings.Interrupt}
+				asJSON: asJSON, out: out, diagnostics: diagnostics, interrupt: settings.Interrupt, terminate: terminated}
 			return f.follow(context.WithoutCancel(ctx), interrupted)
 		}
 		if !asJSON {

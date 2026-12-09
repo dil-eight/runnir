@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 	"runnir/core/internal/mcp"
@@ -73,6 +74,21 @@ type follower struct {
 	asJSON                  bool
 	out, diagnostics        io.Writer
 	interrupt               <-chan struct{}
+	// terminate ends the command (SIGTERM): the run is asked to stop and
+	// the command leaves without waiting for it.
+	terminate <-chan struct{}
+}
+
+// terminated asks the run to stop, for a short while, and gives SIGTERM's
+// exit code. Without the app the Core in this process removes the run's
+// containers as it closes.
+func (f follower) terminated(ctx context.Context, stopping bool) int {
+	if !stopping {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		f.stop(ctx)
+	}
+	return 143
 }
 
 func (f follower) call(ctx context.Context, tool string, arguments map[string]any) (*corev1.McpBridgeCallToolResponse, error) {
@@ -104,6 +120,11 @@ func (f follower) follow(ctx context.Context, stopFirst bool) int {
 		err    error
 	}
 	interrupt, stopping := f.interrupt, false
+	select {
+	case <-f.terminate:
+		return f.terminated(ctx, false)
+	default:
+	}
 	if stopFirst {
 		f.stop(ctx)
 		stopping = true
@@ -123,6 +144,8 @@ func (f follower) follow(ctx context.Context, stopFirst bool) int {
 			select {
 			case got = <-done:
 				break waiting
+			case <-f.terminate:
+				return f.terminated(ctx, stopping)
 			case <-interrupt:
 				if stopping {
 					return 130
