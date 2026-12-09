@@ -105,3 +105,18 @@ func TestLocalRunsAndValuesAreRefused(t *testing.T) {
 		t.Fatalf("set: %v", err)
 	}
 }
+
+func TestWorkingTreeFromARelativeFolder(t *testing.T) {
+	root := tree(t)
+	t.Chdir(filepath.Join(root, "a", "b"))
+	for _, folder := range []string{".", "..", filepath.Join("..", "..")} {
+		found, err := WorkingTree(folder)
+		if err != nil || found != root {
+			t.Errorf("%q: got %q, %v", folder, found, err)
+		}
+	}
+	core := &fakeCore{index: workspace.OpenIndex(t.TempDir())}
+	if _, err := New(core, ".").Open(context.Background(), "test", ".", false); err != nil || core.path != root {
+		t.Fatalf("open with a relative folder: %q, %v", core.path, err)
+	}
+}

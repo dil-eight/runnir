@@ -38,7 +38,13 @@ func New(core Core, folder string) *App { return &App{core: core, folder: folder
 // WorkingTree is the nearest folder at or above folder that holds .git (a
 // directory, or a file in a linked working tree).
 func WorkingTree(folder string) (string, error) {
-	current, err := filepath.EvalSymlinks(folder)
+	// A relative folder (--repo .) is taken from the current directory:
+	// the walk up and the folder index both need an absolute path.
+	absolute, err := filepath.Abs(folder)
+	if err != nil {
+		return "", err
+	}
+	current, err := filepath.EvalSymlinks(absolute)
 	if err != nil {
 		return "", err
 	}
