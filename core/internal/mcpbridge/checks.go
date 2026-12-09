@@ -59,7 +59,7 @@ func CheckSet(r *corev1.McpRequest) error {
 
 func checkValue(v *corev1.McpValue, kind string, seen map[string]bool) error {
 	name := v.GetName()
-	if err := checkName(name); err != nil {
+	if err := CheckName(name); err != nil {
 		return err
 	}
 	if seen[name] {
@@ -75,10 +75,10 @@ func checkValue(v *corev1.McpValue, kind string, seen map[string]bool) error {
 	return nil
 }
 
-// checkName takes the names GitHub takes: letters, digits and underscores,
+// CheckName takes the names GitHub takes: letters, digits and underscores,
 // not starting with a digit or GITHUB_. GITHUB_TOKEN is the exception: a
 // local run has no token of its own, so a set may give it one.
-func checkName(name string) error {
+func CheckName(name string) error {
 	quoted := name
 	if len(quoted) > 64 {
 		quoted = quoted[:64] + "…"

@@ -165,14 +165,38 @@ func (b *Broker) Open(ctx context.Context, client, repository string, action boo
 	return answered(answer.GetWorkspace(), answer, "Runnir gave no workspace.")
 }
 
-// Start asks the app to start a local run as Run Locally does.
-func (b *Broker) Start(ctx context.Context, client, repository string, start *corev1.McpLocalRunStart) (*corev1.McpLocalRunStarted, error) {
-	answer, err := b.ask(ctx, &corev1.McpRequest{Client: client, Tool: corev1.McpTool_MCP_TOOL_START_LOCAL_RUN,
-		Repository: repository, Action: true, Start: start})
+// RunValues asks the app for the saved values of keys, for a local run
+// the Core starts.
+func (b *Broker) RunValues(ctx context.Context, client, repository string, keys []*corev1.McpValueKey) (*corev1.McpRunValues, error) {
+	answer, err := b.ask(ctx, &corev1.McpRequest{Client: client, Tool: corev1.McpTool_MCP_TOOL_READ_RUN_VALUES,
+		Repository: repository, Action: true, Keys: keys})
 	if err != nil {
 		return nil, err
 	}
-	return answered(answer.GetStarted(), answer, "Runnir gave no answer about the run.")
+	return answered(answer.GetRunValues(), answer, "Runnir gave no values.")
+}
+
+// ConfirmUnsandboxed asks the user, in the workspace's window, before
+// macOS jobs run without the macOS sandbox: nil for a yes.
+func (b *Broker) ConfirmUnsandboxed(ctx context.Context, client, repository string, jobs []string) error {
+	answer, err := b.ask(ctx, &corev1.McpRequest{Client: client, Tool: corev1.McpTool_MCP_TOOL_CONFIRM_UNSANDBOXED,
+		Repository: repository, Action: true, Jobs: jobs})
+	if err != nil {
+		return err
+	}
+	_, err = answered(answer.GetDone(), answer, "Not run.")
+	return err
+}
+
+// RunStarted tells the app to show a local run the Core started.
+func (b *Broker) RunStarted(ctx context.Context, client, repository, executionID string) error {
+	answer, err := b.ask(ctx, &corev1.McpRequest{Client: client, Tool: corev1.McpTool_MCP_TOOL_SHOW_LOCAL_RUN,
+		Repository: repository, Action: true, ExecutionId: executionID})
+	if err != nil {
+		return err
+	}
+	_, err = answered(answer.GetDone(), answer, "Runnir did not show the run.")
+	return err
 }
 
 // List asks the app for a workspace's value sets.

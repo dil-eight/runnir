@@ -115,6 +115,10 @@ func (m *mcpBridge) CallTool(ctx context.Context, request *corev1.McpBridgeCallT
 // RPC.
 type mcpCore struct{ *service }
 
+func (c mcpCore) GoingLocalRun(repositoryID string) (string, bool) {
+	return c.goingLocalRun(repositoryID)
+}
+
 func (c mcpCore) WorkflowSource(repositoryID, path string) ([]byte, error) {
 	info, err := c.repositories.Get(repositoryID)
 	if err != nil {

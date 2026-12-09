@@ -36,6 +36,8 @@ type Core interface {
 	ConfirmWorkflowDispatch(context.Context, *corev1.ConfirmWorkflowDispatchRequest) (*corev1.ConfirmWorkflowDispatchResponse, error)
 	PrepareRunAction(context.Context, *corev1.PrepareRunActionRequest) (*corev1.PrepareRunActionResponse, error)
 	ConfirmRunAction(context.Context, *corev1.ConfirmRunActionRequest) (*corev1.ConfirmRunActionResponse, error)
+	PrepareLocalRun(context.Context, *corev1.PrepareLocalRunRequest) (*corev1.PrepareLocalRunResponse, error)
+	ConfirmLocalRun(context.Context, *corev1.ConfirmLocalRunRequest) (*corev1.ConfirmLocalRunResponse, error)
 	GetLocalRunOutput(context.Context, *corev1.GetLocalRunOutputRequest) (*corev1.GetLocalRunOutputResponse, error)
 	CancelExecution(context.Context, *corev1.CancelExecutionRequest) (*corev1.CancelExecutionResponse, error)
 
@@ -43,6 +45,8 @@ type Core interface {
 	WorkflowSource(repositoryID, path string) ([]byte, error)
 	// LocalRuns lists a repository's local runs, newest first, at most limit.
 	LocalRuns(ctx context.Context, repositoryID string, limit int) ([]LocalRunSummary, error)
+	// GoingLocalRun is a local run of the repository that has not finished.
+	GoingLocalRun(repositoryID string) (executionID string, going bool)
 }
 
 // LocalRunSummary is a local run as the workspace's history and the Core's
@@ -59,11 +63,18 @@ type LocalRunSummary struct {
 	StartedBy string
 }
 
-// App is what the tools ask the app (mcpbridge.Broker).
+// App is what the tools ask the app (mcpbridge.Broker), or what stands in
+// for it without the app (headless.App).
 type App interface {
 	Workspaces(ctx context.Context, client string) (*corev1.McpWorkspaces, error)
 	Open(ctx context.Context, client, repository string, action bool) (*corev1.McpOpenedWorkspace, error)
-	Start(ctx context.Context, client, repository string, start *corev1.McpLocalRunStart) (*corev1.McpLocalRunStarted, error)
+	// RunValues reads the saved values of keys for a local run.
+	RunValues(ctx context.Context, client, repository string, keys []*corev1.McpValueKey) (*corev1.McpRunValues, error)
+	// ConfirmUnsandboxed asks the user before macOS jobs run without the
+	// macOS sandbox: nil for a yes, why not otherwise.
+	ConfirmUnsandboxed(ctx context.Context, client, repository string, jobs []string) error
+	// RunStarted says a local run started, so a window can show it.
+	RunStarted(ctx context.Context, client, repository, executionID string) error
 	List(ctx context.Context, client, repository string) (*corev1.McpValueSets, error)
 	Set(ctx context.Context, request *corev1.McpRequest) (*corev1.McpSavedValues, error)
 }
@@ -273,6 +284,8 @@ func bounded(value *int, fallback, most int) int {
 // workspace is the opened workspace a tool works in.
 type workspace struct {
 	name, path, id, branch string
+	// installedAct: local runs use the act installed on this computer.
+	installedAct bool
 }
 
 // open asks the app for the workspace a call names; action calls are
@@ -286,7 +299,8 @@ func (t *Tools) open(c *call, repository *string, action bool) (workspace, error
 		c.note("%q", *repository)
 		return workspace{}, err
 	}
-	w := workspace{name: opened.GetWorkspace().GetName(), path: opened.GetWorkspace().GetPath(), id: opened.GetRepositoryId(), branch: opened.GetBranch()}
+	w := workspace{name: opened.GetWorkspace().GetName(), path: opened.GetWorkspace().GetPath(), id: opened.GetRepositoryId(), branch: opened.GetBranch(),
+		installedAct: opened.GetUseInstalledAct()}
 	c.note("workspace %q", w.name)
 	return w, nil
 }

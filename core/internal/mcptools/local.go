@@ -1,11 +1,15 @@
 package mcptools
 
 import (
+	"context"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
+	"runnir/core/internal/localstart"
+	"runnir/core/internal/mcpbridge"
 )
 
 // maxWait is the longest a call waits for a local run.
@@ -229,9 +233,11 @@ func (t *Tools) startLocalRun(c *call) (Result, error) {
 			Workflow *string  `json:"workflow"`
 			Jobs     []string `json:"jobs"`
 		} `json:"workflows"`
-		Environment         *string `json:"environment"`
-		AllowMissingValues  *bool   `json:"allow_missing_values"`
-		MacosWithoutSandbox *bool   `json:"macos_without_sandbox"`
+		Environment         *string            `json:"environment"`
+		AllowMissingValues  *bool              `json:"allow_missing_values"`
+		MacosWithoutSandbox *bool              `json:"macos_without_sandbox"`
+		Secrets             map[string]*string `json:"secrets"`
+		Variables           map[string]*string `json:"variables"`
 	}
 	if err := decode(c.args, &a); err != nil {
 		return Result{}, err
@@ -243,27 +249,45 @@ func (t *Tools) startLocalRun(c *call) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	start := &corev1.McpLocalRunStart{Scenario: asked}
+	request := localstart.Request{Client: c.client, Scenario: asked}
 	for _, wf := range a.Workflows {
 		if wf.Workflow == nil || strings.TrimSpace(*wf.Workflow) == "" {
 			return Result{}, refuse("Each entry of workflows names a workflow.")
 		}
-		start.Workflows = append(start.Workflows, &corev1.McpLocalRunWorkflow{Workflow: *wf.Workflow, Jobs: wf.Jobs})
+		request.Workflows = append(request.Workflows, localstart.Workflow{Workflow: *wf.Workflow, Jobs: wf.Jobs})
 	}
 	if a.Environment != nil {
-		start.Environment = *a.Environment
+		request.Environment = *a.Environment
 	}
-	start.AllowMissingValues = a.AllowMissingValues != nil && *a.AllowMissingValues
-	start.MacosWithoutSandbox = a.MacosWithoutSandbox != nil && *a.MacosWithoutSandbox
-	c.note("%q", *a.Repository)
-	if start.MacosWithoutSandbox {
-		c.note("without the macOS sandbox")
+	request.AllowMissingValues = a.AllowMissingValues != nil && *a.AllowMissingValues
+	request.MacosWithoutSandbox = a.MacosWithoutSandbox != nil && *a.MacosWithoutSandbox
+	if request.Secrets, err = givenValues(a.Secrets, "secret"); err != nil {
+		return Result{}, err
 	}
-	started, err := t.app.Start(c.ctx, c.client, *a.Repository, start)
+	if request.Variables, err = givenValues(a.Variables, "variable"); err != nil {
+		return Result{}, err
+	}
+	w, err := t.open(c, a.Repository, true)
 	if err != nil {
 		return Result{}, err
 	}
-	c.note("started %q", started.GetExecutionId())
+	request.RepositoryID, request.Workspace, request.UseInstalledAct = w.id, w.name, w.installedAct
+	// Names only: a value never reaches the log.
+	if len(request.Secrets)+len(request.Variables) > 0 {
+		c.note("given secrets=[%s] variables=[%s]", sortedNames(request.Secrets), sortedNames(request.Variables))
+	}
+	if request.MacosWithoutSandbox {
+		c.note("without the macOS sandbox")
+	}
+	started, err := localstart.Start(c.ctx, t.core, appAsker{app: t.app, client: c.client, repository: w.path}, request)
+	if err != nil {
+		return Result{}, err
+	}
+	c.note("started %q", started.ExecutionID)
+	// The run goes on whether or not a window shows it.
+	if err := t.app.RunStarted(c.ctx, c.client, w.path, started.ExecutionID); err != nil {
+		c.note("not shown")
+	}
 	out := struct {
 		Workspace   string        `json:"workspace"`
 		ExecutionID string        `json:"execution_id"`
@@ -272,12 +296,13 @@ func (t *Tools) startLocalRun(c *call) (Result, error) {
 		Environment string        `json:"environment,omitempty"`
 		Passed      []string      `json:"values_passed"`
 		Empty       []string      `json:"values_empty"`
+		Unused      []string      `json:"values_unused,omitempty"`
 		HostJobs    []string      `json:"macos_jobs_on_this_mac,omitempty"`
 		Unsandboxed bool          `json:"without_macos_sandbox,omitempty"`
 		Notes       []string      `json:"notes,omitempty"`
-	}{Workspace: started.GetWorkspace(), ExecutionID: started.GetExecutionId(), Environment: started.GetEnvironment(),
-		Passed: append([]string{}, started.GetPassed()...), Empty: append([]string{}, started.GetEmpty()...), Workflows: []plannedLane{}}
-	if run, err := t.core.GetLocalRunOutput(c.ctx, &corev1.GetLocalRunOutputRequest{ExecutionId: started.GetExecutionId(), AfterSequence: ^uint64(0)}); err == nil {
+	}{Workspace: w.name, ExecutionID: started.ExecutionID, Environment: started.Environment,
+		Passed: append([]string{}, started.Passed...), Empty: append([]string{}, started.Empty...), Unused: started.Unused, Workflows: []plannedLane{}}
+	if run, err := t.core.GetLocalRunOutput(c.ctx, &corev1.GetLocalRunOutputRequest{ExecutionId: started.ExecutionID, AfterSequence: ^uint64(0)}); err == nil {
 		plan := run.GetPlan()
 		out.Scenario, out.Workflows, out.HostJobs, out.Unsandboxed, out.Notes =
 			plan.GetScenario().GetTitle(), ranLanes(plan), plan.GetHostJobs(), plan.GetHostUnsandboxed(), plan.GetNotes()
@@ -318,4 +343,47 @@ func (t *Tools) stopLocalRun(c *call) (Result, error) {
 		ExecutionID string `json:"execution_id"`
 		Stopping    bool   `json:"stopping"`
 	}{*a.ExecutionID, true})
+}
+
+// appAsker answers localstart's questions through the app, for one call.
+type appAsker struct {
+	app                App
+	client, repository string
+}
+
+func (a appAsker) RunValues(ctx context.Context, keys []*corev1.McpValueKey) (*corev1.McpRunValues, error) {
+	return a.app.RunValues(ctx, a.client, a.repository, keys)
+}
+
+func (a appAsker) ConfirmUnsandboxed(ctx context.Context, jobs []string) error {
+	return a.app.ConfirmUnsandboxed(ctx, a.client, a.repository, jobs)
+}
+
+// givenValues are the values a call gives one run, by name upper-cased, as
+// GitHub keeps names. The refusals name names, never values.
+func givenValues(values map[string]*string, kind string) (map[string]string, error) {
+	out := make(map[string]string, len(values))
+	for name, value := range values {
+		if err := mcpbridge.CheckName(name); err != nil {
+			return nil, err
+		}
+		upper := strings.ToUpper(name)
+		if _, twice := out[upper]; twice {
+			return nil, refuse("%s is given more than once (names are not case-sensitive).", upper)
+		}
+		if value == nil || *value == "" {
+			return nil, refuse("The %s %s has no value.", kind, name)
+		}
+		out[upper] = *value
+	}
+	return out, nil
+}
+
+func sortedNames(values map[string]string) string {
+	names := make([]string, 0, len(values))
+	for name := range values {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return strings.Join(names, " ")
 }

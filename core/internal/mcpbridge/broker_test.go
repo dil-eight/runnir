@@ -193,7 +193,7 @@ func TestClosingEndsTheSubscription(t *testing.T) {
 	}
 }
 
-func TestTheAppListsOpensAndStarts(t *testing.T) {
+func TestTheAppListsOpensAndAnswersForARun(t *testing.T) {
 	b := NewBroker(time.Second)
 	var seen []*corev1.McpRequest
 	defer app(t, b, func(r *corev1.McpRequest) *corev1.AnswerMcpRequestRequest {
@@ -205,8 +205,13 @@ func TestTheAppListsOpensAndStarts(t *testing.T) {
 		case corev1.McpTool_MCP_TOOL_OPEN_WORKSPACE:
 			return &corev1.AnswerMcpRequestRequest{Answer: &corev1.AnswerMcpRequestRequest_Workspace{Workspace: &corev1.McpOpenedWorkspace{
 				Workspace: &corev1.McpWorkspace{Name: "r"}, RepositoryId: "repo_1", Branch: "main"}}}
+		case corev1.McpTool_MCP_TOOL_READ_RUN_VALUES:
+			return &corev1.AnswerMcpRequestRequest{Answer: &corev1.AnswerMcpRequestRequest_RunValues{RunValues: &corev1.McpRunValues{
+				Values: []*corev1.McpStoredValue{{Key: r.Keys[0], Value: "v"}}}}}
+		case corev1.McpTool_MCP_TOOL_CONFIRM_UNSANDBOXED:
+			return &corev1.AnswerMcpRequestRequest{Answer: &corev1.AnswerMcpRequestRequest_Refusal{Refusal: "Cancelled in Runnir; nothing ran."}}
 		default:
-			return &corev1.AnswerMcpRequestRequest{Answer: &corev1.AnswerMcpRequestRequest_Started{Started: &corev1.McpLocalRunStarted{ExecutionId: "exec_1"}}}
+			return &corev1.AnswerMcpRequestRequest{Answer: &corev1.AnswerMcpRequestRequest_Done{Done: true}}
 		}
 	})()
 	workspaces, err := b.Workspaces(context.Background(), "codex")
@@ -217,11 +222,19 @@ func TestTheAppListsOpensAndStarts(t *testing.T) {
 	if err != nil || opened.RepositoryId != "repo_1" {
 		t.Fatalf("opened = %v, %v", opened, err)
 	}
-	started, err := b.Start(context.Background(), "codex", "r", &corev1.McpLocalRunStart{AllowMissingValues: true})
-	if err != nil || started.ExecutionId != "exec_1" {
-		t.Fatalf("started = %v, %v", started, err)
+	values, err := b.RunValues(context.Background(), "codex", "r", []*corev1.McpValueKey{{Name: "API_KEY", Secret: true}})
+	if err != nil || len(values.Values) != 1 || values.Values[0].Key.Name != "API_KEY" {
+		t.Fatalf("values = %v, %v", values, err)
 	}
-	if !seen[1].Action || seen[1].Repository != "/Users/me/r/sub" || !seen[2].Action || !seen[2].Start.AllowMissingValues || seen[0].Action {
+	var refusal Refusal
+	if err := b.ConfirmUnsandboxed(context.Background(), "codex", "r", []string{"CI › mac"}); !errors.As(err, &refusal) || refusal != "Cancelled in Runnir; nothing ran." {
+		t.Fatalf("confirm = %v", err)
+	}
+	if err := b.RunStarted(context.Background(), "codex", "r", "exec_1"); err != nil {
+		t.Fatalf("shown = %v", err)
+	}
+	if !seen[1].Action || seen[1].Repository != "/Users/me/r/sub" || seen[0].Action ||
+		!seen[2].Action || seen[2].Keys[0].Name != "API_KEY" || seen[3].Jobs[0] != "CI › mac" || seen[4].ExecutionId != "exec_1" {
 		t.Fatalf("requests = %v", seen)
 	}
 }
