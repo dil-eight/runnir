@@ -182,8 +182,12 @@ func Start(ctx context.Context, core Core, asker Asker, r Request) (Started, err
 		if err != nil {
 			return Started{}, err
 		}
+		// The values were gathered for the first plan's environment and
+		// names, so a fresh plan that reads others runs nothing.
 		if p := fresh.GetPlan(); len(p.GetBlockers()) > 0 || !p.GetHostUnsandboxed() || !slices.Equal(p.GetHostJobs(), plan.GetHostJobs()) ||
-			!maps.EqualFunc(ticksOf(p.GetLanes()), ticksOf(plan.GetLanes()), slices.Equal[[]string]) {
+			!maps.EqualFunc(ticksOf(p.GetLanes()), ticksOf(plan.GetLanes()), slices.Equal[[]string]) ||
+			p.GetEnvironment() != plan.GetEnvironment() || !slices.Equal(p.GetEnvironments(), plan.GetEnvironments()) ||
+			!slices.Equal(p.GetSecrets(), plan.GetSecrets()) || !slices.Equal(p.GetVariables(), plan.GetVariables()) {
 			return Started{}, refuse("The run changed while Runnir asked about it, so nothing ran. Ask again.")
 		}
 		prepared = fresh

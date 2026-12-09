@@ -19,7 +19,7 @@ func TestGivenReadsFilesTheEnvironmentAndPairs(t *testing.T) {
 	sources := Sources{SecretFiles: []string{".secrets", "more"}, VarFiles: []string{".vars"}, SecretNames: []string{"token"}, Vars: []string{"region=eu", "EMPTY="}}
 	env := func(name string) string { return map[string]string{"token": "from-env"}[name] }
 	secrets, variables, err := sources.Given(env, files(map[string]string{
-		".secrets": "API_KEY=one\nTOKEN=file\n", "more": "api_key='two'\n", ".vars": "REGION=us\nSTAGE=dev\n"}))
+		".secrets": "API_KEY=one\nTOKEN=file\nOPTIONAL=\n", "more": "api_key='two'\n", ".vars": "REGION=us\nSTAGE=dev\nPLACEHOLDER=\n"}))
 	if err != nil {
 		t.Fatal(err)
 	}
