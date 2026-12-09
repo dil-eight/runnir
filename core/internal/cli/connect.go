@@ -172,6 +172,20 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: NoBundledAct(settings.BundledAct),
 		Unsandboxed: ask, NoUnsandboxed: refusal})
 	connection.Bridge = inProcess{tools: core.Tools(app, settings.Log)}
+	// The run this command starts and follows can be seen and stopped from
+	// other terminals, and keeps its workspace to one run, while it goes.
+	if settings.Tool == mcptools.StartLocalRun {
+		others := headless.New(core, headless.Options{UseInstalledAct: NoBundledAct(settings.BundledAct),
+			NoUnsandboxed: "macOS jobs without the sandbox start only from the terminal that runs `runnir local start`."})
+		stop, ok := core.ServeLocalRuns(settings.DataDir, others, io.Discard)
+		if !ok && listens(settings.DataDir, server.CLISocketName) {
+			// Another command's Core took the socket first: the run goes there.
+			core.Close()
+			return &Connection{Bridge: mcp.DialBridge(filepath.Join(settings.DataDir, server.CLISocketName)),
+				Standalone: true, Background: true, Close: func() {}}, nil
+		}
+		connection.Close = func() { stop(); core.Close() }
+	}
 	return connection, nil
 }
 

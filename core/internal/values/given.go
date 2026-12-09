@@ -46,6 +46,10 @@ func readFiles(paths []string, readFile func(string) ([]byte, error), into map[s
 			if entry.Encrypted {
 				return problemf("%s in %s is encrypted by dotenvx. Run the command under `dotenvx run --` and pass --secret %s.", entry.Name, path, entry.Name)
 			}
+			// An empty entry is a missing value, as --var NAME= is.
+			if entry.Value == "" {
+				continue
+			}
 			into[entry.Name] = entry.Value
 		}
 	}

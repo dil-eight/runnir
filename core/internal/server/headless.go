@@ -17,6 +17,20 @@ func (s *Standalone) LocalRunGoing() bool {
 	return s.parts.executions.Running()+s.parts.executions.Queued() > 0
 }
 
+// ServeLocalRuns answers the local tools of other commands on
+// dataDir/cli.sock while this Core's command follows its own run, so they
+// can see and stop it and keep the workspace to one run (ok false: another
+// Core serves the socket, or there is none). app asks nobody: the
+// questions of a run are for the terminal that started it. A start is
+// refused, because this Core ends with its command.
+func (s *Standalone) ServeLocalRuns(dataDir string, app mcptools.App, log io.Writer) (stop func(), ok bool) {
+	served, ok := startBridge(dataDir, CLISocketName, s.Tools(app, log), map[string]string{
+		mcptools.StartLocalRun: "A local run that another `runnir local start` follows is going, and its Core ends with that command. " +
+			"See it with `runnir local list`, or stop it with `runnir local stop`, then start again.",
+	}, log)
+	return served.stop, ok
+}
+
 // ServeHeadless runs a standalone Core that answers the tools on
 // DataDir/cli.sock, for local runs that outlive the command that started
 // them (docs/superpowers/specs/2026-12-08-standalone-cli-design.md). It
@@ -29,7 +43,7 @@ func ServeHeadless(ctx context.Context, options Options, app func(*Standalone) m
 		return err
 	}
 	defer core.Close()
-	served, ok := startBridge(options.DataDir, CLISocketName, core.Tools(app(core), log), log)
+	served, ok := startBridge(options.DataDir, CLISocketName, core.Tools(app(core), log), nil, log)
 	if !ok {
 		return ErrAlreadyRunning
 	}

@@ -31,7 +31,7 @@ const McpSocketName = "mcp.sock"
 // startMcp serves the tools to MCP clients on DataDir/mcp.sock; without
 // the socket the Core goes on. stop ends it.
 func startMcp(dataDir string, tools *mcptools.Tools, log io.Writer) (stop func()) {
-	served, _ := startBridge(dataDir, McpSocketName, tools, log)
+	served, _ := startBridge(dataDir, McpSocketName, tools, nil, log)
 	return served.stop
 }
 
@@ -47,16 +47,17 @@ type bridgeServer struct {
 // left out (ok false), with a line in log, when the path is too long for a
 // socket or another Core of the same data folder holds it. The lock is
 // the socket's own, so Cores that serve different sockets never fight.
-func startBridge(dataDir, name string, tools *mcptools.Tools, log io.Writer) (served bridgeServer, ok bool) {
+// refused answers the tools it names with its sentence.
+func startBridge(dataDir, name string, tools *mcptools.Tools, refused map[string]string, log io.Writer) (served bridgeServer, ok bool) {
 	nothing := bridgeServer{stop: func() {}, busy: func() bool { return false }}
-	stop, busy := startBridgeServer(dataDir, name, tools, log)
+	stop, busy := startBridgeServer(dataDir, name, &mcpBridge{tools: tools, refused: refused}, log)
 	if stop == nil {
 		return nothing, false
 	}
 	return bridgeServer{stop: stop, busy: busy}, true
 }
 
-func startBridgeServer(dataDir, name string, tools *mcptools.Tools, log io.Writer) (stop func(), busy func() bool) {
+func startBridgeServer(dataDir, name string, bridge *mcpBridge, log io.Writer) (stop func(), busy func() bool) {
 	if dataDir == "" {
 		return nil, nil
 	}
@@ -89,7 +90,6 @@ func startBridgeServer(dataDir, name string, tools *mcptools.Tools, log io.Write
 	}
 	// A call carries up to 100 values of 48 KiB; an answer a bounded log.
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(maxMessageBytes))
-	bridge := &mcpBridge{tools: tools}
 	corev1.RegisterMcpBridgeServer(server, bridge)
 	done := make(chan struct{})
 	go func() { defer close(done); _ = server.Serve(samePeerUser{listener}) }()
@@ -120,6 +120,7 @@ func (l samePeerUser) Accept() (net.Conn, error) {
 type mcpBridge struct {
 	corev1.UnimplementedMcpBridgeServer
 	tools    *mcptools.Tools
+	refused  map[string]string
 	inFlight atomic.Int64
 }
 
@@ -127,6 +128,9 @@ type mcpBridge struct {
 func (m *mcpBridge) CallTool(ctx context.Context, request *corev1.McpBridgeCallToolRequest) (*corev1.McpBridgeCallToolResponse, error) {
 	m.inFlight.Add(1)
 	defer m.inFlight.Add(-1)
+	if sentence, ok := m.refused[request.GetTool()]; ok {
+		return &corev1.McpBridgeCallToolResponse{Text: sentence, IsError: true}, nil
+	}
 	result := m.tools.Call(ctx, request.GetClient(), request.GetTool(), json.RawMessage(request.GetArgumentsJson()))
 	out := &corev1.McpBridgeCallToolResponse{Text: result.Text, IsError: result.IsError}
 	if result.Structured != nil {

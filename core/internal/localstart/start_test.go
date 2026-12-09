@@ -261,6 +261,16 @@ func TestARunThatChangedWhileAskingDoesNotStart(t *testing.T) {
 	if core.confirmed != nil {
 		t.Fatal("a changed run started")
 	}
+
+	// The same jobs, but they now take another environment's values.
+	moved := withMac(true, "CI › mac")
+	moved.Environment = "production"
+	core = &fakeCore{plans: []*corev1.LocalRunPlan{plan(nil), withMac(false, "CI › mac"), withMac(true, "CI › mac"), moved}}
+	_, err = Start(context.Background(), core, &fakeAsker{}, request)
+	refusal(t, err, "The run changed while Runnir asked about it, so nothing ran. Ask again.")
+	if core.confirmed != nil {
+		t.Fatal("a run started with the values of another environment")
+	}
 }
 
 func TestAnUnknownEnvironmentIsRefused(t *testing.T) {

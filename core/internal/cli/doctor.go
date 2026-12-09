@@ -88,7 +88,7 @@ func doctor(ctx context.Context, out, diagnostics io.Writer, settings Settings) 
 		fmt.Fprintln(out, "act: "+actLine(readiness))
 		fmt.Fprintln(out, "Container engine: "+engineLine(readiness.GetEngine()))
 		if listens(settings.DataDir, server.CLISocketName) {
-			fmt.Fprintln(out, "Background Core: running (it holds local runs started with --detach)")
+			fmt.Fprintln(out, "Background Core: running (it holds the local runs that are going)")
 		} else {
 			fmt.Fprintln(out, "Background Core: none")
 		}

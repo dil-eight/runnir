@@ -165,3 +165,34 @@ func TestTheBackgroundCoreGetsNoToken(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestAnAttachedStartIsReachableFromOtherCommands(t *testing.T) {
+	data := dataFolder(t)
+	settings := quiet(data)
+	settings.Tool = mcptools.StartLocalRun
+	attached, err := Connect(context.Background(), settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !listens(data, server.CLISocketName) {
+		attached.Close()
+		t.Fatal("the attached start's Core serves no socket")
+	}
+	other := quiet(data)
+	other.Tool = mcptools.ListLocalRuns
+	list, err := Connect(context.Background(), other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !list.Background {
+		t.Fatal("another command built a Core of its own")
+	}
+	answer, err := list.Bridge.CallTool(context.Background(), &corev1.McpBridgeCallToolRequest{Tool: mcptools.StartLocalRun, ArgumentsJson: `{}`})
+	if err != nil || !answer.GetIsError() || !strings.Contains(answer.GetText(), "runnir local stop") {
+		t.Fatalf("a start from another command: %v %v", answer, err)
+	}
+	attached.Close()
+	if listens(data, server.CLISocketName) {
+		t.Fatal("the socket outlived the command")
+	}
+}
