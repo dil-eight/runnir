@@ -73,7 +73,7 @@ A program reads the data protection keychain only with an application identifier
 - `core/internal/server`: `ServeHeadless`, the background Core on `cli.sock` (part 2).
 - `core/internal/github`: the token sources of the CLI.
 - `core/internal/workspace`: the folder index.
-- Contracts: a call that answers a folder's workspace id; the bridge's three questions for a local run (`READ_RUN_VALUES`, `CONFIRM_UNSANDBOXED`, `SHOW_LOCAL_RUN`) in place of the start request. Both changed in place (no release yet).
+- Contracts: a call that answers a folder's workspace id; the bridge's three questions for a local run (`READ_RUN_VALUES`, `CONFIRM_UNSANDBOXED`, `SHOW_LOCAL_RUN`) in place of the start request, which stays in the contract as deprecated and is no longer sent, because alpha builds that have it were published and `buf breaking` holds from the first `v*` tag.
 - App: `McpRequestHandler` answers the three questions and `McpLocalRunStarter` is gone; `LocalRunValueStore` and the sign-in store use the shared group (part 3); import adopts the Core's workspace id.
 - `apps/macos/RunnirKeychain` (new target): the helper and its tests.
 - Scripts and `release.yml`: build and sign the helper bundle with its profile, archive `runnir-cli-<version>-<os>-<arch>` (tar.gz; zip for Windows), notarize the macOS ones with the app's submission, publish with checksums.
