@@ -57,7 +57,9 @@ func TestRunRepoAndStandaloneReachConnect(t *testing.T) {
 	got := with(t, &fakeBridge{answer: &corev1.McpBridgeCallToolResponse{Text: "ok"}}, true, "gh")
 	var out, diagnostics bytes.Buffer
 	Run(context.Background(), []string{"workflows", "list", "--repo", "/other", "--standalone"}, &out, &diagnostics, Settings{Folder: "/repo"})
-	if got.Folder != "/other" || !got.Standalone {
+	// What --repo /other is on this system: D:\other on Windows.
+	want, _ := filepath.Abs("/other")
+	if got.Folder != want || !got.Standalone {
 		t.Fatalf("settings: %+v", *got)
 	}
 }
