@@ -23,6 +23,7 @@ Specifications, architecture, decisions, research and design for Runnir. Documen
 - [Developer ID without the App Sandbox](decisions/0005-developer-id-without-app-sandbox.md)
 - [Bundled act for local runs](decisions/0006-bundled-act-for-local-runs.md)
 - [Workspace database in the Go Core](decisions/0007-workspace-sqlite.md)
+- [A CLI that works without the app](decisions/0009-standalone-cli.md)
 - [Apache License 2.0](decisions/0008-apache-2-license.md)
 - [Desktop lifecycle and restoration](architecture/desktop-lifecycle.md)
 - [Portable config, offline DB and shared sync](architecture/workspace-persistence.md)
