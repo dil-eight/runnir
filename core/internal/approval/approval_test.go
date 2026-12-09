@@ -47,3 +47,23 @@ func TestAnExpiredPreparationIsRefusedAndFreesItsSlot(t *testing.T) {
 		t.Fatalf("after expiry = %v", err)
 	}
 }
+
+func TestPeekReadsWithoutUsingThePreparation(t *testing.T) {
+	now := time.Unix(1_000, 0)
+	store := NewStore[action]("action_", time.Minute, func() time.Time { return now })
+	pending, _ := store.Prepare(action{RunID: 4})
+	if got, ok := store.Peek(pending.ID); !ok || got.RunID != 4 {
+		t.Fatalf("peek = %+v, %v", got, ok)
+	}
+	if _, ok := store.Peek("action_nope"); ok {
+		t.Fatal("an unknown id was peeked")
+	}
+	if _, err := store.Confirm(pending.ID); err != nil {
+		t.Fatalf("a peeked preparation did not confirm: %v", err)
+	}
+	expired, _ := store.Prepare(action{RunID: 5})
+	now = now.Add(time.Minute)
+	if _, ok := store.Peek(expired.ID); ok {
+		t.Fatal("an expired preparation was peeked")
+	}
+}

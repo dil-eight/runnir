@@ -391,6 +391,14 @@ func (s *service) ConfirmLocalRun(_ context.Context, request *corev1.ConfirmLoca
 	if err := valuesSupported(localrun.PassesValues, request); err != nil {
 		return nil, err
 	}
+	// The check and the start are one step, so two calls never both pass.
+	s.localStart.Lock()
+	defer s.localStart.Unlock()
+	if pending, ok := s.localRuns.Peek(request.GetConfirmationId()); ok {
+		if id, going := s.goingLocalRun(pending.RepositoryID); going {
+			return nil, status.Error(codes.FailedPrecondition, "a local run of this workspace is still going ("+id+"); stop it before starting another")
+		}
+	}
 	approved, err := s.localRuns.Confirm(request.GetConfirmationId())
 	if err != nil {
 		return nil, status.Error(codes.FailedPrecondition, "this confirmation expired or was already used; review the run again")
@@ -454,6 +462,16 @@ func (s *service) ConfirmLocalRun(_ context.Context, request *corev1.ConfirmLoca
 	return &corev1.ConfirmLocalRunResponse{Execution: &corev1.ExecutionResponse{
 		ExecutionId: started.ID, RepositoryId: started.RepositoryID, State: started.State,
 	}}, nil
+}
+
+// goingLocalRun is a local run of the repository that has not finished.
+func (s *service) goingLocalRun(repositoryID string) (string, bool) {
+	for _, snap := range s.localOutputs.Recent(repositoryID) {
+		if snap.Phase != localrun.PhaseFinished {
+			return snap.ExecutionID, true
+		}
+	}
+	return "", false
 }
 
 // maxOutputAnswerBytes bounds the lines of one GetLocalRunOutput answer,
