@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"runnir/core/internal/buildinfo"
+	"runnir/core/internal/cli"
 	"runnir/core/internal/ipc"
 	"runnir/core/internal/licenses"
 	"runnir/core/internal/mcp"
@@ -31,12 +32,19 @@ func run(args []string, input io.Reader, output, diagnostics io.Writer) int {
 	if len(args) > 0 && args[0] == "mcp" {
 		return serveMcp(args[1:], input, output, diagnostics)
 	}
-	if len(args) != 1 {
-		fmt.Fprintln(diagnostics, usage)
-		return 2
+	if len(args) == 1 {
+		switch args[0] {
+		case "version", "licenses", "rpc":
+			return internal(args[0], input, output, diagnostics)
+		}
 	}
+	return userCommand(args, output, diagnostics)
+}
+
+// internal runs a command the app and scripts use.
+func internal(name string, input io.Reader, output, diagnostics io.Writer) int {
 	var err error
-	switch args[0] {
+	switch name {
 	case "version":
 		err = json.NewEncoder(output).Encode(buildinfo.Current())
 	case "licenses":
@@ -44,9 +52,6 @@ func run(args []string, input io.Reader, output, diagnostics io.Writer) int {
 		_, err = io.WriteString(output, licenses.Text())
 	case "rpc":
 		err = ipc.Serve(input, output, handle)
-	default:
-		fmt.Fprintln(diagnostics, "unknown command; "+usage)
-		return 2
 	}
 	if err != nil {
 		// Diagnostics never echo request bodies or credentials.
@@ -56,27 +61,49 @@ func run(args []string, input io.Reader, output, diagnostics io.Writer) int {
 	return 0
 }
 
-const usage = "usage: runnir version | licenses | rpc | serve --socket PATH [--data-dir PATH] [--cache-dir PATH] | mcp [--data-dir PATH]"
+// userCommand runs a command of the CLI in the current folder: through the
+// app's Core when the app runs, in this process otherwise
+// (docs/superpowers/specs/2026-12-08-standalone-cli-design.md).
+func userCommand(args []string, output, diagnostics io.Writer) int {
+	dataDir, err := mcpDataDir("")
+	folder, folderErr := os.Getwd()
+	if err != nil || folderErr != nil {
+		fmt.Fprintln(diagnostics, "runnir: the data folder or the current folder could not be found")
+		return 1
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return cli.Run(ctx, args, output, diagnostics, cli.Settings{DataDir: dataDir, Folder: folder, BundledAct: bundledAct()})
+}
 
 // serveMcp serves Runnir's MCP tools over stdin and stdout for an MCP
 // client (Claude Code, Codex). --data-dir is the folder of the Runnir app
 // whose Core answers; without it, this build's own folder, so the Runnir
 // plugin's command is the same for every user. The Core listens on mcp.sock
-// there while the app runs.
+// there while the app runs; when it does not, or with --standalone, the
+// tools run in this process for the repository of the current folder. The
+// choice is made once, when the server starts.
 func serveMcp(args []string, input io.Reader, output, diagnostics io.Writer) int {
 	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	given := flags.String("data-dir", "", "the Runnir app's support folder")
+	standalone := flags.Bool("standalone", false, "never ask the Runnir app")
 	err := flags.Parse(args)
 	dataDir, folderErr := mcpDataDir(*given)
 	if err != nil || flags.NArg() != 0 || folderErr != nil || (*given != "" && !filepath.IsAbs(*given)) {
-		fmt.Fprintln(diagnostics, "usage: runnir mcp [--data-dir PATH]")
+		fmt.Fprintln(diagnostics, "usage: runnir mcp [--data-dir PATH] [--standalone]")
 		return 2
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	bridge := mcp.DialBridge(filepath.Join(dataDir, server.McpSocketName))
-	if err := mcp.Serve(ctx, input, output, bridge); err != nil {
+	folder, _ := os.Getwd()
+	connection, err := cli.Connect(ctx, cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, BundledAct: bundledAct(), Log: diagnostics})
+	if err != nil {
+		fmt.Fprintln(diagnostics, "runnir: the Core could not start")
+		return 1
+	}
+	defer connection.Close()
+	if err := mcp.Serve(ctx, input, output, connection.Bridge); err != nil {
 		fmt.Fprintln(diagnostics, "runnir: mcp input failed")
 		return 1
 	}
