@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -126,5 +128,26 @@ func TestStandaloneRunsListAsksGitHubFirst(t *testing.T) {
 	Run(context.Background(), []string{"runs", "list"}, &out, &diagnostics, Settings{Folder: "/repo"})
 	if strings.Contains(bridge.arguments, "refresh") {
 		t.Fatalf("the app's Core has its own sync: %s", bridge.arguments)
+	}
+}
+
+// A relative --repo means the same folder whether the app answers or not.
+func TestRunMakesARelativeRepoAbsolute(t *testing.T) {
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	t.Chdir(root)
+	for _, standalone := range []bool{false, true} {
+		bridge := &fakeBridge{answer: &corev1.McpBridgeCallToolResponse{Text: "ok"}}
+		got := with(t, bridge, standalone, "gh")
+		var out, diagnostics bytes.Buffer
+		if code := Run(context.Background(), []string{"workflows", "list", "--repo", "."}, &out, &diagnostics, Settings{Folder: "/elsewhere"}); code != 0 {
+			t.Fatalf("exit %d: %s", code, &diagnostics)
+		}
+		var arguments struct{ Repository string }
+		if err := json.Unmarshal([]byte(bridge.arguments), &arguments); err != nil {
+			t.Fatal(err)
+		}
+		if arguments.Repository != root || got.Folder != root {
+			t.Errorf("standalone %v: the tool got %q and the connection %q, want %q", standalone, arguments.Repository, got.Folder, root)
+		}
 	}
 }

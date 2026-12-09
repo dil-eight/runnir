@@ -19,8 +19,11 @@ type Standalone struct {
 	once  sync.Once
 }
 
-// NewStandalone builds the Core's services. Close it.
+// NewStandalone builds the Core's services. Close it. It counts and sends
+// no analytics, whatever options say: only the app asks for consent and
+// has the switch that turns the anonymous counts off.
 func NewStandalone(options Options) (*Standalone, error) {
+	options.NoAnalytics = true
 	built, err := build(options)
 	if err != nil {
 		return nil, err
