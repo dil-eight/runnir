@@ -282,8 +282,6 @@ enum McpTool {
   // A workspace ready to use: resolved, its window opened when none shows
   // it, and opened in the Core.
   MCP_TOOL_OPEN_WORKSPACE = 4;
-  // Start a local run as Run Locally does.
-  MCP_TOOL_START_LOCAL_RUN = 5;
   // The saved values of the keys asked, for a local run the Core starts.
   MCP_TOOL_READ_RUN_VALUES = 6;
   // A yes from the user before macOS jobs run without the macOS sandbox.
@@ -330,8 +328,6 @@ message McpRequest {
   repeated McpValue variables = 7;
   // The tool changes something: refused while the user turned actions off.
   bool action = 8;
-  // For START_LOCAL_RUN.
-  McpLocalRunStart start = 9;
   // When the Core stops waiting and tells the client nothing happened,
   // unless the app claimed the request first (ClaimMcpRequest).
   google.protobuf.Timestamp expires_at = 10;
@@ -345,28 +341,6 @@ message McpRequest {
   repeated string jobs = 13;
   // For SHOW_LOCAL_RUN.
   string execution_id = 14;
-}
-
-message McpLocalRunStart {
-  // Unset: the branch's default scenario.
-  Scenario scenario = 1;
-  // The workflows to run, by path or name, each with the jobs to tick;
-  // no jobs ticks every job that can run here except macOS jobs. Empty:
-  // what the scenario starts that can run here.
-  repeated McpLocalRunWorkflow workflows = 2;
-  // Whose values the run takes when the plan leaves it to the user; empty
-  // is the Repository's.
-  string environment = 3;
-  // Start even when some of the run's secrets or variables have no value.
-  bool allow_missing_values = 4;
-  // Run the ticked macOS jobs without the macOS sandbox; the user confirms
-  // it in the workspace's window.
-  bool macos_without_sandbox = 5;
-}
-
-message McpLocalRunWorkflow {
-  string workflow = 1;
-  repeated string jobs = 2;
 }
 
 message McpWorkspace {
@@ -389,16 +363,6 @@ message McpOpenedWorkspace {
   // The user's choice in Settings: local runs use the act installed on
   // this computer instead of the bundled one.
   bool use_installed_act = 4;
-}
-
-message McpLocalRunStarted {
-  string workspace = 1;
-  string execution_id = 2;
-  // Names given a value, and names left empty, upper-cased.
-  repeated string passed = 3;
-  repeated string empty = 4;
-  // The environment whose values the run takes before the Repository's.
-  string environment = 5;
 }
 
 enum McpValueState {
@@ -451,7 +415,6 @@ message AnswerMcpRequestRequest {
     string refusal = 4;
     McpWorkspaces workspaces = 5;
     McpOpenedWorkspace workspace = 6;
-    McpLocalRunStarted started = 7;
     McpRunValues run_values = 8;
     // Yes: the user confirmed, or the run is shown.
     bool done = 9;
