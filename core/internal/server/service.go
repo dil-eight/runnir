@@ -53,6 +53,8 @@ type service struct {
 	runActions   *approval.Store[runAction]
 	tools        toolChecker
 	localRuns    *approval.Store[localRunApproval]
+	// localStart makes the check for a run still going and the start one step.
+	localStart sync.Mutex
 	localOutputs *localrun.Outputs
 	// analytics is this Mac's ledger; nil only in tests that build a
 	// service by hand. analyticsSending: this build sends it.

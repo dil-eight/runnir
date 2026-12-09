@@ -75,6 +75,18 @@ func (s *Store[T]) Prepare(request T) (Pending[T], error) {
 	return pending, nil
 }
 
+// Peek reads a preparation that can still be confirmed, without using it.
+func (s *Store[T]) Peek(id string) (T, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	pending, ok := s.pending[id]
+	if !ok || !s.now().Before(pending.ExpiresAt) {
+		var zero T
+		return zero, false
+	}
+	return pending.Request, true
+}
+
 // Confirm consumes a preparation. It succeeds at most once per id.
 func (s *Store[T]) Confirm(id string) (T, error) {
 	s.mu.Lock()

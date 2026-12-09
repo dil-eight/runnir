@@ -631,3 +631,57 @@ func TestConfirmLocalRunTakesTheLargestSetTheContractAllows(t *testing.T) {
 		t.Fatalf("a request over the transport limit = %v", err)
 	}
 }
+
+func TestConfirmLocalRunRefusesASecondRunOfTheWorkspace(t *testing.T) {
+	path := socketPath(t)
+	hold := execution.RunnerFunc(func(ctx context.Context, _ execution.Job) error {
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	stop := startWith(t, path, Options{Runner: hold, Tools: readyTools(), Home: "/Users/me"})
+	defer stop()
+	client := connect(t, path)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	opened, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: repoWithWorkflows(t, map[string]string{"ci.yml": localWorkflow})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	prepare := func() string {
+		prepared, err := client.PrepareLocalRun(ctx, &corev1.PrepareLocalRunRequest{RepositoryId: opened.Repository.Id, Selection: pick("ci.yml", "lint")})
+		if err != nil || prepared.ConfirmationId == "" {
+			t.Fatalf("prepare = %v, %v", prepared, err)
+		}
+		return prepared.ConfirmationId
+	}
+	one, two := prepare(), prepare()
+	first, err := client.ConfirmLocalRun(ctx, &corev1.ConfirmLocalRunRequest{ConfirmationId: one})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := first.Execution.ExecutionId
+	_, err = client.ConfirmLocalRun(ctx, &corev1.ConfirmLocalRunRequest{ConfirmationId: two})
+	if status.Code(err) != codes.FailedPrecondition || !strings.Contains(status.Convert(err).Message(), id) {
+		t.Fatalf("a second run of the workspace = %v", err)
+	}
+	// The refusal left the second confirmation unused: once the first run
+	// is over, it starts.
+	if _, err := client.CancelExecution(ctx, &corev1.CancelExecutionRequest{ExecutionId: id}); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		output, err := client.GetLocalRunOutput(ctx, &corev1.GetLocalRunOutputRequest{ExecutionId: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if output.Phase == corev1.LocalRunPhase_LOCAL_RUN_PHASE_FINISHED {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the first run did not finish")
+		}
+	}
+	if _, err := client.ConfirmLocalRun(ctx, &corev1.ConfirmLocalRunRequest{ConfirmationId: two}); err != nil {
+		t.Fatalf("after the first run ended: %v", err)
+	}
+}
