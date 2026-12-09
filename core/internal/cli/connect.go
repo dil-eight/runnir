@@ -81,13 +81,25 @@ func unsandboxed(settings Settings) (func(context.Context, []string) error, stri
 		return nil, "Running macOS jobs without the sandbox needs a yes: run the command in a terminal, or pass --yes."
 	}
 	terminal := settings.Terminal
-	return func(_ context.Context, jobs []string) error {
+	return func(ctx context.Context, jobs []string) error {
 		fmt.Fprintf(terminal.Out, "Run %s on this Mac without the macOS sandbox? Their steps reach everything you can. [y/N] ", strings.Join(jobs, ", "))
-		line, _ := bufio.NewReader(terminal.In).ReadString('\n')
-		if answer := strings.ToLower(strings.TrimSpace(line)); answer == "y" || answer == "yes" {
-			return nil
+		// The read cannot be interrupted, so it waits in its own goroutine
+		// and Ctrl-C (the context's end) answers no at once.
+		answered := make(chan string, 1)
+		go func() {
+			line, _ := bufio.NewReader(terminal.In).ReadString('\n')
+			answered <- line
+		}()
+		select {
+		case <-ctx.Done():
+			fmt.Fprintln(terminal.Out)
+			return mcpbridge.Refusal("Cancelled; nothing ran.")
+		case line := <-answered:
+			if answer := strings.ToLower(strings.TrimSpace(line)); answer == "y" || answer == "yes" {
+				return nil
+			}
+			return mcpbridge.Refusal("Not confirmed; nothing ran.")
 		}
-		return mcpbridge.Refusal("Not confirmed; nothing ran.")
 	}, ""
 }
 

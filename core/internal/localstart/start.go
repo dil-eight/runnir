@@ -204,6 +204,8 @@ func Start(ctx context.Context, core Core, asker Asker, r Request) (Started, err
 // values gathers a value for each name the plan reads: the one given for
 // this run, else the saved one of the run's environment, else the
 // Repository's. Only names without a given value are read from the store.
+// A name whose environment value Keychain refused stays empty: the
+// Repository's value is not the one the run should take.
 func values(ctx context.Context, asker Asker, plan *corev1.LocalRunPlan, environment string, r Request) (secrets, variables map[string]string, out Started, err error) {
 	given := map[bool]map[string]string{true: upper(r.Secrets), false: upper(r.Variables)}
 	found := map[bool]map[string]string{true: {}, false: {}}
@@ -231,12 +233,21 @@ func values(ctx context.Context, asker Asker, plan *corev1.LocalRunPlan, environ
 		if err != nil {
 			return nil, nil, Started{}, err
 		}
+		refused := map[bool]map[string]bool{true: {}, false: {}}
+		for _, k := range stored.GetRefused() {
+			if environment != "" && k.GetEnvironment() == environment {
+				refused[k.GetSecret()][k.GetName()] = true
+			}
+		}
 		// The environment's value wins: the Repository's is set first and
 		// the environment's over it.
 		for _, own := range []bool{false, true} {
 			for _, v := range stored.GetValues() {
 				k := v.GetKey()
 				if _, given := given[k.GetSecret()][k.GetName()]; given {
+					continue
+				}
+				if refused[k.GetSecret()][k.GetName()] {
 					continue
 				}
 				if (k.GetEnvironment() != "") == own && (!own || k.GetEnvironment() == environment) {

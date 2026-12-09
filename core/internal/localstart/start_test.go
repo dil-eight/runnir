@@ -287,3 +287,37 @@ func TestACallThatStoppedWaitingStartsNothing(t *testing.T) {
 		t.Fatalf("%v, confirmed %v", err, core.confirmed)
 	}
 }
+
+// Keychain refused the environment's value: the Repository's is not
+// taken in its place, and the name is empty.
+func TestARefusedEnvironmentValueIsNotReplaced(t *testing.T) {
+	core := &fakeCore{plans: []*corev1.LocalRunPlan{plan(func(p *corev1.LocalRunPlan) { p.Environment = "production" })}}
+	asker := &fakeAsker{values: &corev1.McpRunValues{
+		Values:  []*corev1.McpStoredValue{stored("API_KEY", true, "", "repo"), stored("REGION", false, "", "eu")},
+		Refused: []*corev1.McpValueKey{{Name: "API_KEY", Secret: true, Environment: "production"}},
+	}}
+	_, err := Start(context.Background(), core, asker, shop)
+	if err == nil || !strings.HasPrefix(err.Error(), EmptyValues+"secrets.API_KEY.") {
+		t.Fatalf("got %v", err)
+	}
+	if core.confirmed != nil {
+		t.Fatal("started with the Repository's value")
+	}
+	request := shop
+	request.AllowMissingValues = true
+	started, err := Start(context.Background(), core, asker, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, passed := core.confirmed.GetSecrets()["API_KEY"]; passed || strings.Join(started.Empty, ",") != "secrets.API_KEY" {
+		t.Fatalf("%v, %+v", core.confirmed, started)
+	}
+	// A refused Repository value leaves the environment's in place.
+	asker.values = &corev1.McpRunValues{
+		Values:  []*corev1.McpStoredValue{stored("API_KEY", true, "production", "prod"), stored("REGION", false, "", "eu")},
+		Refused: []*corev1.McpValueKey{{Name: "API_KEY", Secret: true}},
+	}
+	if _, err := Start(context.Background(), core, asker, shop); err != nil || core.confirmed.GetSecrets()["API_KEY"] != "prod" {
+		t.Fatalf("%v, %v", err, core.confirmed)
+	}
+}

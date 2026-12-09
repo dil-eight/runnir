@@ -158,3 +158,10 @@ func TestAttachedStartStaysInProcess(t *testing.T) {
 		t.Fatal("went to a background Core that is not there")
 	}
 }
+
+func TestTheBackgroundCoreGetsNoToken(t *testing.T) {
+	got := withoutTokens([]string{"PATH=/bin", "GH_TOKEN=a", "GITHUB_TOKEN=b", "gh_enterprise_token=c", "GITHUB_ENTERPRISE_TOKEN=d", "GH_HOST=x", "HOME=/h"})
+	if strings.Join(got, " ") != "PATH=/bin GH_HOST=x HOME=/h" {
+		t.Fatal(got)
+	}
+}

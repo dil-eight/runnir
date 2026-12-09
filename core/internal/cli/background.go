@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"runnir/core/internal/mcptools"
@@ -50,6 +52,23 @@ func startBackground(ctx context.Context, settings Settings) error {
 	return backgroundError("the background Core did not start; its log is " + log)
 }
 
+// tokenVariables hold GitHub tokens. The background Core outlives the
+// command that read one, so it gets none (AGENTS.md: a token lives for the
+// length of one command).
+var tokenVariables = []string{"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"}
+
+// withoutTokens is env without the variables that hold GitHub tokens.
+func withoutTokens(env []string) []string {
+	out := make([]string, 0, len(env))
+	for _, entry := range env {
+		name, _, _ := strings.Cut(entry, "=")
+		if !slices.ContainsFunc(tokenVariables, func(token string) bool { return strings.EqualFold(name, token) }) {
+			out = append(out, entry)
+		}
+	}
+	return out
+}
+
 func spawnServe(dataDir string) error {
 	executable, err := os.Executable()
 	if err != nil {
@@ -64,6 +83,7 @@ func spawnServe(dataDir string) error {
 	}
 	defer log.Close()
 	cmd := exec.Command(executable, "serve", "--headless", "--data-dir", dataDir)
+	cmd.Env = withoutTokens(os.Environ())
 	cmd.Stdout, cmd.Stderr = log, log
 	detach(cmd)
 	if err := cmd.Start(); err != nil {

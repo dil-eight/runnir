@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 	"runnir/core/internal/mcpbridge"
@@ -245,5 +247,25 @@ func TestTheSandboxQuestionIsAnsweredByYesOrTheTerminal(t *testing.T) {
 		if !strings.Contains(shown.String(), "CI › mac") || !strings.Contains(shown.String(), "[y/N]") {
 			t.Errorf("question %q", &shown)
 		}
+	}
+}
+
+// Ctrl-C while the terminal question waits answers no at once.
+func TestTheSandboxQuestionEndsWithTheCommand(t *testing.T) {
+	in, _ := io.Pipe()
+	var shown bytes.Buffer
+	ask, _ := unsandboxed(Settings{Terminal: &Terminal{In: in, Out: &shown}})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- ask(ctx, []string{"CI › mac"}) }()
+	cancel()
+	select {
+	case err := <-done:
+		var refusal mcpbridge.Refusal
+		if !errors.As(err, &refusal) || string(refusal) != "Cancelled; nothing ran." {
+			t.Fatalf("got %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the question did not end with the command")
 	}
 }

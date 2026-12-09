@@ -282,6 +282,9 @@ enum McpTool {
   // A workspace ready to use: resolved, its window opened when none shows
   // it, and opened in the Core.
   MCP_TOOL_OPEN_WORKSPACE = 4;
+  // No longer sent: the Core starts local runs itself and asks the next
+  // three. Kept because released builds have it (ADR 0004).
+  MCP_TOOL_START_LOCAL_RUN = 5 [deprecated = true];
   // The saved values of the keys asked, for a local run the Core starts.
   MCP_TOOL_READ_RUN_VALUES = 6;
   // A yes from the user before macOS jobs run without the macOS sandbox.
@@ -328,6 +331,8 @@ message McpRequest {
   repeated McpValue variables = 7;
   // The tool changes something: refused while the user turned actions off.
   bool action = 8;
+  // No longer sent (MCP_TOOL_START_LOCAL_RUN).
+  McpLocalRunStart start = 9 [deprecated = true];
   // When the Core stops waiting and tells the client nothing happened,
   // unless the app claimed the request first (ClaimMcpRequest).
   google.protobuf.Timestamp expires_at = 10;
@@ -341,6 +346,24 @@ message McpRequest {
   repeated string jobs = 13;
   // For SHOW_LOCAL_RUN.
   string execution_id = 14;
+}
+
+// No longer sent (MCP_TOOL_START_LOCAL_RUN). Kept because released builds
+// have it (ADR 0004).
+message McpLocalRunStart {
+  option deprecated = true;
+  Scenario scenario = 1;
+  repeated McpLocalRunWorkflow workflows = 2;
+  string environment = 3;
+  bool allow_missing_values = 4;
+  bool macos_without_sandbox = 5;
+}
+
+// No longer sent (MCP_TOOL_START_LOCAL_RUN).
+message McpLocalRunWorkflow {
+  option deprecated = true;
+  string workflow = 1;
+  repeated string jobs = 2;
 }
 
 message McpWorkspace {
@@ -363,6 +386,17 @@ message McpOpenedWorkspace {
   // The user's choice in Settings: local runs use the act installed on
   // this computer instead of the bundled one.
   bool use_installed_act = 4;
+}
+
+// No longer answered (MCP_TOOL_START_LOCAL_RUN). Kept because released
+// builds have it (ADR 0004).
+message McpLocalRunStarted {
+  option deprecated = true;
+  string workspace = 1;
+  string execution_id = 2;
+  repeated string passed = 3;
+  repeated string empty = 4;
+  string environment = 5;
 }
 
 enum McpValueState {
@@ -415,6 +449,8 @@ message AnswerMcpRequestRequest {
     string refusal = 4;
     McpWorkspaces workspaces = 5;
     McpOpenedWorkspace workspace = 6;
+    // No longer answered (MCP_TOOL_START_LOCAL_RUN).
+    McpLocalRunStarted started = 7 [deprecated = true];
     McpRunValues run_values = 8;
     // Yes: the user confirmed, or the run is shown.
     bool done = 9;
