@@ -598,8 +598,11 @@ struct LocalRunTests {
         first.trusted = true
         second.trusted = true
         let run = try #require(await first.run())
+        // The Core refuses a second run of a workspace; its sentence is shown
+        // and the run that keeps going stays the workspace's.
+        fake.confirmLocalRunError = .failedPrecondition("a local run of this workspace is still going (exec_1); stop it before starting another")
         #expect(await second.run() == nil)
-        #expect(second.error == "A local run of this workspace is still going. Stop it before starting another.")
+        #expect(second.error == "A local run of this workspace is still going (exec_1); stop it before starting another.")
         #expect(fake.confirmedLocalRuns.count == 1)
         #expect(hub.session(for: workspace)?.localRun === run)
         run.stopFollowing()
