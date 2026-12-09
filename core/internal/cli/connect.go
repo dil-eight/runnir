@@ -1,18 +1,22 @@
 package cli
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 	"runnir/core/internal/github"
 	"runnir/core/internal/headless"
 	"runnir/core/internal/mcp"
+	"runnir/core/internal/mcpbridge"
 	"runnir/core/internal/mcptools"
 	"runnir/core/internal/server"
 )
@@ -34,6 +38,48 @@ type Settings struct {
 	Env        func(string) string
 	Gh         func(ctx context.Context, args ...string) (string, error)
 	Log        io.Writer
+	// Yes answers yes to what the command would ask (--yes).
+	Yes bool
+	// Terminal is where the command asks; nil when there is none.
+	Terminal *Terminal
+	// NoUnsandboxed, when set, is why macOS jobs never run without the
+	// sandbox here, whatever Yes and Terminal say.
+	NoUnsandboxed string
+	// Interrupt gets each Ctrl-C.
+	Interrupt <-chan struct{}
+	// Tool is the tool the command calls, and Detach that a local run it
+	// starts outlives the command.
+	Tool   string
+	Detach bool
+}
+
+// Terminal is a person's terminal: questions go to Out, answers come from In.
+type Terminal struct {
+	In  io.Reader
+	Out io.Writer
+}
+
+// unsandboxed is the standalone command's answer before macOS jobs run
+// without the macOS sandbox: --yes, else a question in the terminal; or
+// nil and why nobody can be asked.
+func unsandboxed(settings Settings) (func(context.Context, []string) error, string) {
+	switch {
+	case settings.NoUnsandboxed != "":
+		return nil, settings.NoUnsandboxed
+	case settings.Yes:
+		return func(context.Context, []string) error { return nil }, ""
+	case settings.Terminal == nil:
+		return nil, "Running macOS jobs without the sandbox needs a yes: run the command in a terminal, or pass --yes."
+	}
+	terminal := settings.Terminal
+	return func(_ context.Context, jobs []string) error {
+		fmt.Fprintf(terminal.Out, "Run %s on this Mac without the macOS sandbox? Their steps reach everything you can. [y/N] ", strings.Join(jobs, ", "))
+		line, _ := bufio.NewReader(terminal.In).ReadString('\n')
+		if answer := strings.ToLower(strings.TrimSpace(line)); answer == "y" || answer == "yes" {
+			return nil
+		}
+		return mcpbridge.Refusal("Not confirmed; nothing ran.")
+	}, ""
 }
 
 // appListens reports a Core of the app accepting connections on mcp.sock.
@@ -72,7 +118,10 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 			connection.TokenSource = source
 		}
 	}
-	connection.Bridge = inProcess{tools: core.Tools(headless.New(core, settings.Folder), settings.Log)}
+	ask, refusal := unsandboxed(settings)
+	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: settings.BundledAct == "",
+		Unsandboxed: ask, NoUnsandboxed: refusal})
+	connection.Bridge = inProcess{tools: core.Tools(app, settings.Log)}
 	return connection, nil
 }
 

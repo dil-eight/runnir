@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -21,7 +22,7 @@ const client = "runnir CLI"
 // Usage lists the commands.
 func Usage() string {
 	var b strings.Builder
-	b.WriteString("usage: runnir COMMAND [ARGUMENTS] [--json] [--repo PATH] [--standalone]\n\n")
+	b.WriteString("usage: runnir COMMAND [ARGUMENTS] [--json] [--repo PATH] [--standalone] [--yes]\n\n")
 	for _, command := range Commands {
 		words := strings.Join(command.Words, " ")
 		for _, name := range command.Positional {
@@ -32,43 +33,69 @@ func Usage() string {
 	fmt.Fprintf(&b, "  %-28s %s\n", "doctor", "What this command found: the Core, the token's source, the data folder")
 	fmt.Fprintf(&b, "  %-28s %s\n", "mcp", "Serve the same tools to an MCP client over stdin and stdout")
 	b.WriteString("\nWith the Runnir app running, commands go through it; otherwise they work on the repository of the current folder.\n")
+	b.WriteString("\nlocal start also takes --workflow NAME[:JOB,JOB], --secret-file FILE, --var-file FILE, --secret NAME (read from the\n" +
+		"environment), --var NAME=VALUE and --detach. --yes answers yes to what a command would ask in the terminal.\n")
 	return b.String()
 }
 
-// globals takes --json, --repo, --standalone and --help out of args.
-func globals(args []string) (rest []string, asJSON, standalone, help bool, repo string, err error) {
+// flags are the flags every command takes.
+type flags struct {
+	asJSON, standalone, help, yes bool
+	repo                          string
+}
+
+// globals takes --json, --repo, --standalone, --yes and --help out of args.
+func globals(args []string) (rest []string, found flags, err error) {
 	for i := 0; i < len(args); i++ {
 		switch arg := args[i]; {
 		case arg == "--json":
-			asJSON = true
+			found.asJSON = true
 		case arg == "--standalone":
-			standalone = true
+			found.standalone = true
+		case arg == "--yes":
+			found.yes = true
 		case arg == "--help" || arg == "-h":
-			help = true
+			found.help = true
 		case arg == "--repo":
 			if i+1 >= len(args) {
-				return nil, false, false, false, "", UsageError("--repo needs a folder.")
+				return nil, flags{}, UsageError("--repo needs a folder.")
 			}
 			i++
-			repo = args[i]
+			found.repo = args[i]
 		case strings.HasPrefix(arg, "--repo="):
-			repo = strings.TrimPrefix(arg, "--repo=")
+			found.repo = strings.TrimPrefix(arg, "--repo=")
 		default:
 			rest = append(rest, arg)
 		}
 	}
-	return rest, asJSON, standalone, help, repo, nil
+	return rest, found, nil
+}
+
+// cancelOn cancels when an interrupt arrives, until the returned function
+// is called.
+func cancelOn(interrupt <-chan struct{}, cancel context.CancelFunc) (stop func()) {
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-interrupt:
+			cancel()
+		case <-done:
+		}
+	}()
+	return func() { close(done) }
 }
 
 // Run runs one command line and returns its exit code: 0, 1 for a refusal
 // or failure, 2 for a wrong command line.
 func Run(ctx context.Context, args []string, out, diagnostics io.Writer, settings Settings) int {
-	rest, asJSON, standalone, help, repo, err := globals(args)
+	rest, given, err := globals(args)
 	if err != nil {
 		fmt.Fprintln(diagnostics, err)
 		return 2
 	}
-	if help {
+	asJSON, repo := given.asJSON, given.repo
+	settings.Yes = settings.Yes || given.yes
+	if given.help {
 		fmt.Fprint(out, Usage())
 		return 0
 	}
@@ -82,7 +109,7 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		}
 		settings.Folder = absolute
 	}
-	settings.Standalone = settings.Standalone || standalone
+	settings.Standalone = settings.Standalone || given.standalone
 	if len(rest) == 1 && rest[0] == "doctor" {
 		return doctor(ctx, out, diagnostics, settings)
 	}
@@ -91,7 +118,19 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		fmt.Fprint(diagnostics, Usage())
 		return 2
 	}
-	arguments, err := command.Arguments(after, settings.Folder)
+	parsed, err := command.Parse(after, settings.Folder)
+	_, detach := parsed.Own["detach"]
+	if err == nil && command.Tool == mcptools.StartLocalRun {
+		env := settings.Env
+		if env == nil {
+			env = os.Getenv
+		}
+		parsed.Arguments, err = startArguments(parsed, env, os.ReadFile)
+	}
+	var arguments json.RawMessage
+	if err == nil {
+		arguments, err = json.Marshal(parsed.Arguments)
+	}
 	var usage UsageError
 	if errors.As(err, &usage) {
 		fmt.Fprintln(diagnostics, usage)
@@ -101,6 +140,12 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		fmt.Fprintln(diagnostics, "runnir: the arguments could not be read")
 		return 2
 	}
+	// Ctrl-C ends a command; a run that is followed it stops first.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	unwatch := cancelOn(settings.Interrupt, cancel)
+	defer func() { unwatch() }()
+	settings.Tool, settings.Detach = command.Tool, detach
 	connection, err := connect(ctx, settings)
 	if err != nil {
 		fmt.Fprintln(diagnostics, "runnir: the Core could not start:", err)
@@ -121,6 +166,30 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 			fmt.Fprintln(diagnostics, "No GitHub token was found: set GH_TOKEN, or sign in with `gh auth login`.")
 		}
 		return 1
+	}
+	if command.Tool == mcptools.StartLocalRun {
+		var started struct {
+			ExecutionID string `json:"execution_id"`
+			Workspace   string `json:"workspace"`
+		}
+		_ = json.Unmarshal([]byte(answer.GetStructuredJson()), &started)
+		if !detach && started.ExecutionID != "" {
+			if !asJSON {
+				fmt.Fprintf(out, "Started local run %s in %s.\n", started.ExecutionID, started.Workspace)
+			}
+			// From here an interrupt stops the run instead of the command.
+			unwatch()
+			unwatch = func() {}
+			interrupted := ctx.Err() != nil
+			f := follower{bridge: connection.Bridge, repository: settings.Folder, executionID: started.ExecutionID,
+				asJSON: asJSON, out: out, diagnostics: diagnostics, interrupt: settings.Interrupt}
+			return f.follow(context.WithoutCancel(ctx), interrupted)
+		}
+		if !asJSON {
+			fmt.Fprintf(out, "Started local run %s in %s. Follow it with `runnir local get %s --wait end`.\n%s\n",
+				started.ExecutionID, started.Workspace, started.ExecutionID, answer.GetStructuredJson())
+			return 0
+		}
 	}
 	text := answer.GetText()
 	if asJSON {
