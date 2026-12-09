@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
+	"runnir/core/internal/localstart"
 	"runnir/core/internal/mcptools"
 )
 
@@ -30,7 +31,7 @@ func Usage() string {
 		}
 		fmt.Fprintf(&b, "  %-28s %s\n", words, command.Summary)
 	}
-	fmt.Fprintf(&b, "  %-28s %s\n", "doctor", "What this command found: the Core, the token's source, the data folder")
+	fmt.Fprintf(&b, "  %-28s %s\n", "doctor", "What this command found: the Core, the token's source, act and the container engine")
 	fmt.Fprintf(&b, "  %-28s %s\n", "mcp", "Serve the same tools to an MCP client over stdin and stdout")
 	b.WriteString("\nWith the Runnir app running, commands go through it; otherwise they work on the repository of the current folder.\n")
 	b.WriteString("\nlocal start also takes --workflow NAME[:JOB,JOB], --secret-file FILE, --var-file FILE, --secret NAME (read from the\n" +
@@ -166,8 +167,14 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		return 1
 	}
 	if answer.GetIsError() {
-		fmt.Fprintln(diagnostics, answer.GetText())
-		if connection.Standalone && connection.TokenSource == "" {
+		fmt.Fprintln(diagnostics, inCommands(answer.GetText()))
+		// The refusal names the tools' arguments; the command's flags differ.
+		if command.Tool == mcptools.StartLocalRun && strings.HasPrefix(answer.GetText(), localstart.EmptyValues) {
+			fmt.Fprintln(diagnostics, "On the command line: --secret-file FILE, --var-file FILE, --secret NAME (from the environment), "+
+				"--var NAME=VALUE, or --allow-missing-values.")
+		}
+		// Local runs need no token, so their refusals are not about one.
+		if connection.Standalone && connection.TokenSource == "" && !localTools[command.Tool] {
 			fmt.Fprintln(diagnostics, "No GitHub token was found: set GH_TOKEN, or sign in with `gh auth login`.")
 		}
 		return 1
@@ -204,6 +211,15 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 	}
 	fmt.Fprintln(out, strings.TrimRight(text, "\n"))
 	return 0
+}
+
+// inCommands names commands where a refusal names tools: the tools'
+// sentences are written for MCP clients.
+func inCommands(text string) string {
+	for _, command := range Commands {
+		text = strings.ReplaceAll(text, command.Tool, "`runnir "+strings.Join(command.Words, " ")+"`")
+	}
+	return text
 }
 
 // fresh makes a standalone list of runs ask GitHub first, unless the

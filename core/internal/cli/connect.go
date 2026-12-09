@@ -29,7 +29,10 @@ type Connection struct {
 	// Background: the tools run in the background Core, which holds the
 	// local runs started with --detach.
 	Background bool
-	Close      func()
+	// Readiness checks what local runs need on this computer; nil through
+	// the app, whose Tools settings show the same.
+	Readiness func(context.Context) *corev1.ToolReadiness
+	Close     func()
 }
 
 // Settings are what Connect needs to know.
@@ -145,7 +148,7 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	if err != nil {
 		return nil, err
 	}
-	connection := &Connection{Standalone: true, Close: core.Close}
+	connection := &Connection{Standalone: true, Close: core.Close, Readiness: core.ToolReadiness}
 	if token, source := github.CLIToken(ctx, env, gh); token != "" {
 		// A token of a shape GitHub does not issue is left out, and the
 		// commands say that no token was found.

@@ -1,6 +1,6 @@
 # 0009 A CLI That Works Without The App
 
-Status: accepted, 2026-12-08. Design: [Runnir CLI without the app](../superpowers/specs/2026-12-08-standalone-cli-design.md). Part 1 of four is built; the parts that follow are named below.
+Status: accepted, 2026-12-08. Design: [Runnir CLI without the app](../superpowers/specs/2026-12-08-standalone-cli-design.md). Parts 1 and 2 of four are built; the parts that follow are named below.
 
 ## Context
 
@@ -16,7 +16,19 @@ Agents (Claude Code, Codex, Gemini CLI) reached Runnir only through `runnir-core
 - No analytics standalone. The consent question and the switch for the anonymous counts are the app's ([analytics and crash reporting](../product/analytics-and-crash-reporting.md)); the CLI has neither, so a standalone Core opens no analytics ledger, counts nothing and sends nothing. Calls that go through the app's Core are counted as the app counts them.
 - A standalone list of runs asks GitHub first unless the command line says otherwise, because a Core that lives for one command has no background sync to fill its cache.
 
-Decided in the design and built in later parts: the start of local runs moved from Swift into the Core, with values from files and the environment (part 2); the values of local runs and the app's sign-in in a shared Keychain access group, read by the CLI through a signed helper bundle (part 3); release archives, the Homebrew formula `runnir-cli` and the agent skill (part 4). Until then the standalone Core refuses local runs and values in words, and works with github.com only.
+Decided in the design and built in later parts: the values of local runs and the app's sign-in in a shared Keychain access group, read by the CLI through a signed helper bundle, and Enterprise servers standalone (part 3); release archives, the Homebrew formula `runnir-cli` and the agent skill (part 4). Until then the standalone Core has no saved values, refuses listing and saving them in words, and works with github.com only.
+
+## Local Runs
+
+Built on 2026-12-09 (part 2).
+
+- The start lives in the Core. `internal/localstart` does what the app's `McpLocalRunStarter` did in Swift: workflows and jobs by name, macOS jobs only when named, values, missing values and blockers. `runnir_start_local_run` calls it in process through `PrepareLocalRun` and `ConfirmLocalRun`; there is no new RPC that starts a run. The window's Run Locally sheet keeps its Swift model, which uses the same two calls.
+- The app answers three questions over the bridge in place of one start: the saved values of the keys the plan reads (only those keys), a yes before macOS jobs run without the sandbox (its dialog over the window), and showing the started run in the workspace's window. With the opened workspace it also answers its Settings choice of the installed act.
+- One run per workspace is the Core's rule, in `ConfirmLocalRun`: a second run is refused with the id of the one that goes, for the window, an MCP client and the command line alike.
+- Values for one run are arguments of the tool, `secrets` and `variables`. They win over saved values, are never stored, and the log names them by name only. The command line fills them from `--secret-file`, `--var-file`, `--secret NAME` (from the environment) and `--var NAME=VALUE`, so a value is never typed as a flag. An MCP client can pass values for its own run the same way.
+- Without the app a run lives in the command's own process and ends with it; Ctrl-C stops the run and waits until its containers are removed. `--detach` needs a process that outlives the command: `runnir serve --headless`, a background Core that serves the tools on `cli.sock` in the data folder (mode 0600, peers of this user only, a lock of its own). While it runs, the local run commands of every folder go to it, so the one-run rule holds across commands. It gets no GitHub token: a token is read for the length of one command. It exits 10 minutes after its last run ended, or 60 seconds after its start when no run came; its log (`cli-core.log`) holds the tools' lines, never a value.
+- A yes that nobody can give is a refusal. The command asks in its terminal before macOS jobs run without the sandbox, or takes `--yes`; the background Core refuses, and so does a standalone MCP server unless it was started with `--allow-unsandboxed-macos`.
+- Without the app the act next to `runnir` is used, and the act installed on the computer when none lies there. `doctor` names the act it found, the container engine and whether a background Core runs.
 
 ## Alternatives
 
@@ -28,3 +40,5 @@ Decided in the design and built in later parts: the start of local runs moved fr
 ## Not Yet Verified
 
 Tried on 2026-12-08 with a development build on a Mac, in this repository: `doctor`, `workflows list`, `plan pull_request`, `runs list`, `runs get`, `logs` and `prs` standalone with the token from `gh`, and `doctor` and `runs list` through a running Runnir Dev. Not yet tried: `dispatch`, `runs cancel` and `runs rerun` from the command line (covered by the tools' tests, not run against GitHub), the standalone MCP server from an agent, Linux and Windows beyond compiling and the Core's tests in CI, the CLI next to a tagged, signed app, and the app importing a folder the CLI used first (covered by unit tests on both sides, not tried by hand).
+
+Local runs, tried on 2026-12-09 with a development build on a Mac, without the app, in a small repository with one container job, OrbStack and the bundled act: `doctor`; `local start` refused for empty values and naming them; a run with `--secret-file`, `--var` and `--allow-missing-values` followed to `succeeded` with exit 0, the variable in the log and the secret masked; a failing step with exit 1; Ctrl-C stopping a run with no container left; `--detach`, then `local list`, `local get --wait end`, a second start refused while one goes, `local stop`; the secret's value in no file of the data folder. Not yet tried by hand, covered by unit tests only: everything through the app after the change (a run started by an MCP client or the command line showing in the window, saved values passed, the question about the sandbox, the refusal of a second run for Run Locally), macOS jobs on the host from the command line and its question in the terminal, the standalone MCP server with local runs, the installed act in place of the bundled one, and Linux and Windows at run time.

@@ -153,3 +153,72 @@ func TestRunMakesARelativeRepoAbsolute(t *testing.T) {
 		}
 	}
 }
+
+func TestDoctorNamesActAndTheEngine(t *testing.T) {
+	found := corev1.ToolState_TOOL_STATE_FOUND
+	cases := []struct {
+		readiness *corev1.ToolReadiness
+		want      []string
+	}{
+		{&corev1.ToolReadiness{
+			BundledAct: &corev1.ToolStatus{State: found, Version: "0.2.84", Path: "/opt/runnir/act"},
+			Engine:     &corev1.ContainerEngine{State: found, Name: "OrbStack"},
+		}, []string{"act: bundled 0.2.84 (/opt/runnir/act)", "Container engine: OrbStack, running", "Background Core: none"}},
+		{&corev1.ToolReadiness{
+			BundledAct:   &corev1.ToolStatus{State: corev1.ToolState_TOOL_STATE_MISSING},
+			InstalledAct: &corev1.ToolStatus{State: found, Version: "0.2.80", Path: "/usr/local/bin/act"},
+			Engine:       &corev1.ContainerEngine{State: corev1.ToolState_TOOL_STATE_STOPPED, Name: "Docker Desktop"},
+		}, []string{"act: installed 0.2.80 (/usr/local/bin/act)", "Container engine: Docker Desktop, not running"}},
+		{&corev1.ToolReadiness{}, []string{"act: not found", "Container engine: none found"}},
+		{nil, []string{"act: not found", "Container engine: none found"}},
+	}
+	for _, c := range cases {
+		old := connect
+		connect = func(context.Context, Settings) (*Connection, error) {
+			return &Connection{Standalone: true, Close: func() {},
+				Readiness: func(context.Context) *corev1.ToolReadiness { return c.readiness }}, nil
+		}
+		var out, diagnostics bytes.Buffer
+		code := Run(context.Background(), []string{"doctor"}, &out, &diagnostics, Settings{Folder: "/repo", DataDir: t.TempDir()})
+		connect = old
+		for _, want := range c.want {
+			if code != 0 || !strings.Contains(out.String(), want) {
+				t.Errorf("exit %d, doctor lacks %q: %s", code, want, &out)
+			}
+		}
+	}
+	// Through the app its Tools settings say the same; doctor adds nothing.
+	with(t, &fakeBridge{}, false, "")
+	var out, diagnostics bytes.Buffer
+	Run(context.Background(), []string{"doctor"}, &out, &diagnostics, Settings{Folder: "/repo", DataDir: "/data"})
+	if strings.Contains(out.String(), "act:") || strings.Contains(out.String(), "Background Core") {
+		t.Fatalf("through the app: %s", &out)
+	}
+}
+
+func TestALocalRunsRefusalDoesNotAskForAToken(t *testing.T) {
+	with(t, &fakeBridge{answer: &corev1.McpBridgeCallToolResponse{Text: "Docker is not running.", IsError: true}}, true, "")
+	var out, diagnostics bytes.Buffer
+	if code := Run(context.Background(), []string{"local", "start"}, &out, &diagnostics, Settings{Folder: "/repo"}); code != 1 {
+		t.Fatalf("exit %d", code)
+	}
+	if diagnostics.String() != "Docker is not running.\n" {
+		t.Fatalf("diagnostics %q", &diagnostics)
+	}
+}
+
+func TestEmptyValuesAreAnsweredWithTheCommandsFlags(t *testing.T) {
+	with(t, &fakeBridge{answer: &corev1.McpBridgeCallToolResponse{Text: "These values of the run are empty: secrets.A. Save them.", IsError: true}}, true, "")
+	var out, diagnostics bytes.Buffer
+	Run(context.Background(), []string{"local", "start"}, &out, &diagnostics, Settings{Folder: "/repo"})
+	if !strings.Contains(diagnostics.String(), "--secret-file FILE") || !strings.Contains(diagnostics.String(), "--allow-missing-values") {
+		t.Fatalf("diagnostics %q", &diagnostics)
+	}
+}
+
+func TestRefusalsNameCommandsNotTools(t *testing.T) {
+	got := inCommands("Wait for it with runnir_get_local_run, or stop it with runnir_stop_local_run.")
+	if got != "Wait for it with `runnir local get`, or stop it with `runnir local stop`." {
+		t.Fatal(got)
+	}
+}

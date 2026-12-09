@@ -91,7 +91,7 @@ func (f follower) stop(ctx context.Context) {
 	if answer, err := f.call(ctx, mcptools.StopLocalRun, map[string]any{}); err != nil {
 		fmt.Fprintln(f.diagnostics, "runnir: the stop did not reach Runnir")
 	} else if answer.GetIsError() {
-		fmt.Fprintln(f.diagnostics, answer.GetText())
+		fmt.Fprintln(f.diagnostics, inCommands(answer.GetText()))
 	}
 }
 
@@ -136,7 +136,7 @@ func (f follower) follow(ctx context.Context, stopFirst bool) int {
 			return 1
 		}
 		if got.answer.GetIsError() {
-			fmt.Fprintln(f.diagnostics, got.answer.GetText())
+			fmt.Fprintln(f.diagnostics, inCommands(got.answer.GetText()))
 			return 1
 		}
 		var run localRun

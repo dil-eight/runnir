@@ -5,8 +5,64 @@ import (
 	"fmt"
 	"io"
 
+	corev1 "runnir/core/internal/gen/runnir/core/v1"
 	"runnir/core/internal/headless"
+	"runnir/core/internal/server"
 )
+
+func toolLine(kind string, tool *corev1.ToolStatus) string {
+	line := kind
+	if tool.GetVersion() != "" {
+		line += " " + tool.GetVersion()
+	}
+	if tool.GetPath() != "" {
+		line += " (" + tool.GetPath() + ")"
+	}
+	return line
+}
+
+// actLine names the act local runs would use: the bundled one, else the
+// one installed on this computer.
+func actLine(readiness *corev1.ToolReadiness) string {
+	found := corev1.ToolState_TOOL_STATE_FOUND
+	bundled, installed := readiness.GetBundledAct(), readiness.GetInstalledAct()
+	switch {
+	case bundled.GetState() == found:
+		return toolLine("bundled", bundled)
+	case installed.GetState() == found:
+		return toolLine("installed", installed)
+	case installed.GetState() == corev1.ToolState_TOOL_STATE_UNSUPPORTED:
+		return toolLine("installed", installed) + ", too old for local runs"
+	case installed.GetDetail() != "" && installed.GetState() != corev1.ToolState_TOOL_STATE_MISSING:
+		return "not usable (" + installed.GetDetail() + ")"
+	}
+	return "not found; install it (`brew install act`) to run workflows here"
+}
+
+func engineLine(engine *corev1.ContainerEngine) string {
+	name := engine.GetName()
+	if name == "" {
+		name = "Docker"
+	}
+	switch engine.GetState() {
+	case corev1.ToolState_TOOL_STATE_FOUND:
+		return name + ", running"
+	case corev1.ToolState_TOOL_STATE_STOPPED:
+		return name + ", not running"
+	case corev1.ToolState_TOOL_STATE_UNSUPPORTED:
+		return name + ", not usable for local runs" + detail(engine.GetDetail())
+	case corev1.ToolState_TOOL_STATE_FAILED:
+		return "the check did not finish" + detail(engine.GetDetail())
+	}
+	return "none found; local runs need Docker or an engine that speaks its API"
+}
+
+func detail(text string) string {
+	if text == "" {
+		return ""
+	}
+	return " (" + text + ")"
+}
 
 // doctor says what the CLI found. It never prints a token.
 func doctor(ctx context.Context, out, diagnostics io.Writer, settings Settings) int {
@@ -26,6 +82,16 @@ func doctor(ctx context.Context, out, diagnostics io.Writer, settings Settings) 
 	} else {
 		fmt.Fprintln(out, "Core: the Runnir app's")
 		fmt.Fprintln(out, "GitHub token: the app's sign-in")
+	}
+	if connection.Readiness != nil {
+		readiness := connection.Readiness(ctx)
+		fmt.Fprintln(out, "act: "+actLine(readiness))
+		fmt.Fprintln(out, "Container engine: "+engineLine(readiness.GetEngine()))
+		if listens(settings.DataDir, server.CLISocketName) {
+			fmt.Fprintln(out, "Background Core: running (it holds local runs started with --detach)")
+		} else {
+			fmt.Fprintln(out, "Background Core: none")
+		}
 	}
 	fmt.Fprintln(out, "Data folder: "+settings.DataDir)
 	if root, err := headless.WorkingTree(settings.Folder); err == nil {
