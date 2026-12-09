@@ -77,6 +77,111 @@ type Options struct {
 	McpWait time.Duration
 }
 
+// parts is a Core's services without a transport.
+type parts struct {
+	core        *service
+	bus         *events.Bus
+	executions  *execution.Coordinator
+	mcpRequests *mcpbridge.Broker
+	// close releases what build opened, last first.
+	close func()
+}
+
+// build makes a Core's services; the caller serves them (RunWithOptions)
+// or uses them in its own process (Standalone).
+func build(options Options) (*parts, error) {
+	var closers []func()
+	// Opened before the workspaces, so it closes after them: their
+	// recorder may still add counts while shutting down.
+	ledger, err := analytics.Open(options.DataDir, analytics.Options{})
+	if err != nil {
+		return nil, fmt.Errorf("analytics: %w", err)
+	}
+	closers = append(closers, func() { _ = ledger.Close() })
+
+	bus := events.New(options.EventBuffer)
+	outputs := localrun.NewOutputs()
+	workspaces := workspace.New(workspace.Options{DataDir: options.DataDir, Publish: bus.Publish, BilledMinutes: outputs.BilledMinutes,
+		RunSummary: outputs.Summary, Analytics: func(at time.Time, counts analytics.Counts) { _ = ledger.Add(at, counts) }})
+	// Registered before repositories.Shutdown, so it runs after it: closing
+	// the repositories detaches their runtimes first.
+	closers = append(closers, workspaces.Shutdown)
+	host, token := options.PostHogHost, options.PostHogProjectToken
+	if host == "" && token == "" {
+		host, token = buildinfo.PostHogHost, buildinfo.PostHogProjectToken
+	}
+	sender := &analytics.Sender{Ledger: ledger, Host: host, Token: token,
+		Env: analytics.CurrentEnv(buildinfo.Version), Log: os.Stderr}
+	firstSend := options.AnalyticsFirstSend
+	if firstSend <= 0 {
+		firstSend = time.Minute
+	}
+	senderCtx, stopSender := context.WithCancel(context.Background())
+	senderDone := make(chan struct{})
+	go func() { defer close(senderDone); sender.Run(senderCtx, firstSend, 6*time.Hour) }()
+	closers = append(closers, func() { stopSender(); <-senderDone })
+	runner := options.Runner
+	if runner == nil {
+		runner = localrun.NewRunner(outputs)
+	}
+	limit := options.MaxExecutions
+	if limit <= 0 {
+		limit = 1
+	}
+	executions := execution.New(runner, execution.Options{Limit: limit}, func(e events.Event) {
+		outputs.Observe(e)
+		workspaces.ObserveExecution(e)
+		bus.Publish(e)
+	})
+	home := options.Home
+	if home == "" {
+		home, _ = os.UserHomeDir()
+	}
+	actCache := options.ActCache
+	if actCache == "" {
+		if cache, err := os.UserCacheDir(); err == nil {
+			actCache = filepath.Join(cache, "Runnir", "act")
+		}
+	}
+	checker := options.Tools
+	if checker == nil {
+		checker = tools.NewDetector(home, options.BundledAct, os.Getenv("PATH"))
+	}
+	repositories := repository.New(scanner.New(), func(e repository.Event) {
+		if e.Type == repository.RepositoryClosed {
+			executions.CancelRepository(e.RepositoryID)
+			workspaces.Detach(e.RepositoryID)
+		}
+		bus.Publish(fromRepository(e))
+	})
+	closers = append(closers, repositories.Shutdown)
+	accounts := github.NewAccounts(options.GitHubBaseURL, buildinfo.Version)
+	// MCP clients reach the app's Core on mcp.sock (`runnir mcp`); the Core
+	// asks the app through the broker, on this socket's SubscribeMcpRequests.
+	mcpRequests := mcpbridge.NewBroker(options.McpWait)
+	core := &service{
+		repositories: repositories, events: bus, executions: executions, workspaces: workspaces,
+		accounts:         accounts,
+		folders:          workspace.OpenIndex(options.DataDir),
+		watcher:          watch.New(accounts, workspaces, time.Now),
+		dispatches:       dispatch.NewStore(0, nil),
+		runActions:       approval.NewStore[runAction]("action_", 0, nil),
+		tools:            checker,
+		localRuns:        approval.NewStore[localRunApproval]("local_", 0, nil),
+		localOutputs:     outputs,
+		home:             home,
+		actCache:         actCache,
+		analytics:        ledger,
+		analyticsSending: sender.Enabled(),
+		mcp:              mcpRequests,
+	}
+	return &parts{core: core, bus: bus, executions: executions, mcpRequests: mcpRequests, close: func() {
+		for i := len(closers) - 1; i >= 0; i-- {
+			closers[i]()
+		}
+	}}, nil
+}
+
 // Run serves gRPC on a Unix domain socket until ctx is cancelled, then stops
 // gracefully and removes the socket. It returns ErrAlreadyRunning if another
 // Core holds the lock for the same socket path.
@@ -114,96 +219,18 @@ func RunWithOptions(ctx context.Context, socketPath string, options Options) err
 		return fmt.Errorf("restrict socket: %w", err)
 	}
 
-	// Opened before the workspaces, so it closes after them: their
-	// recorder may still add counts while shutting down.
-	ledger, err := analytics.Open(options.DataDir, analytics.Options{})
+	built, err := build(options)
 	if err != nil {
 		_ = listener.Close()
-		return fmt.Errorf("analytics: %w", err)
+		return err
 	}
-	defer ledger.Close()
-
-	bus := events.New(options.EventBuffer)
-	outputs := localrun.NewOutputs()
-	workspaces := workspace.New(workspace.Options{DataDir: options.DataDir, Publish: bus.Publish, BilledMinutes: outputs.BilledMinutes,
-		RunSummary: outputs.Summary, Analytics: func(at time.Time, counts analytics.Counts) { _ = ledger.Add(at, counts) }})
-	// Registered before repositories.Shutdown, so it runs after it: closing
-	// the repositories detaches their runtimes first.
-	defer workspaces.Shutdown()
-	host, token := options.PostHogHost, options.PostHogProjectToken
-	if host == "" && token == "" {
-		host, token = buildinfo.PostHogHost, buildinfo.PostHogProjectToken
-	}
-	sender := &analytics.Sender{Ledger: ledger, Host: host, Token: token,
-		Env: analytics.CurrentEnv(buildinfo.Version), Log: os.Stderr}
-	firstSend := options.AnalyticsFirstSend
-	if firstSend <= 0 {
-		firstSend = time.Minute
-	}
-	senderCtx, stopSender := context.WithCancel(context.Background())
-	senderDone := make(chan struct{})
-	go func() { defer close(senderDone); sender.Run(senderCtx, firstSend, 6*time.Hour) }()
-	defer func() { stopSender(); <-senderDone }()
-	runner := options.Runner
-	if runner == nil {
-		runner = localrun.NewRunner(outputs)
-	}
-	limit := options.MaxExecutions
-	if limit <= 0 {
-		limit = 1
-	}
-	executions := execution.New(runner, execution.Options{Limit: limit}, func(e events.Event) {
-		outputs.Observe(e)
-		workspaces.ObserveExecution(e)
-		bus.Publish(e)
-	})
-	home := options.Home
-	if home == "" {
-		home, _ = os.UserHomeDir()
-	}
-	actCache := options.ActCache
-	if actCache == "" {
-		if cache, err := os.UserCacheDir(); err == nil {
-			actCache = filepath.Join(cache, "Runnir", "act")
-		}
-	}
-	checker := options.Tools
-	if checker == nil {
-		checker = tools.NewDetector(home, options.BundledAct, os.Getenv("PATH"))
-	}
-	repositories := repository.New(scanner.New(), func(e repository.Event) {
-		if e.Type == repository.RepositoryClosed {
-			executions.CancelRepository(e.RepositoryID)
-			workspaces.Detach(e.RepositoryID)
-		}
-		bus.Publish(fromRepository(e))
-	})
-	defer repositories.Shutdown()
+	defer built.close()
+	core, bus, executions, mcpRequests := built.core, built.bus, built.executions, built.mcpRequests
 	grpcServer := grpc.NewServer(
 		grpc.MaxRecvMsgSize(maxMessageBytes),
 		grpc.UnaryInterceptor(authUnary(options.ClientSecret)),
 		grpc.StreamInterceptor(authStream(options.ClientSecret)),
 	)
-	accounts := github.NewAccounts(options.GitHubBaseURL, buildinfo.Version)
-	// MCP clients reach the app's Core on mcp.sock (`runnir mcp`); the Core
-	// asks the app through the broker, on this socket's SubscribeMcpRequests.
-	mcpRequests := mcpbridge.NewBroker(options.McpWait)
-	core := &service{
-		repositories: repositories, events: bus, executions: executions, workspaces: workspaces,
-		accounts:         accounts,
-		folders:          workspace.OpenIndex(options.DataDir),
-		watcher:          watch.New(accounts, workspaces, time.Now),
-		dispatches:       dispatch.NewStore(0, nil),
-		runActions:       approval.NewStore[runAction]("action_", 0, nil),
-		tools:            checker,
-		localRuns:        approval.NewStore[localRunApproval]("local_", 0, nil),
-		localOutputs:     outputs,
-		home:             home,
-		actCache:         actCache,
-		analytics:        ledger,
-		analyticsSending: sender.Enabled(),
-		mcp:              mcpRequests,
-	}
 	corev1.RegisterRunnirCoreServer(grpcServer, core)
 	stopMcp := startMcp(options.DataDir, mcptools.New(mcpCore{core}, mcpRequests, os.Stderr), os.Stderr)
 
