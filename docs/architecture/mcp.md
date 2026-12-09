@@ -13,6 +13,14 @@ The MCP server belongs to the portable Go Core and reuses its services, never re
 - What only the app knows it asks the app over `SubscribeMcpRequests`: the registered workspaces, a workspace ready to use (resolved by folder or name, its window opened behind the others when none shows it, its repository id in the Core and branch), the value sets, saving values, and starting a local run as Run Locally does.
 - Everything else it does with its own services, in process: workflows and actionlint, scenario plans, the activity cache and run search, jobs, logs, pull requests, local run output, dispatches, cancels and re-runs.
 
+## Without The App
+
+Since 2026-12-08 ([ADR 0009](../decisions/0009-standalone-cli.md)) `runnir mcp` chooses where its tools run once, when it starts: in the app's Core when the app of the same build listens on `mcp.sock`, and otherwise in its own process, for the Git working tree of the folder it was started in. `--standalone` never asks the app. A server started without the app stays standalone if the app is opened later; a server started with the app says "Runnir is not running" if the app quits.
+
+Standalone, the workspace is that one working tree (`runnir_list_workspaces` answers it; another folder is refused), the GitHub token is read from `GH_TOKEN`, `GITHUB_TOKEN` or `gh` and never stored, and Allow actions does not apply: the user started the server. Refused for now, each with a sentence that says so: starting a local run, listing and saving values, and repositories on a GitHub Enterprise server.
+
+The same tools are commands of `runnir` (`runnir --help`): `workflows list|get`, `plan`, `runs list|get|cancel|rerun`, `logs`, `prs`, `dispatch`, `workspaces`, and `doctor`, which says where calls go and where the token came from. Flags are the tool's arguments with `-` for `_`; `--json` prints the structured content alone.
+
 ## Tools
 
 Reading: `runnir_list_workspaces`, `runnir_list_workflows`, `runnir_get_workflow`, `runnir_plan_scenario`, `runnir_list_runs`, `runnir_get_run`, `runnir_get_job_log`, `runnir_list_pull_requests`, `runnir_list_local_runs`, `runnir_get_local_run` (waits up to 4 minutes for new output or the end) and `runnir_list_value_sets`.

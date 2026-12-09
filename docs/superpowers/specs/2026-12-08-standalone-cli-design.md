@@ -1,6 +1,6 @@
 # Runnir CLI Without The App
 
-Status: design approved on 2026-12-08; not built. The user asked for "отдельно cli которая поставляется через brew без ui" with a skill that installs it, so agents such as Claude Code, Codex and Gemini CLI can use Runnir without the macOS app, and added that it must be cross-platform.
+Status: design approved on 2026-12-08; part 1 of four built on 2026-12-08 (commands, the choice of Core, headless reading and the GitHub actions; [plan](../plans/2026-12-08-standalone-cli-1-commands.md), [ADR 0009](../../decisions/0009-standalone-cli.md)). The user asked for "отдельно cli которая поставляется через brew без ui" with a skill that installs it, so agents such as Claude Code, Codex and Gemini CLI can use Runnir without the macOS app, and added that it must be cross-platform.
 
 ## Problem
 
@@ -15,7 +15,7 @@ Everything an agent can do with Runnir today goes through `runnir-core mcp`, a t
 | Data | The standalone CLI uses the app's data folder and cache folder (`~/Library/Application Support/Runnir` on a Mac, the user config folder elsewhere), so an app installed later finds the cache and the local run history. The per-workspace `flock` of ADR 0007 already keeps two writers apart: the later process works from memory and says so |
 | Workspace ids | The Core keeps an index of folder to workspace id in the data folder. The CLI takes a folder's id from it or adds a new one; the app asks the Core for a folder's id when it imports a folder and adopts it. A folder used with the CLI first keeps its database when the app opens it |
 | Which repository | The Git working tree of the current folder, or `--repo PATH`. No registry in standalone mode: `runnir_list_workspaces` answers that one |
-| GitHub token | Read, never stored: `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`, then on a Mac the app's sign-in from the shared Keychain group. For an Enterprise server `GH_ENTERPRISE_TOKEN` and `gh auth token --hostname` |
+| GitHub token | Read, never stored: `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`, then on a Mac the app's sign-in from the shared Keychain group. Enterprise servers standalone come with a later part (`GH_ENTERPRISE_TOKEN`, `gh auth token --hostname`); part 1 is github.com only |
 | Values of local runs | On a Mac the same Keychain items as the app, in a shared access group, read and written through a signed helper. On every system also from files and the environment: `--secret-file`, `--var-file`, `--secret NAME`, `--var NAME=VALUE`; these win over stored values for that run and are never stored |
 | Confirmations | What the app asks in its window (saving values, macOS jobs without the sandbox) the standalone CLI asks in the terminal; `--yes` answers yes; without a terminal and without `--yes` the call is refused. The standalone MCP server has no terminal, so there these calls need `runnir mcp --allow-values` and `--allow-unsandboxed-macos` |
 | Local runs | The start (plan, values, blockers, one run per workspace) moves from Swift (`LocalRun.swift`, `McpLocalRuns.swift`) to the Core, and the app calls it, so the logic is not kept twice |
@@ -31,7 +31,7 @@ One command per tool of the catalog, with the tool's arguments as flags. Text by
 | --- | --- |
 | `runnir workflows list`, `runnir workflows get WORKFLOW` | `runnir_list_workflows`, `runnir_get_workflow` |
 | `runnir plan [SCENARIO] [--target REF]` | `runnir_plan_scenario` |
-| `runnir runs list`, `runnir runs get RUN`, `runnir runs cancel RUN`, `runnir runs rerun RUN [--failed \| --job JOB]` | `runnir_list_runs`, `runnir_get_run`, `runnir_cancel_run`, `runnir_rerun_run` |
+| `runnir runs list`, `runnir runs get RUN`, `runnir runs cancel RUN`, `runnir runs rerun RUN [--mode failed \| --mode job --job-id JOB]` | `runnir_list_runs`, `runnir_get_run`, `runnir_cancel_run`, `runnir_rerun_run` |
 | `runnir logs JOB [--step N] [--search TEXT] [--lines N]` | `runnir_get_job_log` |
 | `runnir prs` | `runnir_list_pull_requests` |
 | `runnir dispatch WORKFLOW [--ref REF] [--input NAME=VALUE]` | `runnir_dispatch_workflow` |
@@ -39,6 +39,7 @@ One command per tool of the catalog, with the tool's arguments as flags. Text by
 | `runnir values list`, `runnir values set SET [--from-file FILE] [--secret NAME] [--var NAME=VALUE]` | `runnir_list_value_sets`, `runnir_set_values` |
 | `runnir workspaces` | `runnir_list_workspaces` |
 | `runnir mcp [--standalone]` | the MCP server: through the app when it runs, in process otherwise |
+| `runnir runs list` standalone | asks GitHub first unless `--refresh=false`: a Core that lives for one command has no background sync |
 | `runnir doctor` | what the CLI found: the app's Core or standalone, the token's source (never the token), act, the container engine, the Keychain helper |
 
 `runnir local start` follows the run to its end by default and exits 1 when it fails; `--detach` only starts it. A detached standalone run needs a process that outlives the command: the CLI starts `runnir serve` in the background for it, and later commands reach that Core over its socket until the run ends and the Core exits.
