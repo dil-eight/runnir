@@ -91,7 +91,7 @@ The scanner reads the branch from `.git/HEAD` (also linked worktrees; detached H
 
 Package `runnir.core.v1`; generated Go and Swift code is committed (`scripts/generate-contracts.sh`). Clients check `protocol_version` before other calls.
 
-Until the first release tag the contract changes in place: the app and the Core ship in one bundle and nothing outside it calls the Core yet, so fields and calls are changed or removed without keeping old forms (see AGENTS.md). CI runs `buf breaking` (FILE rules) only once the repository has a version tag. From the first tag on, additive fields and calls keep the package and a breaking change needs `v2`.
+Until the release v1.0.0 (tags before it, alphas included, are not releases) the contract changes in place: the app and the Core ship in one bundle and nothing outside it calls the Core yet, so fields and calls are changed or removed without keeping old forms (see AGENTS.md). CI runs `buf breaking` (FILE rules) only once the repository has a tag `v1.0.0` or later without a pre-release part. From then on, additive fields and calls keep the package and a breaking change needs `v2`.
 
 ## Security Model Today
 
