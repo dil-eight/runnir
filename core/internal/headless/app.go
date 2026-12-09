@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	noUnsandboxed = "Running macOS jobs without the sandbox needs a yes that this command cannot ask for yet."
+	noUnsandboxed = "Running macOS jobs without the sandbox needs a yes, and nobody can be asked here."
 	noValues      = "Saved values without the Runnir app come in a later version of this command. Pass values for one run with --secret-file, --var-file, --secret or --var."
 )
 
@@ -26,14 +26,30 @@ type Core interface {
 	Folders() *workspace.Index
 }
 
-// App implements mcptools.App for one working tree.
-type App struct {
-	core   Core
-	folder string
+// Options are what a command knows that the app would know.
+type Options struct {
+	// Folder is a folder of the working tree the app answers for.
+	Folder string
+	// UseInstalledAct: local runs use the act installed on this computer;
+	// set when no bundled act lies next to the command.
+	UseInstalledAct bool
+	// Unsandboxed answers before macOS jobs run without the macOS sandbox:
+	// nil for a yes. Without it the answer is NoUnsandboxed.
+	Unsandboxed   func(ctx context.Context, jobs []string) error
+	NoUnsandboxed string
 }
 
-// New answers for the working tree that holds folder.
-func New(core Core, folder string) *App { return &App{core: core, folder: folder} }
+// App implements mcptools.App for one working tree.
+type App struct {
+	core    Core
+	folder  string
+	options Options
+}
+
+// New answers for the working tree that holds options.Folder.
+func New(core Core, options Options) *App {
+	return &App{core: core, folder: options.Folder, options: options}
+}
 
 // WorkingTree is the nearest folder at or above folder that holds .git (a
 // directory, or a file in a linked working tree).
@@ -103,7 +119,8 @@ func (a *App) Open(ctx context.Context, _ string, repository string, _ bool) (*c
 		return nil, err
 	}
 	own.WorkspaceId = id
-	return &corev1.McpOpenedWorkspace{Workspace: own, RepositoryId: opened.GetId(), Branch: opened.GetBranch()}, nil
+	return &corev1.McpOpenedWorkspace{Workspace: own, RepositoryId: opened.GetId(), Branch: opened.GetBranch(),
+		UseInstalledAct: a.options.UseInstalledAct}, nil
 }
 
 // RunValues: nothing is saved without the app until the Keychain helper;
@@ -112,7 +129,15 @@ func (a *App) RunValues(context.Context, string, string, []*corev1.McpValueKey) 
 	return &corev1.McpRunValues{}, nil
 }
 
-func (a *App) ConfirmUnsandboxed(context.Context, string, string, []string) error {
+// ConfirmUnsandboxed asks whoever runs the command: its terminal, or
+// --yes.
+func (a *App) ConfirmUnsandboxed(ctx context.Context, _, _ string, jobs []string) error {
+	if a.options.Unsandboxed != nil {
+		return a.options.Unsandboxed(ctx, jobs)
+	}
+	if a.options.NoUnsandboxed != "" {
+		return mcpbridge.Refusal(a.options.NoUnsandboxed)
+	}
 	return mcpbridge.Refusal(noUnsandboxed)
 }
 

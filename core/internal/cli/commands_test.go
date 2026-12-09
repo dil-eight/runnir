@@ -28,11 +28,8 @@ func properties(t *testing.T, tool string) map[string]map[string]any {
 	return nil
 }
 
-// later lists the tools whose commands come with parts 2 and 3.
-var later = map[string]bool{
-	mcptools.ListLocalRuns: true, mcptools.GetLocalRun: true, mcptools.StartLocalRun: true,
-	mcptools.StopLocalRun: true, mcptools.ListValueSets: true, mcptools.SetValues: true,
-}
+// later lists the tools whose commands come with part 3.
+var later = map[string]bool{mcptools.ListValueSets: true, mcptools.SetValues: true}
 
 func TestEveryToolHasACommand(t *testing.T) {
 	have := map[string]bool{}
@@ -101,6 +98,10 @@ func TestArguments(t *testing.T) {
 		{"runs rerun 42 --mode job --job-id=7", map[string]any{"repository": "/repo", "run_id": float64(42), "mode": "job", "job_id": float64(7)}},
 		{"logs 7 --search error --lines 50", map[string]any{"repository": "/repo", "job_id": float64(7), "search": "error", "lines": float64(50)}},
 		{"dispatch ci.yml --ref main --input env=prod --input dry=true", map[string]any{"repository": "/repo", "workflow": "ci.yml", "ref": "main", "inputs": map[string]any{"env": "prod", "dry": "true"}}},
+		{"local list", map[string]any{"repository": "/repo"}},
+		{"local get exec_1 --wait end --job test", map[string]any{"repository": "/repo", "execution_id": "exec_1", "wait": "end", "job": "test"}},
+		{"local stop exec_1", map[string]any{"repository": "/repo", "execution_id": "exec_1"}},
+		{"local start pull_request --target main --allow-missing-values", map[string]any{"repository": "/repo", "scenario": "pull_request", "target": "main", "allow_missing_values": true}},
 		{"prs", map[string]any{}},
 		{"workspaces", map[string]any{}},
 	}
@@ -114,7 +115,8 @@ func TestArguments(t *testing.T) {
 func TestUsageErrors(t *testing.T) {
 	for _, line := range []string{
 		"runs get", "runs get 42 43", "runs get abc", "runs list --nope 1", "runs list --limit", "runs list --limit x",
-		"dispatch ci.yml --input novalue",
+		"dispatch ci.yml --input novalue", "local start --secrets A=b", "local start --workflows ci", "local start --detach=1",
+		"local start --secret-file", "local get exec_1 --detach",
 	} {
 		command, rest, ok := Find(strings.Fields(line))
 		if !ok {

@@ -52,7 +52,7 @@ func TestWorkingTreeFromInside(t *testing.T) {
 func TestOpenUsesTheIndexedId(t *testing.T) {
 	root := tree(t)
 	core := &fakeCore{index: workspace.OpenIndex(t.TempDir())}
-	app := New(core, filepath.Join(root, "a"))
+	app := New(core, Options{Folder: filepath.Join(root, "a")})
 	opened, err := app.Open(context.Background(), "test", root, true)
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestOpenUsesTheIndexedId(t *testing.T) {
 
 func TestOpenRefusesAnotherRepository(t *testing.T) {
 	root, other := tree(t), tree(t)
-	app := New(&fakeCore{index: workspace.OpenIndex("")}, root)
+	app := New(&fakeCore{index: workspace.OpenIndex("")}, Options{Folder: root})
 	_, err := app.Open(context.Background(), "test", other, false)
 	var refusal mcpbridge.Refusal
 	if !errors.As(err, &refusal) {
@@ -81,19 +81,19 @@ func TestOpenRefusesAnotherRepository(t *testing.T) {
 
 func TestWorkspacesIsTheCurrentOne(t *testing.T) {
 	root := tree(t)
-	app := New(&fakeCore{index: workspace.OpenIndex("")}, root)
+	app := New(&fakeCore{index: workspace.OpenIndex("")}, Options{Folder: root})
 	list, err := app.Workspaces(context.Background(), "test")
 	if err != nil || len(list.GetWorkspaces()) != 1 || list.GetWorkspaces()[0].GetPath() != root {
 		t.Fatalf("got %v, %v", list, err)
 	}
-	outside := New(&fakeCore{index: workspace.OpenIndex("")}, t.TempDir())
+	outside := New(&fakeCore{index: workspace.OpenIndex("")}, Options{Folder: t.TempDir()})
 	if list, _ := outside.Workspaces(context.Background(), "test"); len(list.GetWorkspaces()) != 0 {
 		t.Fatal("a workspace outside Git")
 	}
 }
 
 func TestSavedValuesAreRefusedAndARunGetsNone(t *testing.T) {
-	app := New(&fakeCore{index: workspace.OpenIndex("")}, tree(t))
+	app := New(&fakeCore{index: workspace.OpenIndex("")}, Options{Folder: tree(t)})
 	var refusal mcpbridge.Refusal
 	values, err := app.RunValues(context.Background(), "test", "x", []*corev1.McpValueKey{{Name: "API_KEY", Secret: true}})
 	if err != nil || len(values.GetValues())+len(values.GetRefused()) != 0 {
@@ -123,7 +123,7 @@ func TestWorkingTreeFromARelativeFolder(t *testing.T) {
 		}
 	}
 	core := &fakeCore{index: workspace.OpenIndex(t.TempDir())}
-	if _, err := New(core, ".").Open(context.Background(), "test", ".", false); err != nil || core.path != root {
+	if _, err := New(core, Options{Folder: "."}).Open(context.Background(), "test", ".", false); err != nil || core.path != root {
 		t.Fatalf("open with a relative folder: %q, %v", core.path, err)
 	}
 }

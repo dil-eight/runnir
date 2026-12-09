@@ -71,9 +71,35 @@ func userCommand(args []string, output, diagnostics io.Writer) int {
 		fmt.Fprintln(diagnostics, "runnir: the data folder or the current folder could not be found")
 		return 1
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
 	defer stop()
-	return cli.Run(ctx, args, output, diagnostics, cli.Settings{DataDir: dataDir, Folder: folder, BundledAct: bundledAct()})
+	// Ctrl-C goes to the command: it ends it, or first stops a local run
+	// the command follows.
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt)
+	defer signal.Stop(signals)
+	interrupt := make(chan struct{}, 2)
+	go func() {
+		for range signals {
+			select {
+			case interrupt <- struct{}{}:
+			default:
+			}
+		}
+	}()
+	return cli.Run(ctx, args, output, diagnostics, cli.Settings{DataDir: dataDir, Folder: folder, BundledAct: bundledAct(),
+		Terminal: terminal(), Interrupt: interrupt})
+}
+
+// terminal is the person's terminal, when the command has one to ask in.
+func terminal() *cli.Terminal {
+	for _, file := range []*os.File{os.Stdin, os.Stderr} {
+		info, err := file.Stat()
+		if err != nil || info.Mode()&os.ModeCharDevice == 0 {
+			return nil
+		}
+	}
+	return &cli.Terminal{In: os.Stdin, Out: os.Stderr}
 }
 
 // serveMcp serves Runnir's MCP tools over stdin and stdout for an MCP
@@ -88,16 +114,24 @@ func serveMcp(args []string, input io.Reader, output, diagnostics io.Writer) int
 	flags.SetOutput(io.Discard)
 	given := flags.String("data-dir", "", "the Runnir app's support folder")
 	standalone := flags.Bool("standalone", false, "never ask the Runnir app")
+	unsandboxed := flags.Bool("allow-unsandboxed-macos", false, "without the app, run macOS jobs without the sandbox when a client asks")
 	err := flags.Parse(args)
 	dataDir, folderErr := mcpDataDir(*given)
 	if err != nil || flags.NArg() != 0 || folderErr != nil || (*given != "" && !filepath.IsAbs(*given)) {
-		fmt.Fprintln(diagnostics, "usage: runnir mcp [--data-dir PATH] [--standalone]")
+		fmt.Fprintln(diagnostics, "usage: runnir mcp [--data-dir PATH] [--standalone] [--allow-unsandboxed-macos]")
 		return 2
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	folder, _ := os.Getwd()
-	connection, err := cli.Connect(ctx, cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, BundledAct: bundledAct(), Log: diagnostics})
+	// A server has no terminal to ask in: without the app, macOS jobs run
+	// without the sandbox only when the server was started to allow it.
+	settings := cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, BundledAct: bundledAct(), Log: diagnostics, Yes: *unsandboxed}
+	if !*unsandboxed {
+		settings.NoUnsandboxed = "Running macOS jobs without the sandbox is off for this MCP server. " +
+			"Start it with `runnir mcp --allow-unsandboxed-macos`, or use the Runnir app, which asks in its window."
+	}
+	connection, err := cli.Connect(ctx, settings)
 	if err != nil {
 		fmt.Fprintln(diagnostics, "runnir: the Core could not start")
 		return 1
