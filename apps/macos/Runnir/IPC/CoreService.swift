@@ -168,6 +168,9 @@ protocol CoreServicing: Sendable {
     /// Opens a working tree; with `workspaceID` it gets the workspace's
     /// database and sync in the Core.
     func openRepository(path: String, workspaceID: UUID?) async throws -> CoreRepository
+    /// The workspace id the Core's folder index has for a working tree's
+    /// root, or nil: a folder first used by the CLI keeps its database.
+    func folderWorkspaceID(path: String) async throws -> UUID?
     /// The workspace's activity as saved on this Mac; never waits for GitHub.
     func workspaceActivity(repositoryID: String, limit: Int) async throws -> CoreWorkspaceActivity
     /// Asks the workspace's sync for a pass; with `wait`, answers after it.
@@ -350,6 +353,8 @@ extension CoreServicing {
     func openRepository(path: String) async throws -> CoreRepository {
         try await openRepository(path: path, workspaceID: nil)
     }
+
+    func folderWorkspaceID(path: String) async throws -> UUID? { nil }
 
     /// github.com's token.
     @discardableResult

@@ -1402,6 +1402,13 @@ final class CoreHub {
     /// Opens the session's repository. An open already in flight for the same
     /// session is not repeated (attach and the Core-ready handler can both ask);
     /// `force` reopens anyway, for a close that may have overtaken that open.
+    /// The workspace id the Core's folder index has for a working tree's
+    /// root: the one the CLI gave it. Nil when it has none or the Core is away.
+    func folderWorkspaceID(path: String) async -> UUID? {
+        guard isReady, let service = try? await provider.service() else { return nil }
+        return try? await service.folderWorkspaceID(path: path)
+    }
+
     private func open(_ session: RepositorySession, force: Bool = false) async {
         guard isReady else { session.phase = .unavailable; return }
         guard force || session.phase != .opening else { return }
