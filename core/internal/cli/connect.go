@@ -26,7 +26,10 @@ type Connection struct {
 	Bridge      mcp.Bridge
 	Standalone  bool
 	TokenSource string
-	Close       func()
+	// Background: the tools run in the background Core, which holds the
+	// local runs started with --detach.
+	Background bool
+	Close      func()
 }
 
 // Settings are what Connect needs to know.
@@ -51,6 +54,9 @@ type Settings struct {
 	// starts outlives the command.
 	Tool   string
 	Detach bool
+	// Spawn starts the background Core for a data folder; nil: this
+	// executable's `serve --headless`.
+	Spawn func(dataDir string) error
 }
 
 // Terminal is a person's terminal: questions go to Out, answers come from In.
@@ -82,10 +88,25 @@ func unsandboxed(settings Settings) (func(context.Context, []string) error, stri
 	}, ""
 }
 
+// NoBundledAct reports that no act lies at the path the app ships it at:
+// a command installed without the app uses the act installed on this
+// computer.
+func NoBundledAct(path string) bool {
+	if path == "" {
+		return true
+	}
+	_, err := os.Stat(path)
+	return err != nil
+}
+
 // appListens reports a Core of the app accepting connections on mcp.sock.
-// A leftover socket file of an app that quit refuses the connection.
-func appListens(dataDir string) bool {
-	conn, err := net.DialTimeout("unix", filepath.Join(dataDir, server.McpSocketName), 300*time.Millisecond)
+func appListens(dataDir string) bool { return listens(dataDir, server.McpSocketName) }
+
+// listens reports a Core accepting connections on a socket of the data
+// folder. A leftover socket file of a Core that quit refuses the
+// connection.
+func listens(dataDir, name string) bool {
+	conn, err := net.DialTimeout("unix", filepath.Join(dataDir, name), 300*time.Millisecond)
 	if err != nil {
 		return false
 	}
@@ -98,6 +119,20 @@ func appListens(dataDir string) bool {
 func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	if !settings.Standalone && appListens(settings.DataDir) {
 		return &Connection{Bridge: mcp.DialBridge(filepath.Join(settings.DataDir, server.McpSocketName)), Close: func() {}}, nil
+	}
+	// A local run that outlives its command lives in a background Core;
+	// while one runs, the local commands of every folder go to it, so it
+	// keeps a workspace to one run.
+	if localTools[settings.Tool] {
+		if settings.Detach && !listens(settings.DataDir, server.CLISocketName) {
+			if err := startBackground(ctx, settings); err != nil {
+				return nil, err
+			}
+		}
+		if listens(settings.DataDir, server.CLISocketName) {
+			return &Connection{Bridge: mcp.DialBridge(filepath.Join(settings.DataDir, server.CLISocketName)),
+				Standalone: true, Background: true, Close: func() {}}, nil
+		}
 	}
 	env, gh := settings.Env, settings.Gh
 	if env == nil {
@@ -119,7 +154,7 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 		}
 	}
 	ask, refusal := unsandboxed(settings)
-	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: settings.BundledAct == "",
+	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: NoBundledAct(settings.BundledAct),
 		Unsandboxed: ask, NoUnsandboxed: refusal})
 	connection.Bridge = inProcess{tools: core.Tools(app, settings.Log)}
 	return connection, nil

@@ -127,3 +127,25 @@ func TestWorkingTreeFromARelativeFolder(t *testing.T) {
 		t.Fatalf("open with a relative folder: %q, %v", core.path, err)
 	}
 }
+
+// The background Core serves the commands of every folder: it has no
+// folder of its own and opens the working tree of the folder given.
+func TestWithoutAFolderAnyWorkingTreeGivenIsOpened(t *testing.T) {
+	root := tree(t)
+	core := &fakeCore{index: workspace.OpenIndex(t.TempDir())}
+	app := New(core, Options{})
+	if listed, err := app.Workspaces(context.Background(), "test"); err != nil || len(listed.GetWorkspaces()) != 0 {
+		t.Fatalf("workspaces: %v, %v", listed, err)
+	}
+	opened, err := app.Open(context.Background(), "test", filepath.Join(root, "a"), true)
+	if err != nil || core.path != root || opened.GetWorkspace().GetPath() != root {
+		t.Fatalf("opened %q: %v", core.path, err)
+	}
+	var refusal mcpbridge.Refusal
+	if _, err := app.Open(context.Background(), "test", filepath.Base(root), true); !errors.As(err, &refusal) || string(refusal) != "Give the repository's folder." {
+		t.Fatalf("a name: %v", err)
+	}
+	if _, err := app.Open(context.Background(), "test", t.TempDir(), true); !errors.As(err, &refusal) {
+		t.Fatalf("a folder outside Git: %v", err)
+	}
+}

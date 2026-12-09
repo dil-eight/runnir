@@ -14,12 +14,15 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 
 	"runnir/core/internal/buildinfo"
 	"runnir/core/internal/cli"
+	"runnir/core/internal/headless"
 	"runnir/core/internal/ipc"
 	"runnir/core/internal/licenses"
 	"runnir/core/internal/mcp"
+	"runnir/core/internal/mcptools"
 	"runnir/core/internal/server"
 )
 
@@ -188,10 +191,15 @@ func serve(args []string, input io.Reader, diagnostics io.Writer) int {
 	secretOnStdin := flags.Bool("client-secret-stdin", false, "read the client secret from the first stdin line")
 	dataDir := flags.String("data-dir", "", "the app's support folder for workspace databases")
 	cacheDir := flags.String("cache-dir", "", "the app's cache folder for act's clones of actions")
+	background := flags.Bool("headless", false, "serve the CLI's detached local runs on cli.sock, without the app")
 	relative := func(dir string) bool { return dir != "" && !filepath.IsAbs(dir) }
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || *socket == "" || relative(*dataDir) || relative(*cacheDir) {
-		fmt.Fprintln(diagnostics, "usage: runnir serve --socket PATH [--data-dir PATH] [--cache-dir PATH] [--exit-on-stdin-eof] [--client-secret-stdin]")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || (*socket == "") != *background || relative(*dataDir) || relative(*cacheDir) {
+		fmt.Fprintln(diagnostics, "usage: runnir serve --socket PATH [--data-dir PATH] [--cache-dir PATH] [--exit-on-stdin-eof] [--client-secret-stdin]\n"+
+			"       runnir serve --headless [--data-dir PATH] [--cache-dir PATH]")
 		return 2
+	}
+	if *background {
+		return serveHeadless(*dataDir, *cacheDir, diagnostics)
 	}
 	reader := bufio.NewReaderSize(input, 512)
 	options := server.Options{BundledAct: bundledAct(), DataDir: *dataDir, ActCache: actCache(*cacheDir)}
@@ -209,6 +217,27 @@ func serve(args []string, input io.Reader, diagnostics io.Writer) int {
 		go func() { _, _ = io.Copy(io.Discard, reader); stop() }()
 	}
 	return finishServe(server.RunWithOptions(ctx, *socket, options), diagnostics)
+}
+
+// serveHeadless is the background Core of `runnir local start --detach`:
+// it holds the runs after the command returned and exits ten minutes after
+// the last one ended, or a minute after its start when none came. It holds
+// no GitHub token and has nobody to ask.
+func serveHeadless(given, cacheDir string, diagnostics io.Writer) int {
+	dataDir, err := mcpDataDir(given)
+	if err != nil {
+		fmt.Fprintln(diagnostics, "runnir: the data folder could not be found")
+		return 1
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	app := func(core *server.Standalone) mcptools.App {
+		return headless.New(core, headless.Options{UseInstalledAct: cli.NoBundledAct(bundledAct()), NoUnsandboxed: "macOS jobs without the sandbox " +
+			"cannot start in Runnir's background Core, which holds detached runs and has nobody to ask. Start without --detach " +
+			"once its runs have ended (runnir local list), or use the Runnir app."})
+	}
+	options := server.Options{BundledAct: bundledAct(), DataDir: dataDir, ActCache: actCache(cacheDir)}
+	return finishServe(server.ServeHeadless(ctx, options, app, time.Minute, 10*time.Minute, diagnostics), diagnostics)
 }
 
 // actCache is where act keeps its clones of actions: the act folder of
