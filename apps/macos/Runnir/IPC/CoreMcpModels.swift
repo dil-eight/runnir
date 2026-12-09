@@ -9,8 +9,12 @@ enum CoreMcpTool: Equatable, Sendable {
     case listWorkspaces
     /// A workspace ready to use: its window opened when none shows it.
     case openWorkspace
-    /// Start a local run as Run Locally does.
-    case startLocalRun
+    /// The saved values of the keys asked, for a local run the Core starts.
+    case readRunValues
+    /// A yes before macOS jobs run without the macOS sandbox.
+    case confirmUnsandboxed
+    /// A local run the Core started: the workspace's window shows it.
+    case showLocalRun
 }
 
 /// A name and its value from an MCP client. Its description never shows the
@@ -35,8 +39,12 @@ struct CoreMcpRequest: Equatable, Identifiable, Sendable {
     let variables: [CoreMcpValue]
     /// The tool changes something: refused while actions are turned off.
     var action = false
-    /// For `.startLocalRun`.
-    var start: CoreMcpLocalRunStart?
+    /// For `.readRunValues`: the keys to read.
+    var keys: [LocalRunValueKey] = []
+    /// For `.confirmUnsandboxed`: the macOS jobs ("CI › build-ios").
+    var jobs: [String] = []
+    /// For `.showLocalRun`.
+    var executionID = ""
     /// When the Core stops waiting and tells the client nothing happened,
     /// unless the app claimed the request first.
     var expiresAt: Date?
@@ -45,23 +53,13 @@ struct CoreMcpRequest: Equatable, Identifiable, Sendable {
     var withdrawn = false
 }
 
-/// A local run an MCP client asks for.
-struct CoreMcpLocalRunStart: Equatable, Sendable {
-    /// nil: the branch's default scenario.
-    var scenario: CoreScenario?
-    /// The workflows by path, file name or name, each with its job ids;
-    /// empty: what the scenario starts that can run here.
-    var workflows: [(workflow: String, jobs: [String])] = []
-    /// Whose values the run takes when the plan leaves it open.
-    var environment: String?
-    var allowMissingValues = false
-    var macosWithoutSandbox = false
-
-    static func == (a: Self, b: Self) -> Bool {
-        a.scenario == b.scenario && a.environment == b.environment && a.allowMissingValues == b.allowMissingValues
-            && a.macosWithoutSandbox == b.macosWithoutSandbox
-            && a.workflows.map(\.workflow) == b.workflows.map(\.workflow) && a.workflows.map(\.jobs) == b.workflows.map(\.jobs)
-    }
+/// The saved values of the keys a local run asked for. A key asked that is
+/// in neither holds no saved value. Its description never shows a value.
+struct CoreMcpRunValues: Equatable, Sendable, CustomStringConvertible {
+    var values: [LocalRunValueKey: String] = [:]
+    /// Saved, but Keychain would not give the value.
+    var refused: Set<LocalRunValueKey> = []
+    var description: String { "\(values.count) values, \(refused.count) refused" }
 }
 
 struct CoreMcpWorkspace: Equatable, Sendable {
@@ -77,16 +75,8 @@ struct CoreMcpOpenedWorkspace: Equatable, Sendable {
     /// The Core's id of its repository.
     let repositoryID: String
     let branch: String
-}
-
-struct CoreMcpLocalRunStarted: Equatable, Sendable {
-    let workspace: String
-    let executionID: String
-    /// "secrets.API_KEY", "vars.REGION": given a value, and left empty.
-    let passed: [String]
-    let empty: [String]
-    /// The environment whose values the run takes before the Repository's.
-    let environment: String?
+    /// Settings: local runs use the act installed on this Mac.
+    var useInstalledAct = false
 }
 
 enum CoreMcpValueState: Equatable, Sendable {
@@ -132,7 +122,9 @@ enum CoreMcpAnswer: Equatable, Sendable {
     case saved(CoreMcpSaved)
     case workspaces([CoreMcpWorkspace])
     case workspace(CoreMcpOpenedWorkspace)
-    case started(CoreMcpLocalRunStarted)
+    case runValues(CoreMcpRunValues)
+    /// Yes: the user confirmed, or the run is shown.
+    case done
     /// Why not, said to the MCP client as it is.
     case refusal(String)
 }

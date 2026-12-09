@@ -275,7 +275,7 @@ final class McpRequestHandler {
                 CoreMcpWorkspace(name: $0.name, path: $0.path, workspaceID: $0.id, open: desktop.mcpIsOpen($0.id))
             })
         }
-        if (request.action || request.tool == .setValues || request.tool == .startLocalRun), !desktop.mcpActionsAllowed {
+        if (request.action || request.tool == .setValues), !desktop.mcpActionsAllowed {
             return .refusal(Self.actionsOff)
         }
         let workspace: WorkspaceRecord
@@ -291,7 +291,7 @@ final class McpRequestHandler {
             case .failure(let refusal): return .refusal(refusal.reason)
             }
         }
-        let front = request.tool == .setValues || request.start?.macosWithoutSandbox == true
+        let front = request.tool == .setValues || request.tool == .confirmUnsandboxed
         let context: McpWorkspaceContext
         switch await desktop.mcpContext(for: workspace, front: front) {
         case .success(let found): context = found
@@ -302,24 +302,47 @@ final class McpRequestHandler {
             guard !context.repositoryID.isEmpty else { return .refusal("Runnir Core has not opened \(workspace.name) yet. Try again in a moment.") }
             return .workspace(CoreMcpOpenedWorkspace(
                 workspace: CoreMcpWorkspace(name: workspace.name, path: workspace.path, workspaceID: workspace.id, open: true),
-                repositoryID: context.repositoryID, branch: context.branch))
-        case .startLocalRun:
+                repositoryID: context.repositoryID, branch: context.branch, useInstalledAct: LocalRunSettings.useInstalledAct))
+        case .readRunValues:
+            // Only the keys asked are read: the names a run's plan reads.
+            let saved: Set<LocalRunValueKey>
+            do { saved = try await desktop.localRunValues.keys(workspaceID: workspace.id) } catch {
+                return .refusal("Keychain did not list the saved values.")
+            }
+            var found = CoreMcpRunValues()
+            for key in request.keys where saved.contains(key) {
+                if let value = try? await desktop.localRunValues.value(workspaceID: workspace.id, key: key) {
+                    found.values[key] = value
+                } else {
+                    found.refused.insert(key)
+                }
+            }
+            return .runValues(found)
+        case .confirmUnsandboxed:
+            // Checked and shown with no wait between, so two calls never
+            // take the same place.
+            guard desktop.mcpRunPrompt == nil else {
+                return .refusal("Runnir is already asking about another run; answer that first, then try again.")
+            }
+            guard !withdrawn.contains(request.id) else { return .refusal(McpUnsandboxedPrompt.gone) }
+            let prompt = McpUnsandboxedPrompt(requestID: request.id, client: request.client, workspace: workspace,
+                                              windowID: context.windowID, jobs: request.jobs)
+            desktop.mcpRunPrompt = prompt
+            let expiry = Task { [lifetime = lifetime(of: request)] in
+                try? await Task.sleep(for: lifetime)
+                if !Task.isCancelled { prompt.expire() }
+            }
+            let confirmed = await prompt.decision()
+            expiry.cancel()
+            if desktop.mcpRunPrompt === prompt { desktop.mcpRunPrompt = nil }
+            return confirmed ? .done : .refusal(prompt.outcome ?? "Not run.")
+        case .showLocalRun:
             guard let hub = desktop.mcpHub else { return .refusal("Runnir Core is not running.") }
-            let starter = McpLocalRunStarter(
-                hub: hub, values: desktop.localRunValues, requestID: request.id, promptLifetime: lifetime(of: request),
-                claim: claim(request.id),
-                show: { [weak desktop, weak self] prompt in
-                    guard let desktop, desktop.mcpRunPrompt == nil, self?.withdrawn.contains(prompt.requestID) != true else { return false }
-                    desktop.mcpRunPrompt = prompt
-                    return true
-                },
-                hide: { [weak desktop] prompt in
-                    if desktop?.mcpRunPrompt === prompt { desktop?.mcpRunPrompt = nil }
-                })
-            let answer = await starter.start(request.start ?? CoreMcpLocalRunStart(), client: request.client, workspace: workspace,
-                                             windowID: context.windowID)
-            if case .started = answer { desktop.mcpShowLocalRun(windowID: context.windowID) }
-            return answer
+            guard await hub.adoptLocalRun(workspaceID: workspace.id, executionID: request.executionID) else {
+                return .refusal("Runnir Core holds no local run \(request.executionID).")
+            }
+            desktop.mcpShowLocalRun(windowID: context.windowID)
+            return .done
         case .listWorkspaces:
             return .refusal("Runnir could not list its workspaces.")
         case .listValueSets, .setValues:

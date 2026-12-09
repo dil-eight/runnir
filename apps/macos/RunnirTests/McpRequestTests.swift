@@ -326,9 +326,9 @@ final class FakeMcpDesktop: McpDesktop {
         let handler = McpRequestHandler(desktop: desktop)
         #expect(await handler.answer(open("fintropy", action: true)) == .refusal(McpRequestHandler.actionsOff))
         #expect(await handler.answer(set("fintropy", "Repository", secrets: [("A", "x")])) == .refusal(McpRequestHandler.actionsOff))
-        let start = CoreMcpRequest(id: "m", client: "codex", tool: .startLocalRun, repository: "fintropy", set: "", secrets: [], variables: [],
-                                   action: true, start: CoreMcpLocalRunStart())
-        #expect(await handler.answer(start) == .refusal(McpRequestHandler.actionsOff))
+        let values = CoreMcpRequest(id: "m", client: "codex", tool: .readRunValues, repository: "fintropy", set: "", secrets: [], variables: [],
+                                    action: true, keys: [LocalRunValueKey(kind: .secret, name: "A")])
+        #expect(await handler.answer(values) == .refusal(McpRequestHandler.actionsOff))
         #expect(desktop.opened.isEmpty, "nothing opened for a refused action")
         guard case .workspace = await handler.answer(open("fintropy", action: false)) else {
             Issue.record("reading was refused")

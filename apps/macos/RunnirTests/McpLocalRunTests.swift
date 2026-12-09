@@ -2,7 +2,9 @@ import Foundation
 import Testing
 @testable import Runnir
 
-/// Local runs an MCP client starts (docs/superpowers/specs/2026-11-09-mcp-full-control-design.md).
+/// What the app answers for a local run the Core starts for an MCP client
+/// (docs/superpowers/specs/2026-12-08-standalone-cli-design.md). The start
+/// itself is tested in core/internal/localstart.
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct McpLocalRunTests {
@@ -22,7 +24,7 @@ struct McpLocalRunTests {
 
     /// A ready hub with a workspace whose Core plans `plan`, and a desktop
     /// that starts runs through it.
-    private func rig(_ plan: CoreLocalRunPlan, store: InMemoryLocalRunValueStore = InMemoryLocalRunValueStore())
+    private func rig(_ plan: CoreLocalRunPlan, store: any LocalRunValueStoring = InMemoryLocalRunValueStore())
         async -> (FakeMcpDesktop, WorkspaceRecord, FakeCore, CoreHub) {
         let (hub, id, fake) = await makeWorkspaceHub {
             $0.preparedLocalRun = CorePreparedLocalRun(readiness: FakeCore.readyTools, plan: plan, confirmationID: "local_1", expiresAt: Date())
@@ -33,219 +35,115 @@ struct McpLocalRunTests {
         return (desktop, record, fake, hub)
     }
 
-    private func start(_ start: CoreMcpLocalRunStart) -> CoreMcpRequest {
-        CoreMcpRequest(id: "m", client: "claude-code", tool: .startLocalRun, repository: "/repo/a", set: "", secrets: [], variables: [],
-                       action: true, start: start)
+    private func request(_ tool: CoreMcpTool, id: String = "m", keys: [LocalRunValueKey] = [], jobs: [String] = [],
+                         executionID: String = "") -> CoreMcpRequest {
+        CoreMcpRequest(id: id, client: "claude-code", tool: tool, repository: "/repo/a", set: "", secrets: [], variables: [],
+                       action: true, keys: keys, jobs: jobs, executionID: executionID)
     }
 
-    @Test func missingValuesAreRefusedUnlessAllowed() async throws {
-        let (desktop, record, fake, hub) = await rig(Self.plan())
-        let handler = McpRequestHandler(desktop: desktop)
-        guard case .refusal(let reason) = await handler.answer(start(CoreMcpLocalRunStart())) else {
-            Issue.record("started without values")
-            return
-        }
-        #expect(reason.contains("secrets.API_KEY") && reason.contains("vars.REGION") && reason.contains("runnir_set_values"))
-        #expect(fake.confirmedLocalRuns.isEmpty)
-
-        let answer = await handler.answer(start(CoreMcpLocalRunStart(allowMissingValues: true)))
-        #expect(answer == .started(CoreMcpLocalRunStarted(workspace: "a", executionID: "exec_1", passed: [],
-                                                          empty: ["secrets.API_KEY", "vars.REGION"], environment: nil)))
-        #expect(fake.startedBy == ["claude-code"])
-        #expect(desktop.shownRuns == [desktop.windowID])
-        #expect(hub.session(for: record.id)?.localRun?.startedBy == "claude-code")
-    }
-
-    @Test func savedValuesArePassed() async throws {
+    @Test func savedValuesOfTheKeysAskedAreAnswered() async throws {
         let store = InMemoryLocalRunValueStore()
-        let (desktop, record, fake, _) = await rig(Self.plan(), store: store)
-        try await store.save(workspaceID: record.id, key: LocalRunValueKey(kind: .secret, name: "API_KEY"), value: "s3cr3t")
-        try await store.save(workspaceID: record.id, key: LocalRunValueKey(kind: .variable, name: "REGION"), value: "eu")
-        let answer = await McpRequestHandler(desktop: desktop).answer(start(CoreMcpLocalRunStart()))
-        guard case .started(let started) = answer else {
-            Issue.record("\(answer)")
-            return
-        }
-        #expect(started.passed == ["secrets.API_KEY", "vars.REGION"] && started.empty.isEmpty)
-        #expect(fake.confirmedValues.first?.secrets == ["API_KEY": "s3cr3t"])
+        let (desktop, record, _, _) = await rig(Self.plan(), store: store)
+        let own = LocalRunValueKey(kind: .secret, name: "API_KEY", environment: "production")
+        let shared = LocalRunValueKey(kind: .secret, name: "API_KEY")
+        try await store.save(workspaceID: record.id, key: shared, value: "repo")
+        try await store.save(workspaceID: record.id, key: own, value: "prod")
+        try await store.save(workspaceID: record.id, key: LocalRunValueKey(kind: .secret, name: "OTHER"), value: "not asked")
+        let answer = await McpRequestHandler(desktop: desktop).answer(
+            request(.readRunValues, keys: [own, shared, LocalRunValueKey(kind: .variable, name: "REGION")]))
+        #expect(answer == .runValues(CoreMcpRunValues(values: [own: "prod", shared: "repo"])))
+        #expect(desktop.opened.last?.1 == false, "reading values opens the window behind")
     }
 
-    @Test func aRunStillGoingOrBlockedIsRefused() async throws {
-        let (desktop, _, _, _) = await rig(Self.plan(blockers: ["Docker is not running."]))
-        guard case .refusal(let blocked) = await McpRequestHandler(desktop: desktop).answer(start(CoreMcpLocalRunStart(allowMissingValues: true))) else {
-            Issue.record("a blocked run started")
-            return
-        }
-        #expect(blocked.contains("Docker is not running."))
+    @Test func aValueKeychainRefusesIsNamed() async throws {
+        let key = LocalRunValueKey(kind: .secret, name: "API_KEY")
+        let (desktop, _, _, _) = await rig(Self.plan(), store: RefusingValueStore(saved: [key]))
+        let answer = await McpRequestHandler(desktop: desktop).answer(request(.readRunValues, keys: [key]))
+        #expect(answer == .runValues(CoreMcpRunValues(refused: [key])))
+    }
 
-        let (going, _, fake, _) = await rig(Self.plan())
-        fake.localOutputs = [CoreLocalRunOutput(executionID: "exec_1", repositoryID: "repo", state: .running, phase: .running, lines: [],
-                                                discarded: false, lastSequence: 0, jobs: [], plan: Self.plan(), startedAt: Date(), finishedAt: nil,
-                                                exitCode: nil, message: nil, cleanupProblem: nil)]
-        let handler = McpRequestHandler(desktop: going)
-        guard case .started = await handler.answer(start(CoreMcpLocalRunStart(allowMissingValues: true))) else {
-            Issue.record("the first run did not start")
-            return
+    @Test func nothingForARunIsAnsweredWhileActionsAreOff() async {
+        let (desktop, _, _, _) = await rig(Self.plan())
+        desktop.mcpActionsAllowed = false
+        let handler = McpRequestHandler(desktop: desktop)
+        for tool in [CoreMcpTool.readRunValues, .confirmUnsandboxed, .showLocalRun] {
+            #expect(await handler.answer(request(tool)) == .refusal(McpRequestHandler.actionsOff))
         }
-        guard case .refusal(let reason) = await handler.answer(start(CoreMcpLocalRunStart(allowMissingValues: true))) else {
-            Issue.record("a second run started")
-            return
-        }
-        #expect(reason.contains("still going") && reason.contains("exec_1"))
+        #expect(desktop.opened.isEmpty && desktop.mcpRunPrompt == nil)
     }
 
     @Test func withoutTheSandboxTheUserDecides() async throws {
-        let (desktop, _, fake, _) = await rig(Self.plan(host: true, unsandboxed: true))
-        let handler = McpRequestHandler(desktop: desktop)
-        let request = start(CoreMcpLocalRunStart(workflows: [(Self.ci, ["test", "mac"])], allowMissingValues: true, macosWithoutSandbox: true))
-
-        let cancelled = Task { await handler.answer(request) }
-        let prompt = try #require(await waitForRunPrompt(desktop))
-        #expect(prompt.client == "Claude Code" && prompt.jobs == ["CI › mac"] && prompt.windowID == desktop.windowID)
-        prompt.cancel()
-        #expect(await cancelled.value == .refusal("Cancelled in Runnir; nothing ran."))
-        #expect(fake.confirmedLocalRuns.isEmpty && desktop.mcpRunPrompt == nil)
-        #expect(fake.localRunRequests.last?.unsandboxed == true)
-        #expect(desktop.opened.last?.1 == true, "the window comes to the front")
-
-        let ran = Task { await handler.answer(request) }
-        let asked = try #require(await waitForRunPrompt(desktop))
-        let planned = fake.localRunRequests.count
-        asked.run()
-        guard case .started = await ran.value else {
-            Issue.record("the run did not start")
-            return
-        }
-        #expect(fake.confirmedLocalRuns == ["local_1"])
-        #expect(fake.localRunRequests.count == planned + 1, "planned again after the yes, for a fresh confirmation")
-    }
-
-    /// The prompt waits longer than the Core keeps a confirmation, so the run
-    /// is planned again after the yes; one that changed meanwhile does not start.
-    @Test func aRunThatChangedWhileAskingDoesNotStart() async throws {
-        let (desktop, _, fake, _) = await rig(Self.plan(host: true, unsandboxed: true))
-        let handler = McpRequestHandler(desktop: desktop)
-        let request = start(CoreMcpLocalRunStart(workflows: [(Self.ci, ["test", "mac"])], allowMissingValues: true, macosWithoutSandbox: true))
-
-        let ran = Task { await handler.answer(request) }
-        let asked = try #require(await waitForRunPrompt(desktop))
-        var changed = Self.plan(host: true, unsandboxed: true)
-        changed.hostJobs = ["CI › mac", "CI › other-mac"]
-        fake.preparedLocalRun = CorePreparedLocalRun(readiness: FakeCore.readyTools, plan: changed, confirmationID: "local_2", expiresAt: Date())
-        asked.run()
-        #expect(await ran.value == .refusal("The run changed while Runnir asked about it, so nothing ran. Ask again."))
-        #expect(fake.confirmedLocalRuns.isEmpty)
-    }
-
-    @Test func withoutAMacOSJobThereIsNothingToUnsandbox() async {
-        let (desktop, _, _, _) = await rig(Self.plan())
-        guard case .refusal(let reason) = await McpRequestHandler(desktop: desktop).answer(start(CoreMcpLocalRunStart(macosWithoutSandbox: true))) else {
-            Issue.record("started")
-            return
-        }
-        #expect(reason.contains("No macOS job"))
-    }
-
-    @Test func workflowsAndJobsAreChosenByName() throws {
-        let lanes = [
-            CoreLocalRunLane(workflowID: Self.ci, workflowName: "CI", jobs: [
-                CoreLocalRunJob(id: "lint", support: .supported),
-                CoreLocalRunJob(id: "test", support: .supported, needs: ["lint"]),
-                CoreLocalRunJob(id: "mac", support: .host),
-                CoreLocalRunJob(id: "win", support: .unsupported, reason: "Not supported locally: Windows runner"),
-            ]),
-            CoreLocalRunLane(workflowID: ".github/workflows/release.yml", workflowName: "Release", jobs: [CoreLocalRunJob(id: "build", support: .supported)]),
-        ]
-        let all = try McpLocalRunStarter.selection([("ci", [])], in: lanes).get()
-        #expect(all.selection.jobs[Self.ci] == ["lint", "test"], "macOS jobs only when named")
-        #expect(all.selection.jobs[".github/workflows/release.yml"] == [] && all.macOSJobs.isEmpty)
-        let named = try McpLocalRunStarter.selection([("ci.yml", ["test", "mac"]), ("Release", [])], in: lanes).get()
-        #expect(named.selection.jobs[Self.ci] == ["lint", "test", "mac"], "a job brings what it needs")
-        #expect(named.selection.jobs[".github/workflows/release.yml"] == ["build"])
-        #expect(named.macOSJobs == [McpLocalRunStarter.key(Self.ci, "mac")])
-
-        func refusal(_ asked: [(workflow: String, jobs: [String])]) -> String {
-            guard case .failure(let refusal) = McpLocalRunStarter.selection(asked, in: lanes) else { return "" }
-            return refusal.reason
-        }
-        #expect(refusal([("deploy", [])]).contains(".github/workflows/release.yml"))
-        #expect(refusal([("CI", ["nope"])]).contains("lint, test, mac, win"))
-        #expect(refusal([("CI", ["win"])]).contains("Windows runner"))
-    }
-
-    /// A job that needs a macOS job does not bring it unnamed: a workflow
-    /// named alone leaves both out, and naming only the job is refused.
-    @Test func aMacOSJobRunsOnlyWhenNamed() throws {
-        let lanes = [CoreLocalRunLane(workflowID: Self.ci, workflowName: "CI", jobs: [
-            CoreLocalRunJob(id: "lint", support: .supported),
-            CoreLocalRunJob(id: "mac", support: .host, needs: ["lint"]),
-            CoreLocalRunJob(id: "publish", support: .supported, needs: ["mac"]),
-        ])]
-        let whole = try McpLocalRunStarter.selection([("CI", [])], in: lanes).get()
-        #expect(whole.selection.jobs[Self.ci] == ["lint"] && whole.macOSJobs.isEmpty)
-        guard case .failure(let refusal) = McpLocalRunStarter.selection([("CI", ["publish"])], in: lanes) else {
-            Issue.record("publish brought mac along unnamed")
-            return
-        }
-        #expect(refusal.reason.contains("need mac") && refusal.reason.contains("name it too"))
-        let both = try McpLocalRunStarter.selection([("CI", ["publish", "mac"])], in: lanes).get()
-        #expect(both.selection.jobs[Self.ci] == ["lint", "mac", "publish"])
-    }
-
-    /// A plan the Core makes with a macOS job nobody named does not start.
-    @Test func aPlanWithAnUnnamedMacOSJobDoesNotStart() async {
-        let (desktop, _, fake, _) = await rig(Self.plan(host: true))
-        let answer = await McpRequestHandler(desktop: desktop).answer(start(CoreMcpLocalRunStart(allowMissingValues: true)))
-        guard case .refusal(let reason) = answer else {
-            Issue.record("\(answer)")
-            return
-        }
-        #expect(reason.contains("mac") && reason.contains("only when named"))
-        #expect(fake.confirmedLocalRuns.isEmpty)
-    }
-
-    /// The run starts only after the request is claimed: a call that ended
-    /// starts nothing.
-    @Test func aCallThatStoppedWaitingStartsNothing() async {
-        let (desktop, _, fake, _) = await rig(Self.plan())
-        desktop.gone = ["m"]
-        let answer = await McpRequestHandler(desktop: desktop).answer(start(CoreMcpLocalRunStart(allowMissingValues: true)))
-        #expect(answer == .refusal(McpLocalRunStarter.gone))
-        #expect(fake.confirmedLocalRuns.isEmpty && desktop.claims == ["m"])
-    }
-
-    /// One question about a run without the sandbox at a time; the second
-    /// call is refused, and the first's question stays until it is answered.
-    @Test func aSecondUnsandboxedRunWaitsItsTurn() async throws {
         let (desktop, _, _, _) = await rig(Self.plan(host: true, unsandboxed: true))
         let handler = McpRequestHandler(desktop: desktop)
-        let request = start(CoreMcpLocalRunStart(workflows: [(Self.ci, ["test", "mac"])], allowMissingValues: true, macosWithoutSandbox: true))
-        let first = Task { await handler.answer(request) }
-        let shown = try #require(await waitForRunPrompt(desktop))
-        let second = CoreMcpRequest(id: "m2", client: "claude-code", tool: .startLocalRun, repository: "/repo/a", set: "", secrets: [], variables: [],
-                                    action: true, start: request.start)
-        #expect(await handler.answer(second) == .refusal("Runnir is already asking about another run; answer that first, then try again."))
-        #expect(desktop.mcpRunPrompt === shown)
-        handler.withdraw("m")
-        #expect(await first.value == .refusal(McpLocalRunStarter.gone))
+        let asked = request(.confirmUnsandboxed, jobs: ["CI › mac"])
+
+        let cancelled = Task { await handler.answer(asked) }
+        let prompt = try #require(await waitForRunPrompt(desktop))
+        #expect(prompt.client == "Claude Code" && prompt.jobs == ["CI › mac"] && prompt.windowID == desktop.windowID)
+        #expect(desktop.opened.last?.1 == true, "the window comes to the front")
+        prompt.cancel()
+        #expect(await cancelled.value == .refusal("Cancelled in Runnir; nothing ran."))
+        #expect(desktop.mcpRunPrompt == nil)
+
+        let ran = Task { await handler.answer(asked) }
+        try #require(await waitForRunPrompt(desktop)).run()
+        #expect(await ran.value == .done)
         #expect(desktop.mcpRunPrompt == nil)
     }
 
-    @Test func theRequestCarriesTheStartOverGRPC() {
+    /// One question about a run without the sandbox at a time; the second
+    /// call is refused, and the first's question stays until it is answered
+    /// or its call stops waiting.
+    @Test func aSecondSandboxQuestionWaitsItsTurn() async throws {
+        let (desktop, _, _, _) = await rig(Self.plan(host: true, unsandboxed: true))
+        let handler = McpRequestHandler(desktop: desktop)
+        let first = Task { await handler.answer(request(.confirmUnsandboxed, jobs: ["CI › mac"])) }
+        let shown = try #require(await waitForRunPrompt(desktop))
+        #expect(await handler.answer(request(.confirmUnsandboxed, id: "m2", jobs: ["CI › mac"]))
+            == .refusal("Runnir is already asking about another run; answer that first, then try again."))
+        #expect(desktop.mcpRunPrompt === shown)
+        handler.withdraw("m")
+        #expect(await first.value == .refusal(McpUnsandboxedPrompt.gone))
+        #expect(desktop.mcpRunPrompt == nil)
+    }
+
+    @Test func aRunTheCoreStartedIsShown() async throws {
+        let (desktop, record, fake, hub) = await rig(Self.plan())
+        fake.localOutputs = [CoreLocalRunOutput(executionID: "exec_1", repositoryID: "repo", state: .running, phase: .running, lines: [],
+                                                discarded: false, lastSequence: 0, jobs: [], plan: Self.plan(), startedAt: Date(), finishedAt: nil,
+                                                exitCode: nil, message: nil, cleanupProblem: nil, startedBy: "claude-code")]
+        let handler = McpRequestHandler(desktop: desktop)
+        #expect(await handler.answer(request(.showLocalRun, executionID: "exec_1")) == .done)
+        let run = try #require(hub.session(for: record.id)?.localRun)
+        #expect(run.executionID == "exec_1" && run.startedBy == "claude-code" && !run.isFinished)
+        #expect(desktop.shownRuns == [desktop.windowID])
+        // Asked again, the run shown stays the one followed.
+        #expect(await handler.answer(request(.showLocalRun, executionID: "exec_1")) == .done)
+        #expect(hub.session(for: record.id)?.localRun === run)
+        run.stopFollowing()
+    }
+
+    @Test func aRunTheCoreForgotIsNotShown() async {
+        let (desktop, record, _, hub) = await rig(Self.plan())
+        #expect(await McpRequestHandler(desktop: desktop).answer(request(.showLocalRun, executionID: "exec_9"))
+            == .refusal("Runnir Core holds no local run exec_9."))
+        #expect(hub.session(for: record.id)?.localRun == nil && desktop.shownRuns.isEmpty)
+    }
+
+    @Test func theRequestsCarryTheirQuestionsOverGRPC() {
         let request = GRPCCoreService.map(Runnir_Core_V1_McpRequest.with {
             $0.id = "mcp_1"
-            $0.tool = .startLocalRun
+            $0.tool = .readRunValues
             $0.action = true
-            $0.start = .with {
-                $0.scenario = .with { $0.kind = .pullRequest; $0.target = "main" }
-                $0.workflows = [.with { $0.workflow = "ci.yml"; $0.jobs = ["test"] }]
-                $0.allowMissingValues = true
-            }
+            $0.keys = [.with { $0.name = "API_KEY"; $0.secret = true; $0.environment = "production" }, .with { $0.name = "REGION" }]
         })
-        #expect(request.tool == .startLocalRun && request.action)
-        #expect(request.start?.scenario?.kind == .pullRequest && request.start?.scenario?.target == "main")
-        #expect(request.start?.workflows.first?.workflow == "ci.yml" && request.start?.workflows.first?.jobs == ["test"])
-        #expect(request.start?.allowMissingValues == true && request.start?.macosWithoutSandbox == false && request.start?.environment == nil)
+        #expect(request.tool == .readRunValues && request.action)
+        #expect(request.keys == [LocalRunValueKey(kind: .secret, name: "API_KEY", environment: "production"),
+                                 LocalRunValueKey(kind: .variable, name: "REGION")])
+        let confirm = GRPCCoreService.map(Runnir_Core_V1_McpRequest.with { $0.tool = .confirmUnsandboxed; $0.jobs = ["CI › mac"] })
+        #expect(confirm.tool == .confirmUnsandboxed && confirm.jobs == ["CI › mac"])
+        let show = GRPCCoreService.map(Runnir_Core_V1_McpRequest.with { $0.tool = .showLocalRun; $0.executionID = "exec_1" })
+        #expect(show.tool == .showLocalRun && show.executionID == "exec_1")
     }
 
     private func waitForRunPrompt(_ desktop: FakeMcpDesktop) async -> McpUnsandboxedPrompt? {
@@ -255,6 +153,17 @@ struct McpLocalRunTests {
         }
         return nil
     }
+}
+
+/// A store that lists its names and gives no value, as a locked Keychain.
+private struct RefusingValueStore: LocalRunValueStoring {
+    struct Refused: Error {}
+    let saved: Set<LocalRunValueKey>
+    func keys(workspaceID: UUID) async throws -> Set<LocalRunValueKey> { saved }
+    func value(workspaceID: UUID, key: LocalRunValueKey) async throws -> String? { throw Refused() }
+    func save(workspaceID: UUID, key: LocalRunValueKey, value: String) async throws { throw Refused() }
+    func remove(workspaceID: UUID, key: LocalRunValueKey) async throws { throw Refused() }
+    func removeAll(workspaceID: UUID) async throws { throw Refused() }
 }
 
 @Suite struct McpClientNameTests {

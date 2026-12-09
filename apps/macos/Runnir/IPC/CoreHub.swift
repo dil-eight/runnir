@@ -1165,11 +1165,9 @@ final class CoreHub {
     func startLocalRun(workspaceID: UUID, prepared: CorePreparedLocalRun,
                        secrets: [String: String] = [:], variables: [String: String] = [:], startedBy: String? = nil) async -> LocalRunStart {
         guard let confirmationID = prepared.confirmationID else { return .failed("This run can't start yet.") }
-        // Another window of this workspace may have started one meanwhile;
-        // replacing it would hide a run that keeps going.
-        if let current = sessions[workspaceID]?.localRun, !current.isFinished {
-            return .failed("A local run of this workspace is still going. Stop it before starting another.")
-        }
+        // The Core refuses a second run of a workspace (another window or
+        // an MCP client may have started one meanwhile), so a run that
+        // keeps going is never replaced here.
         guard let (service, _) = await serviceAndCoreID(workspaceID) else {
             return .failed("Runnir Core is not ready. Nothing was started.")
         }
@@ -1191,6 +1189,23 @@ final class CoreHub {
         } catch {
             return .failed(Self.describe(error))
         }
+    }
+
+    /// Makes a run the Core started for an MCP client the workspace's local
+    /// run, as after Run Locally. False when the Core no longer holds the
+    /// run or no window shows the workspace.
+    func adoptLocalRun(workspaceID: UUID, executionID: String) async -> Bool {
+        guard sessions[workspaceID] != nil,
+              let output = try? await localRunOutput(executionID: executionID, after: .max),
+              let session = sessions[workspaceID] else { return false }
+        if session.localRun?.executionID == executionID { return true }
+        let model = LocalRunModel(executionID: executionID, workspaceID: workspaceID, plan: output.plan, startedBy: output.startedBy)
+        let name = (session.path as NSString).lastPathComponent
+        model.onFinish = { [weak self] run in self?.onLocalRunFinished?(run, name) }
+        session.localRun?.stopFollowing()
+        session.localRun = model
+        model.follow(hub: self)
+        return true
     }
 
     /// Local runs still going, which quitting would stop. Without a running

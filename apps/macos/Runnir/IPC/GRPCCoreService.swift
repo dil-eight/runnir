@@ -1408,15 +1408,14 @@ struct GRPCCoreService: CoreServicing {
                         $0.workspace = Self.message(opened.workspace)
                         $0.repositoryID = opened.repositoryID
                         $0.branch = opened.branch
+                        $0.useInstalledAct = opened.useInstalledAct
                     }
-                case .started(let started):
-                    $0.started = .with {
-                        $0.workspace = started.workspace
-                        $0.executionID = started.executionID
-                        $0.passed = started.passed
-                        $0.empty = started.empty
-                        $0.environment = started.environment ?? ""
+                case .runValues(let found):
+                    $0.runValues = .with {
+                        $0.values = found.values.map { key, value in .with { $0.key = Self.message(key); $0.value = value } }
+                        $0.refused = found.refused.map(Self.message)
                     }
+                case .done: $0.done = true
                 }
             }, options: Self.options(Self.callTimeout))
         }
@@ -1427,22 +1426,29 @@ struct GRPCCoreService: CoreServicing {
         case .setValues: .setValues
         case .listWorkspaces: .listWorkspaces
         case .openWorkspace: .openWorkspace
-        case .startLocalRun: .startLocalRun
+        case .readRunValues: .readRunValues
+        case .confirmUnsandboxed: .confirmUnsandboxed
+        case .showLocalRun: .showLocalRun
         default: .listValueSets
-        }
-        var start: CoreMcpLocalRunStart?
-        if request.hasStart {
-            let asked = request.start
-            start = CoreMcpLocalRunStart(scenario: asked.hasScenario ? map(asked.scenario) : nil,
-                                         workflows: asked.workflows.map { ($0.workflow, $0.jobs) },
-                                         environment: asked.environment.isEmpty ? nil : asked.environment,
-                                         allowMissingValues: asked.allowMissingValues, macosWithoutSandbox: asked.macosWithoutSandbox)
         }
         return CoreMcpRequest(id: request.id, client: request.client, tool: tool, repository: request.repository, set: request.set,
                               secrets: request.secrets.map { CoreMcpValue(name: $0.name, value: $0.value) },
                               variables: request.variables.map { CoreMcpValue(name: $0.name, value: $0.value) },
-                              action: request.action, start: start,
+                              action: request.action,
+                              keys: request.keys.map {
+                                  LocalRunValueKey(kind: $0.secret ? .secret : .variable, name: $0.name,
+                                                   environment: $0.environment.isEmpty ? nil : $0.environment)
+                              },
+                              jobs: request.jobs, executionID: request.executionID,
                               expiresAt: request.hasExpiresAt ? request.expiresAt.date : nil, withdrawn: request.withdrawn)
+    }
+
+    static func message(_ key: LocalRunValueKey) -> Runnir_Core_V1_McpValueKey {
+        .with {
+            $0.name = key.name
+            $0.secret = key.kind == .secret
+            $0.environment = key.environment ?? ""
+        }
     }
 
     static func message(_ workspace: CoreMcpWorkspace) -> Runnir_Core_V1_McpWorkspace {
