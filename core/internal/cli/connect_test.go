@@ -42,12 +42,16 @@ func TestConnectNamesTheTokenSource(t *testing.T) {
 }
 
 func TestConnectPrefersTheAppsSocket(t *testing.T) {
-	// A short path: a socket's path is limited to about 100 bytes.
-	data, err := os.MkdirTemp("/tmp", "rn")
+	// Not t.TempDir: with the test's name in it the path is too long for a
+	// socket, whose path is limited to about 100 bytes.
+	data, err := os.MkdirTemp("", "rn")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer os.RemoveAll(data)
+	if len(filepath.Join(data, server.McpSocketName)) > server.MaxSocketPathBytes {
+		t.Skip("the temporary folder's path is too long for a socket")
+	}
 	listener, err := net.Listen("unix", filepath.Join(data, server.McpSocketName))
 	if err != nil {
 		t.Skip("no Unix sockets here")
