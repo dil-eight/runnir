@@ -191,6 +191,7 @@ func RunWithOptions(ctx context.Context, socketPath string, options Options) err
 	core := &service{
 		repositories: repositories, events: bus, executions: executions, workspaces: workspaces,
 		accounts:         accounts,
+		folders:          workspace.OpenIndex(options.DataDir),
 		watcher:          watch.New(accounts, workspaces, time.Now),
 		dispatches:       dispatch.NewStore(0, nil),
 		runActions:       approval.NewStore[runAction]("action_", 0, nil),

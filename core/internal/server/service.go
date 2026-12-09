@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
@@ -39,6 +40,9 @@ type service struct {
 	executions   *execution.Coordinator
 	// workspaces holds one runtime per open workspace: its database and sync.
 	workspaces *workspace.Runtimes
+	// folders is the data folder's index of folder to workspace id, shared
+	// with the CLI.
+	folders *workspace.Index
 	// accounts holds github.com and the Enterprise servers, each with its
 	// own token and client.
 	accounts *github.Accounts
@@ -145,6 +149,9 @@ func (s *service) OpenRepository(ctx context.Context, request *corev1.OpenReposi
 		} else if err != nil {
 			return nil, status.Error(codes.Internal, "the workspace could not be opened")
 		}
+		// Best effort: an index that cannot be written costs only the
+		// CLI's reuse of this database.
+		_ = s.folders.Record(info.Path, workspaceID)
 	}
 	return &corev1.RepositoryResponse{Repository: s.repositoryMessage(info)}, nil
 }
@@ -159,6 +166,19 @@ func (s *service) RefreshRepository(ctx context.Context, request *corev1.Refresh
 		_ = rt.Refresh(ctx, false)
 	}
 	return &corev1.RepositoryResponse{Repository: s.repositoryMessage(info)}, nil
+}
+
+// GetFolderWorkspaceId answers the id the index has for a folder, so the
+// app adopts the database the CLI made for it.
+func (s *service) GetFolderWorkspaceId(_ context.Context, request *corev1.GetFolderWorkspaceIdRequest) (*corev1.GetFolderWorkspaceIdResponse, error) {
+	if !filepath.IsAbs(request.GetPath()) {
+		return nil, status.Error(codes.InvalidArgument, "path must be absolute")
+	}
+	id, _, err := s.folders.Lookup(request.GetPath())
+	if err != nil {
+		return nil, status.Error(codes.Internal, "the folder index could not be read")
+	}
+	return &corev1.GetFolderWorkspaceIdResponse{WorkspaceId: id}, nil
 }
 
 func (s *service) CloseRepository(_ context.Context, request *corev1.CloseRepositoryRequest) (*corev1.CloseRepositoryResponse, error) {
