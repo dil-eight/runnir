@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -267,5 +268,36 @@ func TestTheSandboxQuestionEndsWithTheCommand(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the question did not end with the command")
+	}
+}
+
+// SIGTERM ends the command while it follows a run: the run is asked to
+// stop and the command leaves without waiting for its end.
+func TestSIGTERMStopsTheRunAndLeaves(t *testing.T) {
+	hang := make(chan struct{})
+	t.Cleanup(func() { close(hang) })
+	ctx, terminate := context.WithCancel(context.Background())
+	bridge := &scriptBridge{answers: map[string][]*corev1.McpBridgeCallToolResponse{
+		mcptools.StartLocalRun: {structured(started)}, mcptools.GetLocalRun: {structured(`{}`)}, mcptools.StopLocalRun: {structured(`{}`)},
+	}}
+	bridge.onCall = func(tool string, _ int) {
+		if tool == mcptools.GetLocalRun {
+			terminate()
+			<-hang
+		}
+	}
+	connectTo(t, bridge)
+	var out, diagnostics bytes.Buffer
+	done := make(chan int, 1)
+	go func() { done <- Run(ctx, []string{"local", "start"}, &out, &diagnostics, Settings{Folder: "/repo"}) }()
+	select {
+	case code := <-done:
+		bridge.mu.Lock()
+		defer bridge.mu.Unlock()
+		if code != 143 || !slices.Contains(bridge.calls, mcptools.StopLocalRun) {
+			t.Fatalf("exit %d, calls %v", code, bridge.calls)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("SIGTERM did not end the command")
 	}
 }
