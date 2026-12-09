@@ -54,6 +54,15 @@ func (s *Standalone) SetGitHubToken(token string) error {
 // HasGitHubToken reports github.com's token.
 func (s *Standalone) HasGitHubToken() bool { return s.parts.core.hasCredential() }
 
+// ToolReadiness checks act and the container engine anew.
+func (s *Standalone) ToolReadiness(ctx context.Context) *corev1.ToolReadiness {
+	response, err := s.parts.core.GetToolReadiness(ctx, &corev1.GetToolReadinessRequest{Refresh: true})
+	if err != nil {
+		return nil
+	}
+	return response.GetReadiness()
+}
+
 // Folders is the data folder's index of workspace ids.
 func (s *Standalone) Folders() *workspace.Index { return s.parts.core.folders }
 

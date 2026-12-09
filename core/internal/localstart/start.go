@@ -93,6 +93,9 @@ func upper(values map[string]string) map[string]string {
 	return out
 }
 
+// EmptyValues begins the refusal of a run whose values are empty.
+const EmptyValues = "These values of the run are empty: "
+
 // Start plans the run as asked, checks what Run Locally's review shows a
 // person, and starts it. Every refusal says what to do next.
 func Start(ctx context.Context, core Core, asker Asker, r Request) (Started, error) {
@@ -165,7 +168,7 @@ func Start(ctx context.Context, core Core, asker Asker, r Request) (Started, err
 		if environment != "" {
 			set = environment + " (or the Repository)"
 		}
-		return Started{}, refuse("These values of the run are empty: " + strings.Join(started.Empty, ", ") + ". Save them into " + set +
+		return Started{}, refuse(EmptyValues + strings.Join(started.Empty, ", ") + ". Save them into " + set +
 			" with runnir_set_values, pass them for this run (secrets, variables), or pass allow_missing_values to run without them.")
 	}
 	if plan.GetHostUnsandboxed() {
