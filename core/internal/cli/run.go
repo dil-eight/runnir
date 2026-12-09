@@ -147,6 +147,11 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 	defer func() { unwatch() }()
 	settings.Tool, settings.Detach = command.Tool, detach
 	connection, err := connect(ctx, settings)
+	var background backgroundError
+	if errors.As(err, &background) {
+		fmt.Fprintln(diagnostics, "runnir:", background)
+		return 1
+	}
 	if err != nil {
 		fmt.Fprintln(diagnostics, "runnir: the Core could not start:", err)
 		return 1

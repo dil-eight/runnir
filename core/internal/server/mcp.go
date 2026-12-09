@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -27,45 +28,69 @@ import (
 // the data folder.
 const McpSocketName = "mcp.sock"
 
-// startMcp serves McpBridge, and nothing else, on DataDir/mcp.sock: mode
-// 0600 and, where the platform tells, only for peers of this user. It is
-// left out, with a line in log, when the path is too long for a socket or
-// another Core of the same data folder holds it. stop ends it.
+// startMcp serves the tools to MCP clients on DataDir/mcp.sock; without
+// the socket the Core goes on. stop ends it.
 func startMcp(dataDir string, tools *mcptools.Tools, log io.Writer) (stop func()) {
-	nothing := func() {}
-	if dataDir == "" {
-		return nothing
+	served, _ := startBridge(dataDir, McpSocketName, tools, log)
+	return served.stop
+}
+
+// bridgeServer is McpBridge served on a socket.
+type bridgeServer struct {
+	stop func()
+	// busy reports a call that is being answered.
+	busy func() bool
+}
+
+// startBridge serves McpBridge, and nothing else, on DataDir/name: mode
+// 0600 and, where the platform tells, only for peers of this user. It is
+// left out (ok false), with a line in log, when the path is too long for a
+// socket or another Core of the same data folder holds it. The lock is
+// the socket's own, so Cores that serve different sockets never fight.
+func startBridge(dataDir, name string, tools *mcptools.Tools, log io.Writer) (served bridgeServer, ok bool) {
+	nothing := bridgeServer{stop: func() {}, busy: func() bool { return false }}
+	stop, busy := startBridgeServer(dataDir, name, tools, log)
+	if stop == nil {
+		return nothing, false
 	}
-	path := filepath.Join(dataDir, McpSocketName)
+	return bridgeServer{stop: stop, busy: busy}, true
+}
+
+func startBridgeServer(dataDir, name string, tools *mcptools.Tools, log io.Writer) (stop func(), busy func() bool) {
+	if dataDir == "" {
+		return nil, nil
+	}
+	path := filepath.Join(dataDir, name)
 	if len(path) > MaxSocketPathBytes {
 		fmt.Fprintf(log, "mcp: the socket path is %d bytes, over %d; MCP clients cannot reach Runnir\n", len(path), MaxSocketPathBytes)
-		return nothing
+		return nil, nil
 	}
 	lock, err := acquireLock(path + ".lock")
 	if err != nil {
 		fmt.Fprintln(log, "mcp: another Runnir Core of this data folder serves MCP clients")
-		return nothing
+		return nil, nil
 	}
 	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		lock.release()
 		fmt.Fprintln(log, "mcp: a stale socket could not be removed")
-		return nothing
+		return nil, nil
 	}
 	listener, err := listenOwnerOnly(path)
 	if err != nil {
 		lock.release()
 		fmt.Fprintln(log, "mcp: the socket could not be opened")
-		return nothing
+		return nil, nil
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
 		_ = listener.Close()
 		lock.release()
 		fmt.Fprintln(log, "mcp: the socket could not be restricted")
-		return nothing
+		return nil, nil
 	}
 	// A call carries up to 100 values of 48 KiB; an answer a bounded log.
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(maxMessageBytes))
-	corev1.RegisterMcpBridgeServer(server, &mcpBridge{tools: tools})
+	bridge := &mcpBridge{tools: tools}
+	corev1.RegisterMcpBridgeServer(server, bridge)
 	done := make(chan struct{})
 	go func() { defer close(done); _ = server.Serve(samePeerUser{listener}) }()
 	return func() {
@@ -73,7 +98,7 @@ func startMcp(dataDir string, tools *mcptools.Tools, log io.Writer) (stop func()
 		<-done
 		_ = os.Remove(path)
 		lock.release()
-	}
+	}, func() bool { return bridge.inFlight.Load() > 0 }
 }
 
 // samePeerUser closes connections from other users' processes.
@@ -94,11 +119,14 @@ func (l samePeerUser) Accept() (net.Conn, error) {
 
 type mcpBridge struct {
 	corev1.UnimplementedMcpBridgeServer
-	tools *mcptools.Tools
+	tools    *mcptools.Tools
+	inFlight atomic.Int64
 }
 
 // CallTool runs one tool of an MCP client; its refusals are results.
 func (m *mcpBridge) CallTool(ctx context.Context, request *corev1.McpBridgeCallToolRequest) (*corev1.McpBridgeCallToolResponse, error) {
+	m.inFlight.Add(1)
+	defer m.inFlight.Add(-1)
 	result := m.tools.Call(ctx, request.GetClient(), request.GetTool(), json.RawMessage(request.GetArgumentsJson()))
 	out := &corev1.McpBridgeCallToolResponse{Text: result.Text, IsError: result.IsError}
 	if result.Structured != nil {

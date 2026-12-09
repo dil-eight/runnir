@@ -84,8 +84,12 @@ func (a *App) own() (*corev1.McpWorkspace, error) {
 	return &corev1.McpWorkspace{Name: filepath.Base(root), Path: root}, nil
 }
 
-// Workspaces is the current working tree, or none outside Git.
+// Workspaces is the current working tree, or none outside Git and for an
+// app without a folder of its own.
 func (a *App) Workspaces(context.Context, string) (*corev1.McpWorkspaces, error) {
+	if a.folder == "" {
+		return &corev1.McpWorkspaces{}, nil
+	}
 	own, err := a.own()
 	if err != nil {
 		return &corev1.McpWorkspaces{}, nil
@@ -98,16 +102,30 @@ func (a *App) Workspaces(context.Context, string) (*corev1.McpWorkspaces, error)
 
 // Open opens the current working tree when repository names it: its
 // folder, a folder inside it, or its name. The user ran the command, so
-// actions are allowed.
+// actions are allowed. An app without a folder of its own (the background
+// Core, which serves the commands of every folder) opens the working tree
+// of the folder given.
 func (a *App) Open(ctx context.Context, _ string, repository string, _ bool) (*corev1.McpOpenedWorkspace, error) {
-	own, err := a.own()
-	if err != nil {
-		return nil, err
-	}
-	if repository != own.GetName() {
-		named, err := WorkingTree(repository)
-		if err != nil || named != own.GetPath() {
-			return nil, mcpbridge.Refusal("Without the Runnir app this command works in one repository: " + own.GetPath() + ". Run it there, or pass --repo.")
+	var own *corev1.McpWorkspace
+	if a.folder == "" {
+		if !filepath.IsAbs(repository) {
+			return nil, mcpbridge.Refusal("Give the repository's folder.")
+		}
+		root, err := WorkingTree(repository)
+		if err != nil {
+			return nil, mcpbridge.Refusal(repository + " is not inside a Git working tree.")
+		}
+		own = &corev1.McpWorkspace{Name: filepath.Base(root), Path: root}
+	} else {
+		var err error
+		if own, err = a.own(); err != nil {
+			return nil, err
+		}
+		if repository != own.GetName() {
+			named, err := WorkingTree(repository)
+			if err != nil || named != own.GetPath() {
+				return nil, mcpbridge.Refusal("Without the Runnir app this command works in one repository: " + own.GetPath() + ". Run it there, or pass --repo.")
+			}
 		}
 	}
 	id, err := a.core.Folders().Assign(own.GetPath())
