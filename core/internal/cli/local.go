@@ -101,14 +101,22 @@ func (f follower) call(ctx context.Context, tool string, arguments map[string]an
 }
 
 // stop asks for the run to stop; the follower goes on until its containers
-// are removed.
+// are removed. Nothing is said once ctx has ended: the command has left.
 func (f follower) stop(ctx context.Context) {
-	fmt.Fprintf(f.diagnostics, "Stopping %s; its containers are removed. Ctrl-C again leaves at once.\n", f.executionID)
 	if answer, err := f.call(ctx, mcptools.StopLocalRun, map[string]any{}); err != nil {
-		fmt.Fprintln(f.diagnostics, "runnir: the stop did not reach Runnir")
+		if ctx.Err() == nil {
+			fmt.Fprintln(f.diagnostics, "runnir: the stop did not reach Runnir")
+		}
 	} else if answer.GetIsError() {
 		fmt.Fprintln(f.diagnostics, inCommands(answer.GetText()))
 	}
+}
+
+// stopAside asks for the stop without waiting for the answer, so another
+// Ctrl-C or SIGTERM is heard while Runnir answers; ctx ends the request.
+func (f follower) stopAside(ctx context.Context) {
+	fmt.Fprintf(f.diagnostics, "Stopping %s; its containers are removed. Ctrl-C again leaves at once.\n", f.executionID)
+	go f.stop(ctx)
 }
 
 // follow prints the run's lines as they come and returns the command's
@@ -125,8 +133,11 @@ func (f follower) follow(ctx context.Context, stopFirst bool) int {
 		return f.terminated(ctx, false)
 	default:
 	}
+	// A stop still waiting for its answer ends when the command leaves.
+	stops, endStops := context.WithCancel(ctx)
+	defer endStops()
 	if stopFirst {
-		f.stop(ctx)
+		f.stopAside(stops)
 		stopping = true
 	}
 	var after uint64
@@ -151,7 +162,7 @@ func (f follower) follow(ctx context.Context, stopFirst bool) int {
 					return 130
 				}
 				stopping = true
-				f.stop(ctx)
+				f.stopAside(stops)
 			}
 		}
 		if got.err != nil {
