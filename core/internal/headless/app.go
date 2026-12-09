@@ -1,0 +1,113 @@
+// Package headless answers what the tools ask the app when there is no
+// app: the workspace is the Git working tree the command runs in
+// (docs/superpowers/specs/2026-12-08-standalone-cli-design.md).
+package headless
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+
+	corev1 "runnir/core/internal/gen/runnir/core/v1"
+	"runnir/core/internal/mcpbridge"
+	"runnir/core/internal/workspace"
+)
+
+const (
+	noLocalRuns = "Local runs without the Runnir app come in a later version of this command. Open Runnir, or run the workflow with act."
+	noValues    = "Values without the Runnir app come in a later version of this command. Open Runnir to save values."
+)
+
+// Core is what the headless app needs of a standalone Core.
+type Core interface {
+	OpenRepository(ctx context.Context, path, workspaceID string) (*corev1.Repository, error)
+	Folders() *workspace.Index
+}
+
+// App implements mcptools.App for one working tree.
+type App struct {
+	core   Core
+	folder string
+}
+
+// New answers for the working tree that holds folder.
+func New(core Core, folder string) *App { return &App{core: core, folder: folder} }
+
+// WorkingTree is the nearest folder at or above folder that holds .git (a
+// directory, or a file in a linked working tree).
+func WorkingTree(folder string) (string, error) {
+	current, err := filepath.EvalSymlinks(folder)
+	if err != nil {
+		return "", err
+	}
+	for {
+		if _, err := os.Lstat(filepath.Join(current, ".git")); err == nil {
+			return current, nil
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return "", errors.New("not inside a Git working tree")
+		}
+		current = parent
+	}
+}
+
+func (a *App) own() (*corev1.McpWorkspace, error) {
+	root, err := WorkingTree(a.folder)
+	if err != nil {
+		return nil, mcpbridge.Refusal("This folder is not inside a Git working tree. Run the command in a repository, or pass --repo.")
+	}
+	return &corev1.McpWorkspace{Name: filepath.Base(root), Path: root}, nil
+}
+
+// Workspaces is the current working tree, or none outside Git.
+func (a *App) Workspaces(context.Context, string) (*corev1.McpWorkspaces, error) {
+	own, err := a.own()
+	if err != nil {
+		return &corev1.McpWorkspaces{}, nil
+	}
+	if id, ok, _ := a.core.Folders().Lookup(own.GetPath()); ok {
+		own.WorkspaceId = id
+	}
+	return &corev1.McpWorkspaces{Workspaces: []*corev1.McpWorkspace{own}}, nil
+}
+
+// Open opens the current working tree when repository names it: its
+// folder, a folder inside it, or its name. The user ran the command, so
+// actions are allowed.
+func (a *App) Open(ctx context.Context, _ string, repository string, _ bool) (*corev1.McpOpenedWorkspace, error) {
+	own, err := a.own()
+	if err != nil {
+		return nil, err
+	}
+	if repository != own.GetName() {
+		named, err := WorkingTree(repository)
+		if err != nil || named != own.GetPath() {
+			return nil, mcpbridge.Refusal("Without the Runnir app this command works in one repository: " + own.GetPath() + ". Run it there, or pass --repo.")
+		}
+	}
+	id, err := a.core.Folders().Assign(own.GetPath())
+	if err != nil {
+		return nil, mcpbridge.Refusal("Runnir's data folder could not be written: " + strings.TrimSpace(err.Error()) + ".")
+	}
+	opened, err := a.core.OpenRepository(ctx, own.GetPath(), id)
+	if err != nil {
+		return nil, err
+	}
+	own.WorkspaceId = id
+	return &corev1.McpOpenedWorkspace{Workspace: own, RepositoryId: opened.GetId(), Branch: opened.GetBranch()}, nil
+}
+
+func (a *App) Start(context.Context, string, string, *corev1.McpLocalRunStart) (*corev1.McpLocalRunStarted, error) {
+	return nil, mcpbridge.Refusal(noLocalRuns)
+}
+
+func (a *App) List(context.Context, string, string) (*corev1.McpValueSets, error) {
+	return nil, mcpbridge.Refusal(noValues)
+}
+
+func (a *App) Set(context.Context, *corev1.McpRequest) (*corev1.McpSavedValues, error) {
+	return nil, mcpbridge.Refusal(noValues)
+}
