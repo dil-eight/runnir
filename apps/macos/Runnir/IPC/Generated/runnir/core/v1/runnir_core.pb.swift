@@ -47,6 +47,15 @@ nonisolated enum Runnir_Core_V1_McpTool: SwiftProtobuf.Enum, Swift.CaseIterable 
 
   /// Start a local run as Run Locally does.
   case startLocalRun // = 5
+
+  /// The saved values of the keys asked, for a local run the Core starts.
+  case readRunValues // = 6
+
+  /// A yes from the user before macOS jobs run without the macOS sandbox.
+  case confirmUnsandboxed // = 7
+
+  /// A local run the Core started: the workspace's window shows it.
+  case showLocalRun // = 8
   case UNRECOGNIZED(Int)
 
   init() {
@@ -61,6 +70,9 @@ nonisolated enum Runnir_Core_V1_McpTool: SwiftProtobuf.Enum, Swift.CaseIterable 
     case 3: self = .listWorkspaces
     case 4: self = .openWorkspace
     case 5: self = .startLocalRun
+    case 6: self = .readRunValues
+    case 7: self = .confirmUnsandboxed
+    case 8: self = .showLocalRun
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -73,6 +85,9 @@ nonisolated enum Runnir_Core_V1_McpTool: SwiftProtobuf.Enum, Swift.CaseIterable 
     case .listWorkspaces: return 3
     case .openWorkspace: return 4
     case .startLocalRun: return 5
+    case .readRunValues: return 6
+    case .confirmUnsandboxed: return 7
+    case .showLocalRun: return 8
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -85,6 +100,9 @@ nonisolated enum Runnir_Core_V1_McpTool: SwiftProtobuf.Enum, Swift.CaseIterable 
     .listWorkspaces,
     .openWorkspace,
     .startLocalRun,
+    .readRunValues,
+    .confirmUnsandboxed,
+    .showLocalRun,
   ]
 
 }
@@ -2209,6 +2227,64 @@ nonisolated struct Runnir_Core_V1_McpValue: Sendable {
   init() {}
 }
 
+/// A saved value's place: its name, upper-cased, its kind, and the
+/// environment whose value it is (empty: the Repository's).
+nonisolated struct Runnir_Core_V1_McpValueKey: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var name: String = String()
+
+  var secret: Bool = false
+
+  var environment: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+nonisolated struct Runnir_Core_V1_McpStoredValue: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var key: Runnir_Core_V1_McpValueKey {
+    get {_key ?? Runnir_Core_V1_McpValueKey()}
+    set {_key = newValue}
+  }
+  /// Returns true if `key` has been explicitly set.
+  var hasKey: Bool {self._key != nil}
+  /// Clears the value of `key`. Subsequent reads from it will return its default value.
+  mutating func clearKey() {self._key = nil}
+
+  var value: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _key: Runnir_Core_V1_McpValueKey? = nil
+}
+
+/// The answer to READ_RUN_VALUES. A key asked that is in neither list has
+/// no saved value.
+nonisolated struct Runnir_Core_V1_McpRunValues: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var values: [Runnir_Core_V1_McpStoredValue] = []
+
+  /// Saved, but the store would not give the value.
+  var refused: [Runnir_Core_V1_McpValueKey] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
 nonisolated struct Runnir_Core_V1_SubscribeMcpRequestsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2291,6 +2367,25 @@ nonisolated struct Runnir_Core_V1_McpRequest: @unchecked Sendable {
   var withdrawn: Bool {
     get {_storage._withdrawn}
     set {_uniqueStorage()._withdrawn = newValue}
+  }
+
+  /// For READ_RUN_VALUES: the keys to read.
+  var keys: [Runnir_Core_V1_McpValueKey] {
+    get {_storage._keys}
+    set {_uniqueStorage()._keys = newValue}
+  }
+
+  /// For CONFIRM_UNSANDBOXED: the macOS jobs, as the plan names them
+  /// ("CI › build-ios").
+  var jobs: [String] {
+    get {_storage._jobs}
+    set {_uniqueStorage()._jobs = newValue}
+  }
+
+  /// For SHOW_LOCAL_RUN.
+  var executionID: String {
+    get {_storage._executionID}
+    set {_uniqueStorage()._executionID = newValue}
   }
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2401,6 +2496,10 @@ nonisolated struct Runnir_Core_V1_McpOpenedWorkspace: Sendable {
   var repositoryID: String = String()
 
   var branch: String = String()
+
+  /// The user's choice in Settings: local runs use the act installed on
+  /// this computer instead of the bundled one.
+  var useInstalledAct: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2559,6 +2658,23 @@ nonisolated struct Runnir_Core_V1_AnswerMcpRequestRequest: Sendable {
     set {answer = .started(newValue)}
   }
 
+  var runValues: Runnir_Core_V1_McpRunValues {
+    get {
+      if case .runValues(let v)? = answer {return v}
+      return Runnir_Core_V1_McpRunValues()
+    }
+    set {answer = .runValues(newValue)}
+  }
+
+  /// Yes: the user confirmed, or the run is shown.
+  var done: Bool {
+    get {
+      if case .done(let v)? = answer {return v}
+      return false
+    }
+    set {answer = .done(newValue)}
+  }
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   nonisolated enum OneOf_Answer: Equatable, Sendable {
@@ -2569,6 +2685,9 @@ nonisolated struct Runnir_Core_V1_AnswerMcpRequestRequest: Sendable {
     case workspaces(Runnir_Core_V1_McpWorkspaces)
     case workspace(Runnir_Core_V1_McpOpenedWorkspace)
     case started(Runnir_Core_V1_McpLocalRunStarted)
+    case runValues(Runnir_Core_V1_McpRunValues)
+    /// Yes: the user confirmed, or the run is shown.
+    case done(Bool)
 
   }
 
@@ -7281,7 +7400,7 @@ nonisolated struct Runnir_Core_V1_RecordUsageResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "runnir.core.v1"
 
 nonisolated extension Runnir_Core_V1_McpTool: SwiftProtobuf._ProtoNameProviding {
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MCP_TOOL_UNSPECIFIED\0\u{1}MCP_TOOL_LIST_VALUE_SETS\0\u{1}MCP_TOOL_SET_VALUES\0\u{1}MCP_TOOL_LIST_WORKSPACES\0\u{1}MCP_TOOL_OPEN_WORKSPACE\0\u{1}MCP_TOOL_START_LOCAL_RUN\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MCP_TOOL_UNSPECIFIED\0\u{1}MCP_TOOL_LIST_VALUE_SETS\0\u{1}MCP_TOOL_SET_VALUES\0\u{1}MCP_TOOL_LIST_WORKSPACES\0\u{1}MCP_TOOL_OPEN_WORKSPACE\0\u{1}MCP_TOOL_START_LOCAL_RUN\0\u{1}MCP_TOOL_READ_RUN_VALUES\0\u{1}MCP_TOOL_CONFIRM_UNSANDBOXED\0\u{1}MCP_TOOL_SHOW_LOCAL_RUN\0")
 }
 
 nonisolated extension Runnir_Core_V1_McpValueState: SwiftProtobuf._ProtoNameProviding {
@@ -7535,6 +7654,120 @@ nonisolated extension Runnir_Core_V1_McpValue: SwiftProtobuf.Message, SwiftProto
   }
 }
 
+nonisolated extension Runnir_Core_V1_McpValueKey: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".McpValueKey"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}secret\0\u{1}environment\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.secret) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.environment) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if self.secret != false {
+      try visitor.visitSingularBoolField(value: self.secret, fieldNumber: 2)
+    }
+    if !self.environment.isEmpty {
+      try visitor.visitSingularStringField(value: self.environment, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_McpValueKey, rhs: Runnir_Core_V1_McpValueKey) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.secret != rhs.secret {return false}
+    if lhs.environment != rhs.environment {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_McpStoredValue: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".McpStoredValue"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}value\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._key) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.value) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._key {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.value.isEmpty {
+      try visitor.visitSingularStringField(value: self.value, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_McpStoredValue, rhs: Runnir_Core_V1_McpStoredValue) -> Bool {
+    if lhs._key != rhs._key {return false}
+    if lhs.value != rhs.value {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_McpRunValues: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".McpRunValues"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}values\0\u{1}refused\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.values) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.refused) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.values.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.values, fieldNumber: 1)
+    }
+    if !self.refused.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.refused, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_McpRunValues, rhs: Runnir_Core_V1_McpRunValues) -> Bool {
+    if lhs.values != rhs.values {return false}
+    if lhs.refused != rhs.refused {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Runnir_Core_V1_SubscribeMcpRequestsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SubscribeMcpRequestsRequest"
   static let _protobuf_nameMap = SwiftProtobuf._NameMap()
@@ -7556,7 +7789,7 @@ nonisolated extension Runnir_Core_V1_SubscribeMcpRequestsRequest: SwiftProtobuf.
 
 nonisolated extension Runnir_Core_V1_McpRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".McpRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}client\0\u{1}tool\0\u{1}repository\0\u{1}set\0\u{1}secrets\0\u{1}variables\0\u{1}action\0\u{1}start\0\u{3}expires_at\0\u{1}withdrawn\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}client\0\u{1}tool\0\u{1}repository\0\u{1}set\0\u{1}secrets\0\u{1}variables\0\u{1}action\0\u{1}start\0\u{3}expires_at\0\u{1}withdrawn\0\u{1}keys\0\u{1}jobs\0\u{3}execution_id\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -7570,6 +7803,9 @@ nonisolated extension Runnir_Core_V1_McpRequest: SwiftProtobuf.Message, SwiftPro
     var _start: Runnir_Core_V1_McpLocalRunStart? = nil
     var _expiresAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
     var _withdrawn: Bool = false
+    var _keys: [Runnir_Core_V1_McpValueKey] = []
+    var _jobs: [String] = []
+    var _executionID: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7591,6 +7827,9 @@ nonisolated extension Runnir_Core_V1_McpRequest: SwiftProtobuf.Message, SwiftPro
       _start = source._start
       _expiresAt = source._expiresAt
       _withdrawn = source._withdrawn
+      _keys = source._keys
+      _jobs = source._jobs
+      _executionID = source._executionID
     }
   }
 
@@ -7620,6 +7859,9 @@ nonisolated extension Runnir_Core_V1_McpRequest: SwiftProtobuf.Message, SwiftPro
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._start) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._expiresAt) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._withdrawn) }()
+        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._keys) }()
+        case 13: try { try decoder.decodeRepeatedStringField(value: &_storage._jobs) }()
+        case 14: try { try decoder.decodeSingularStringField(value: &_storage._executionID) }()
         default: break
         }
       }
@@ -7665,6 +7907,15 @@ nonisolated extension Runnir_Core_V1_McpRequest: SwiftProtobuf.Message, SwiftPro
       if _storage._withdrawn != false {
         try visitor.visitSingularBoolField(value: _storage._withdrawn, fieldNumber: 11)
       }
+      if !_storage._keys.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._keys, fieldNumber: 12)
+      }
+      if !_storage._jobs.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._jobs, fieldNumber: 13)
+      }
+      if !_storage._executionID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._executionID, fieldNumber: 14)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7685,6 +7936,9 @@ nonisolated extension Runnir_Core_V1_McpRequest: SwiftProtobuf.Message, SwiftPro
         if _storage._start != rhs_storage._start {return false}
         if _storage._expiresAt != rhs_storage._expiresAt {return false}
         if _storage._withdrawn != rhs_storage._withdrawn {return false}
+        if _storage._keys != rhs_storage._keys {return false}
+        if _storage._jobs != rhs_storage._jobs {return false}
+        if _storage._executionID != rhs_storage._executionID {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -7860,7 +8114,7 @@ nonisolated extension Runnir_Core_V1_McpWorkspaces: SwiftProtobuf.Message, Swift
 
 nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".McpOpenedWorkspace"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{3}repository_id\0\u{1}branch\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{3}repository_id\0\u{1}branch\0\u{3}use_installed_act\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7871,6 +8125,7 @@ nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, 
       case 1: try { try decoder.decodeSingularMessageField(value: &self._workspace) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.repositoryID) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.branch) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.useInstalledAct) }()
       default: break
       }
     }
@@ -7890,6 +8145,9 @@ nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, 
     if !self.branch.isEmpty {
       try visitor.visitSingularStringField(value: self.branch, fieldNumber: 3)
     }
+    if self.useInstalledAct != false {
+      try visitor.visitSingularBoolField(value: self.useInstalledAct, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7897,6 +8155,7 @@ nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, 
     if lhs._workspace != rhs._workspace {return false}
     if lhs.repositoryID != rhs.repositoryID {return false}
     if lhs.branch != rhs.branch {return false}
+    if lhs.useInstalledAct != rhs.useInstalledAct {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8119,7 +8378,7 @@ nonisolated extension Runnir_Core_V1_McpSavedValues: SwiftProtobuf.Message, Swif
 
 nonisolated extension Runnir_Core_V1_AnswerMcpRequestRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".AnswerMcpRequestRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}sets\0\u{1}saved\0\u{1}refusal\0\u{1}workspaces\0\u{1}workspace\0\u{1}started\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}sets\0\u{1}saved\0\u{1}refusal\0\u{1}workspaces\0\u{1}workspace\0\u{1}started\0\u{3}run_values\0\u{1}done\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8201,6 +8460,27 @@ nonisolated extension Runnir_Core_V1_AnswerMcpRequestRequest: SwiftProtobuf.Mess
           self.answer = .started(v)
         }
       }()
+      case 8: try {
+        var v: Runnir_Core_V1_McpRunValues?
+        var hadOneofValue = false
+        if let current = self.answer {
+          hadOneofValue = true
+          if case .runValues(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.answer = .runValues(v)
+        }
+      }()
+      case 9: try {
+        var v: Bool?
+        try decoder.decodeSingularBoolField(value: &v)
+        if let v = v {
+          if self.answer != nil {try decoder.handleConflictingOneOf()}
+          self.answer = .done(v)
+        }
+      }()
       default: break
       }
     }
@@ -8238,6 +8518,14 @@ nonisolated extension Runnir_Core_V1_AnswerMcpRequestRequest: SwiftProtobuf.Mess
     case .started?: try {
       guard case .started(let v)? = self.answer else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .runValues?: try {
+      guard case .runValues(let v)? = self.answer else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .done?: try {
+      guard case .done(let v)? = self.answer else { preconditionFailure() }
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 9)
     }()
     case nil: break
     }
