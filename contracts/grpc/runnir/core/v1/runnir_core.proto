@@ -284,11 +284,38 @@ enum McpTool {
   MCP_TOOL_OPEN_WORKSPACE = 4;
   // Start a local run as Run Locally does.
   MCP_TOOL_START_LOCAL_RUN = 5;
+  // The saved values of the keys asked, for a local run the Core starts.
+  MCP_TOOL_READ_RUN_VALUES = 6;
+  // A yes from the user before macOS jobs run without the macOS sandbox.
+  MCP_TOOL_CONFIRM_UNSANDBOXED = 7;
+  // A local run the Core started: the workspace's window shows it.
+  MCP_TOOL_SHOW_LOCAL_RUN = 8;
 }
 
 message McpValue {
   string name = 1;
   string value = 2;
+}
+
+// A saved value's place: its name, upper-cased, its kind, and the
+// environment whose value it is (empty: the Repository's).
+message McpValueKey {
+  string name = 1;
+  bool secret = 2;
+  string environment = 3;
+}
+
+message McpStoredValue {
+  McpValueKey key = 1;
+  string value = 2;
+}
+
+// The answer to READ_RUN_VALUES. A key asked that is in neither list has
+// no saved value.
+message McpRunValues {
+  repeated McpStoredValue values = 1;
+  // Saved, but the store would not give the value.
+  repeated McpValueKey refused = 2;
 }
 
 message SubscribeMcpRequestsRequest {}
@@ -311,6 +338,13 @@ message McpRequest {
   // Only says that the request with this id no longer waits: its client
   // went away or it expired. The app takes down what asks about it.
   bool withdrawn = 11;
+  // For READ_RUN_VALUES: the keys to read.
+  repeated McpValueKey keys = 12;
+  // For CONFIRM_UNSANDBOXED: the macOS jobs, as the plan names them
+  // ("CI › build-ios").
+  repeated string jobs = 13;
+  // For SHOW_LOCAL_RUN.
+  string execution_id = 14;
 }
 
 message McpLocalRunStart {
@@ -352,6 +386,9 @@ message McpOpenedWorkspace {
   // The Core's id of its repository.
   string repository_id = 2;
   string branch = 3;
+  // The user's choice in Settings: local runs use the act installed on
+  // this computer instead of the bundled one.
+  bool use_installed_act = 4;
 }
 
 message McpLocalRunStarted {
@@ -415,6 +452,9 @@ message AnswerMcpRequestRequest {
     McpWorkspaces workspaces = 5;
     McpOpenedWorkspace workspace = 6;
     McpLocalRunStarted started = 7;
+    McpRunValues run_values = 8;
+    // Yes: the user confirmed, or the run is shown.
+    bool done = 9;
   }
 }
 
