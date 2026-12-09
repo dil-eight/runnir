@@ -27,6 +27,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	RunnirCore_HealthCheck_FullMethodName               = "/runnir.core.v1.RunnirCore/HealthCheck"
 	RunnirCore_OpenRepository_FullMethodName            = "/runnir.core.v1.RunnirCore/OpenRepository"
+	RunnirCore_GetFolderWorkspaceId_FullMethodName      = "/runnir.core.v1.RunnirCore/GetFolderWorkspaceId"
 	RunnirCore_CloseRepository_FullMethodName           = "/runnir.core.v1.RunnirCore/CloseRepository"
 	RunnirCore_RefreshRepository_FullMethodName         = "/runnir.core.v1.RunnirCore/RefreshRepository"
 	RunnirCore_GetWorkspaceActivity_FullMethodName      = "/runnir.core.v1.RunnirCore/GetWorkspaceActivity"
@@ -98,6 +99,10 @@ type RunnirCoreClient interface {
 	HealthCheck(ctx context.Context, in *HealthCheckRequest, opts ...grpc.CallOption) (*HealthCheckResponse, error)
 	// Idempotent per resolved path: reopening returns the existing context.
 	OpenRepository(ctx context.Context, in *OpenRepositoryRequest, opts ...grpc.CallOption) (*RepositoryResponse, error)
+	// The workspace id the data folder's index has for a folder, so a folder
+	// first used by the CLI keeps its database when the app imports it.
+	// Empty when it has none.
+	GetFolderWorkspaceId(ctx context.Context, in *GetFolderWorkspaceIdRequest, opts ...grpc.CallOption) (*GetFolderWorkspaceIdResponse, error)
 	CloseRepository(ctx context.Context, in *CloseRepositoryRequest, opts ...grpc.CallOption) (*CloseRepositoryResponse, error)
 	RefreshRepository(ctx context.Context, in *RefreshRepositoryRequest, opts ...grpc.CallOption) (*RepositoryResponse, error)
 	// A workspace's GitHub activity as cached on this Mac: the newest runs,
@@ -336,6 +341,16 @@ func (c *runnirCoreClient) OpenRepository(ctx context.Context, in *OpenRepositor
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RepositoryResponse)
 	err := c.cc.Invoke(ctx, RunnirCore_OpenRepository_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runnirCoreClient) GetFolderWorkspaceId(ctx context.Context, in *GetFolderWorkspaceIdRequest, opts ...grpc.CallOption) (*GetFolderWorkspaceIdResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetFolderWorkspaceIdResponse)
+	err := c.cc.Invoke(ctx, RunnirCore_GetFolderWorkspaceId_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -987,6 +1002,10 @@ type RunnirCoreServer interface {
 	HealthCheck(context.Context, *HealthCheckRequest) (*HealthCheckResponse, error)
 	// Idempotent per resolved path: reopening returns the existing context.
 	OpenRepository(context.Context, *OpenRepositoryRequest) (*RepositoryResponse, error)
+	// The workspace id the data folder's index has for a folder, so a folder
+	// first used by the CLI keeps its database when the app imports it.
+	// Empty when it has none.
+	GetFolderWorkspaceId(context.Context, *GetFolderWorkspaceIdRequest) (*GetFolderWorkspaceIdResponse, error)
 	CloseRepository(context.Context, *CloseRepositoryRequest) (*CloseRepositoryResponse, error)
 	RefreshRepository(context.Context, *RefreshRepositoryRequest) (*RepositoryResponse, error)
 	// A workspace's GitHub activity as cached on this Mac: the newest runs,
@@ -1216,6 +1235,9 @@ func (UnimplementedRunnirCoreServer) HealthCheck(context.Context, *HealthCheckRe
 }
 func (UnimplementedRunnirCoreServer) OpenRepository(context.Context, *OpenRepositoryRequest) (*RepositoryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenRepository not implemented")
+}
+func (UnimplementedRunnirCoreServer) GetFolderWorkspaceId(context.Context, *GetFolderWorkspaceIdRequest) (*GetFolderWorkspaceIdResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetFolderWorkspaceId not implemented")
 }
 func (UnimplementedRunnirCoreServer) CloseRepository(context.Context, *CloseRepositoryRequest) (*CloseRepositoryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CloseRepository not implemented")
@@ -1456,6 +1478,24 @@ func _RunnirCore_OpenRepository_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(RunnirCoreServer).OpenRepository(ctx, req.(*OpenRepositoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RunnirCore_GetFolderWorkspaceId_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetFolderWorkspaceIdRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunnirCoreServer).GetFolderWorkspaceId(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunnirCore_GetFolderWorkspaceId_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunnirCoreServer).GetFolderWorkspaceId(ctx, req.(*GetFolderWorkspaceIdRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2576,6 +2616,10 @@ var RunnirCore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OpenRepository",
 			Handler:    _RunnirCore_OpenRepository_Handler,
+		},
+		{
+			MethodName: "GetFolderWorkspaceId",
+			Handler:    _RunnirCore_GetFolderWorkspaceId_Handler,
 		},
 		{
 			MethodName: "CloseRepository",

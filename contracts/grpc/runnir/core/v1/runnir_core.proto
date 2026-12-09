@@ -16,6 +16,10 @@ service RunnirCore {
 
   // Idempotent per resolved path: reopening returns the existing context.
   rpc OpenRepository(OpenRepositoryRequest) returns (RepositoryResponse);
+  // The workspace id the data folder's index has for a folder, so a folder
+  // first used by the CLI keeps its database when the app imports it.
+  // Empty when it has none.
+  rpc GetFolderWorkspaceId(GetFolderWorkspaceIdRequest) returns (GetFolderWorkspaceIdResponse);
   rpc CloseRepository(CloseRepositoryRequest) returns (CloseRepositoryResponse);
   rpc RefreshRepository(RefreshRepositoryRequest) returns (RepositoryResponse);
 
@@ -443,6 +447,15 @@ message OpenRepositoryRequest {
   // The registry's UUID of the workspace; gives the repository its
   // database and sync. Empty opens without them.
   string workspace_id = 2;
+}
+
+message GetFolderWorkspaceIdRequest {
+  // Absolute path of a working tree's root.
+  string path = 1;
+}
+
+message GetFolderWorkspaceIdResponse {
+  string workspace_id = 1;
 }
 
 message CloseRepositoryRequest {
