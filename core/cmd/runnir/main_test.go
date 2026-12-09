@@ -135,12 +135,14 @@ func TestMcpWithoutADataFolderUsesItsBuilds(t *testing.T) {
 	}
 	var out, diagnostics bytes.Buffer
 	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"runnir_list_value_sets","arguments":{"repository":"/r"}}}` + "\n"
-	if code := run([]string{"mcp"}, strings.NewReader(input), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "Runnir is not running") {
+	if code := run([]string{"mcp"}, strings.NewReader(input), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "Values without the Runnir app") {
 		t.Fatalf("code=%d out=%s %q", code, out.String(), diagnostics.String())
 	}
 }
 
-func TestMcpWithoutRunnirAnswersTheProtocolAndSaysSo(t *testing.T) {
+// Without the app the tools run in this process; what a later part brings
+// is refused in words.
+func TestMcpWithoutRunnirRunsStandalone(t *testing.T) {
 	var out, diagnostics bytes.Buffer
 	input := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t"}}}`,
@@ -151,7 +153,7 @@ func TestMcpWithoutRunnirAnswersTheProtocolAndSaysSo(t *testing.T) {
 		t.Fatalf("code=%d %q", code, diagnostics.String())
 	}
 	text := out.String()
-	if !strings.Contains(text, `"runnir_set_values"`) || !strings.Contains(text, "Runnir is not running") || !strings.Contains(text, `"isError":true`) {
+	if !strings.Contains(text, `"runnir_set_values"`) || !strings.Contains(text, "Values without the Runnir app") || !strings.Contains(text, `"isError":true`) {
 		t.Fatalf("out = %s", text)
 	}
 }
@@ -243,5 +245,51 @@ func serveUntilStdinCloses(t *testing.T, secret []byte, flags ...string) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("serve did not stop after stdin closed")
+	}
+}
+
+func TestHelpListsTheCommands(t *testing.T) {
+	var out, diagnostics bytes.Buffer
+	if code := run([]string{"--help"}, strings.NewReader(""), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "workflows list") {
+		t.Fatalf("exit %d: %s%s", code, &out, &diagnostics)
+	}
+}
+
+func TestACommandOutsideGitIsRefused(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GH_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "")
+	t.Chdir(t.TempDir())
+	var out, diagnostics bytes.Buffer
+	code := run([]string{"workflows", "list", "--standalone"}, strings.NewReader(""), &out, &diagnostics)
+	if code != 1 || !strings.Contains(diagnostics.String(), "not inside a Git working tree") {
+		t.Fatalf("exit %d: %s%s", code, &out, &diagnostics)
+	}
+}
+
+func TestWorkflowsOfTheCurrentRepository(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GH_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "")
+	root := t.TempDir()
+	workflows := filepath.Join(root, ".github", "workflows")
+	if err := os.MkdirAll(workflows, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("ref: refs/heads/main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	source := "name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n"
+	if err := os.WriteFile(filepath.Join(workflows, "ci.yml"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(root)
+	var out, diagnostics bytes.Buffer
+	code := run([]string{"workflows", "list", "--standalone", "--json"}, strings.NewReader(""), &out, &diagnostics)
+	if code != 0 || !strings.Contains(out.String(), "ci.yml") || !json.Valid(out.Bytes()) {
+		t.Fatalf("exit %d: %s%s", code, &out, &diagnostics)
 	}
 }
