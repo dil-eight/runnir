@@ -729,6 +729,35 @@ struct DesktopCoordinatorTests {
         return folder
     }
 
+    @Test func aNewWorkspaceTakesTheIdTheFolderIndexHas() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try gitFolder(fixture)
+        let factory = TestWindowFactory()
+        let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow,
+                                             makeBookmark: { _ in Data() }, codeReplacedOnDisk: { false })
+        await coordinator.loadSession()
+        let indexed = UUID()
+        coordinator.register(selected: folder, indexedID: indexed)
+        let registered = try fixture.store.load().workspaces.filter { $0.id != fixture.original.id }
+        #expect(registered.map(\.id) == [indexed], "the workspace the CLI used first keeps its id, and with it its database")
+    }
+
+    @Test func aRegisteredFolderKeepsItsIdWhateverTheIndexSays() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try gitFolder(fixture)
+        let factory = TestWindowFactory()
+        let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow,
+                                             makeBookmark: { _ in Data() }, codeReplacedOnDisk: { false })
+        await coordinator.loadSession()
+        coordinator.register(selected: folder)
+        let first = try #require(try fixture.store.load().workspaces.first { $0.id != fixture.original.id })
+        coordinator.register(selected: folder, indexedID: UUID())
+        let after = try fixture.store.load().workspaces.filter { $0.id != fixture.original.id }
+        #expect(after.map(\.id) == [first.id])
+    }
+
     @Test func importWhenRunnirWasReplacedOnDiskSaysSoAndOffersQuitAndReopen() async throws {
         let fixture = try CoordinatorFixture()
         defer { fixture.remove() }

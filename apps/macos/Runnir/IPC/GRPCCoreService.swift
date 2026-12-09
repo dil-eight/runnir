@@ -105,6 +105,13 @@ struct GRPCCoreService: CoreServicing {
         return Self.map(response.repository)
     }
 
+    func folderWorkspaceID(path: String) async throws -> UUID? {
+        let response = try await call {
+            try await client.getFolderWorkspaceId(.with { $0.path = path }, options: Self.options(Self.callTimeout))
+        }
+        return UUID(uuidString: response.workspaceID)
+    }
+
     func workspaceActivity(repositoryID: String, limit: Int) async throws -> CoreWorkspaceActivity {
         let response = try await call {
             try await client.getWorkspaceActivity(.with {

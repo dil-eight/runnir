@@ -415,13 +415,25 @@ final class DesktopCoordinator {
             panel.directoryURL = URL(fileURLWithPath: workspace.path, isDirectory: true)
         }
         guard panel.runModal() == .OK, let selected = panel.url else { return }
-        register(selected: selected, relinkID: relinkID, reuseWindowID: reuseWindowID)
+        guard relinkID == nil, let core else {
+            register(selected: selected, relinkID: relinkID, reuseWindowID: reuseWindowID)
+            return
+        }
+        // A folder the CLI used first has a workspace id in the Core's
+        // index: the new workspace takes it and finds its database.
+        Task {
+            let root = (try? RepositoryReader.canonicalRepository(selected))?.path ?? selected.path
+            let indexed = await core.folderWorkspaceID(path: root)
+            register(selected: selected, reuseWindowID: reuseWindowID, indexedID: indexed)
+        }
     }
 
     /// Registers a chosen folder and opens it in a window. The open panel, the
     /// debug import hook and tests end here. A failure brings the Workspace
     /// Manager forward with its message.
-    func register(selected: URL, relinkID: UUID? = nil, reuseWindowID: UUID? = nil) {
+    /// `indexedID` is the id the Core's folder index has for the folder; a
+    /// workspace registered for the first time takes it.
+    func register(selected: URL, relinkID: UUID? = nil, reuseWindowID: UUID? = nil, indexedID: UUID? = nil) {
         // A new window would not fit: say so before saving a registration.
         if relinkID == nil, reuseWindowID == nil, snapshot.windows.count >= DesktopSnapshot.maxWindows {
             message = Self.tooManyWindowsMessage
@@ -441,7 +453,7 @@ final class DesktopCoordinator {
                 revealNotice(self)
                 return
             }
-            let identity = relinkID ?? candidate.workspaces.first(where: { $0.path == root.path })?.id ?? UUID()
+            let identity = relinkID ?? candidate.workspaces.first(where: { $0.path == root.path })?.id ?? indexedID ?? UUID()
             let record = WorkspaceRecord(id: identity, path: root.path, name: root.lastPathComponent,
                                          bookmark: bookmark, lastOpenedAt: Date())
             if relinkID != nil {
