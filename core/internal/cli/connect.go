@@ -133,7 +133,12 @@ func listens(dataDir, name string) bool {
 // Core in this process for the working tree of settings.Folder.
 func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	if !settings.Standalone && appListens(settings.DataDir) {
-		return &Connection{Bridge: mcp.DialBridge(filepath.Join(settings.DataDir, server.McpSocketName)), Close: func() {}}, nil
+		app := mcp.DialBridge(filepath.Join(settings.DataDir, server.McpSocketName))
+		if localTools[settings.Tool] && listens(settings.DataDir, server.CLISocketName) {
+			return &Connection{Bridge: bothCores{background: mcp.DialBridge(filepath.Join(settings.DataDir, server.CLISocketName)), app: app},
+				Close: func() {}}, nil
+		}
+		return &Connection{Bridge: app, Close: func() {}}, nil
 	}
 	// A local run that outlives its command lives in a background Core;
 	// while one runs, the local commands of every folder go to it, so it

@@ -301,3 +301,47 @@ func TestSIGTERMStopsTheRunAndLeaves(t *testing.T) {
 		t.Fatal("SIGTERM did not end the command")
 	}
 }
+
+// A stop that Runnir is slow to answer does not hold the command: a second
+// Ctrl-C leaves at once, and so does SIGTERM.
+func TestASlowStopDoesNotHoldTheCommand(t *testing.T) {
+	for _, second := range []string{"Ctrl-C", "SIGTERM"} {
+		hang := make(chan struct{})
+		interrupt := make(chan struct{}, 2)
+		ctx, terminate := context.WithCancel(context.Background())
+		bridge := &scriptBridge{answers: map[string][]*corev1.McpBridgeCallToolResponse{
+			mcptools.StartLocalRun: {structured(started)}, mcptools.GetLocalRun: {structured(`{}`)}, mcptools.StopLocalRun: {structured(`{}`)},
+		}}
+		bridge.onCall = func(tool string, _ int) {
+			switch tool {
+			case mcptools.GetLocalRun:
+				interrupt <- struct{}{}
+				<-hang
+			case mcptools.StopLocalRun:
+				if second == "Ctrl-C" {
+					interrupt <- struct{}{}
+				} else {
+					terminate()
+				}
+				<-hang
+			}
+		}
+		connectTo(t, bridge)
+		var out, diagnostics bytes.Buffer
+		done := make(chan int, 1)
+		go func() {
+			done <- Run(ctx, []string{"local", "start"}, &out, &diagnostics, Settings{Folder: "/repo", Interrupt: interrupt})
+		}()
+		want := map[string]int{"Ctrl-C": 130, "SIGTERM": 143}[second]
+		select {
+		case code := <-done:
+			if code != want {
+				t.Fatalf("%s: exit %d", second, code)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s did not end the command while the stop waited", second)
+		}
+		close(hang)
+		terminate()
+	}
+}

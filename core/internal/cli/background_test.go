@@ -107,10 +107,50 @@ func TestTheAppComesFirst(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if connection.Background || connection.Standalone || answeredBy(t, connection) != server.McpSocketName {
+		_, both := connection.Bridge.(bothCores)
+		if connection.Background || connection.Standalone || both != localTools[tool] {
 			t.Fatalf("%s: %+v", tool, connection)
 		}
 		connection.Close()
+	}
+}
+
+// named answers with its name, and refuses what refuse names.
+type named struct {
+	name   string
+	list   string
+	refuse map[string]bool
+}
+
+func (n named) CallTool(_ context.Context, r *corev1.McpBridgeCallToolRequest) (*corev1.McpBridgeCallToolResponse, error) {
+	if r.GetTool() == mcptools.ListLocalRuns && n.list != "" {
+		return &corev1.McpBridgeCallToolResponse{Text: n.name, StructuredJson: n.list}, nil
+	}
+	return &corev1.McpBridgeCallToolResponse{Text: n.name, IsError: n.refuse[r.GetTool()]}, nil
+}
+
+// A run started without the app stays reachable after the app opens.
+func TestTheRunGoesToTheCoreThatHoldsIt(t *testing.T) {
+	app := named{name: "app"}
+	ask := func(b bothCores, tool string) string {
+		answer, err := b.CallTool(context.Background(), &corev1.McpBridgeCallToolRequest{Tool: tool, ArgumentsJson: `{"repository":"/repo"}`})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return answer.GetText()
+	}
+	going := bothCores{background: named{name: "background", list: `{"runs":[{"execution_id":"e1","started_at":"x"}]}`}, app: app}
+	for _, tool := range []string{mcptools.GetLocalRun, mcptools.StopLocalRun, mcptools.ListLocalRuns, mcptools.StartLocalRun} {
+		if got := ask(going, tool); got != "background" {
+			t.Fatalf("%s with a run going in the background: %s", tool, got)
+		}
+	}
+	over := bothCores{background: named{name: "background", list: `{"runs":[{"execution_id":"e1","finished_at":"y"}]}`,
+		refuse: map[string]bool{mcptools.GetLocalRun: true, mcptools.StopLocalRun: true}}, app: app}
+	for _, tool := range []string{mcptools.GetLocalRun, mcptools.StopLocalRun, mcptools.ListLocalRuns, mcptools.StartLocalRun} {
+		if got := ask(over, tool); got != "app" {
+			t.Fatalf("%s of a run the background Core does not hold: %s", tool, got)
+		}
 	}
 }
 
