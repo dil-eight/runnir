@@ -135,7 +135,7 @@ func TestMcpWithoutADataFolderUsesItsBuilds(t *testing.T) {
 	}
 	var out, diagnostics bytes.Buffer
 	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"runnir_list_value_sets","arguments":{"repository":"/r"}}}` + "\n"
-	if code := run([]string{"mcp"}, strings.NewReader(input), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "Values without the Runnir app") {
+	if code := run([]string{"mcp"}, strings.NewReader(input), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "Saved values without the Runnir app") {
 		t.Fatalf("code=%d out=%s %q", code, out.String(), diagnostics.String())
 	}
 }
@@ -153,7 +153,7 @@ func TestMcpWithoutRunnirRunsStandalone(t *testing.T) {
 		t.Fatalf("code=%d %q", code, diagnostics.String())
 	}
 	text := out.String()
-	if !strings.Contains(text, `"runnir_set_values"`) || !strings.Contains(text, "Values without the Runnir app") || !strings.Contains(text, `"isError":true`) {
+	if !strings.Contains(text, `"runnir_set_values"`) || !strings.Contains(text, "Saved values without the Runnir app") || !strings.Contains(text, `"isError":true`) {
 		t.Fatalf("out = %s", text)
 	}
 }

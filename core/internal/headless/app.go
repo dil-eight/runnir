@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	noLocalRuns = "Local runs without the Runnir app come in a later version of this command. Open Runnir, or run the workflow with act."
-	noValues    = "Values without the Runnir app come in a later version of this command. Open Runnir to save values."
+	noUnsandboxed = "Running macOS jobs without the sandbox needs a yes that this command cannot ask for yet."
+	noValues      = "Saved values without the Runnir app come in a later version of this command. Pass values for one run with --secret-file, --var-file, --secret or --var."
 )
 
 // Core is what the headless app needs of a standalone Core.
@@ -106,9 +106,18 @@ func (a *App) Open(ctx context.Context, _ string, repository string, _ bool) (*c
 	return &corev1.McpOpenedWorkspace{Workspace: own, RepositoryId: opened.GetId(), Branch: opened.GetBranch()}, nil
 }
 
-func (a *App) Start(context.Context, string, string, *corev1.McpLocalRunStart) (*corev1.McpLocalRunStarted, error) {
-	return nil, mcpbridge.Refusal(noLocalRuns)
+// RunValues: nothing is saved without the app until the Keychain helper;
+// values come with the command (--secret-file and the like).
+func (a *App) RunValues(context.Context, string, string, []*corev1.McpValueKey) (*corev1.McpRunValues, error) {
+	return &corev1.McpRunValues{}, nil
 }
+
+func (a *App) ConfirmUnsandboxed(context.Context, string, string, []string) error {
+	return mcpbridge.Refusal(noUnsandboxed)
+}
+
+// RunStarted: there is no window to show it in.
+func (a *App) RunStarted(context.Context, string, string, string) error { return nil }
 
 func (a *App) List(context.Context, string, string) (*corev1.McpValueSets, error) {
 	return nil, mcpbridge.Refusal(noValues)

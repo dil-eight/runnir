@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -42,6 +43,32 @@ type fakeCore struct {
 	cancelled []string
 	source    string
 	local     []LocalRunSummary
+	// plan is what PrepareLocalRun answers; confirmed what ConfirmLocalRun got.
+	plan           *corev1.LocalRunPlan
+	localPrepared  []*corev1.PrepareLocalRunRequest
+	localConfirmed *corev1.ConfirmLocalRunRequest
+	going          string
+}
+
+func (f *fakeCore) PrepareLocalRun(_ context.Context, r *corev1.PrepareLocalRunRequest) (*corev1.PrepareLocalRunResponse, error) {
+	f.localPrepared = append(f.localPrepared, r)
+	plan := f.plan
+	if plan == nil {
+		plan = runPlan()
+	}
+	return &corev1.PrepareLocalRunResponse{Plan: plan, ConfirmationId: "c1"}, nil
+}
+func (f *fakeCore) ConfirmLocalRun(_ context.Context, r *corev1.ConfirmLocalRunRequest) (*corev1.ConfirmLocalRunResponse, error) {
+	f.localConfirmed = r
+	return &corev1.ConfirmLocalRunResponse{Execution: &corev1.ExecutionResponse{ExecutionId: "exec_1"}}, nil
+}
+func (f *fakeCore) GoingLocalRun(string) (string, bool) { return f.going, f.going != "" }
+
+// runPlan is a plan of one ticked job that reads a secret and a variable.
+func runPlan() *corev1.LocalRunPlan {
+	return &corev1.LocalRunPlan{Secrets: []string{"API_KEY"}, Variables: []string{"REGION"},
+		Lanes: []*corev1.LocalRunLane{{WorkflowId: ".github/workflows/ci.yml", WorkflowName: "CI", Selected: true,
+			Jobs: []*corev1.LocalRunJob{{Id: "test", Support: corev1.LocalJobSupport_LOCAL_JOB_SUPPORT_SUPPORTED, Selected: true}}}}}
 }
 
 func (f *fakeCore) note(r any) {
@@ -161,8 +188,13 @@ func (f *fakeCore) LocalRuns(context.Context, string, int) ([]LocalRunSummary, e
 type fakeApp struct {
 	actionsOff bool
 	opened     []*corev1.McpRequest
-	start      *corev1.McpLocalRunStart
 	set        *corev1.McpRequest
+	// runValues are the saved values; askedKeys what a run asked for.
+	runValues  *corev1.McpRunValues
+	askedKeys  []*corev1.McpValueKey
+	confirmErr error
+	confirmed  [][]string
+	shown      []string
 }
 
 func (a *fakeApp) Workspaces(context.Context, string) (*corev1.McpWorkspaces, error) {
@@ -178,12 +210,20 @@ func (a *fakeApp) Open(_ context.Context, client, repository string, action bool
 	}
 	return &corev1.McpOpenedWorkspace{Workspace: &corev1.McpWorkspace{Name: "shop", Path: "/Users/me/shop"}, RepositoryId: "repo_1", Branch: "feature"}, nil
 }
-func (a *fakeApp) Start(_ context.Context, _, _ string, start *corev1.McpLocalRunStart) (*corev1.McpLocalRunStarted, error) {
-	if a.actionsOff {
-		return nil, mcpbridge.Refusal("Actions are turned off in Runnir › Settings › MCP.")
+func (a *fakeApp) RunValues(_ context.Context, _, _ string, keys []*corev1.McpValueKey) (*corev1.McpRunValues, error) {
+	a.askedKeys = append(a.askedKeys, keys...)
+	if a.runValues == nil {
+		return &corev1.McpRunValues{}, nil
 	}
-	a.start = start
-	return &corev1.McpLocalRunStarted{Workspace: "shop", ExecutionId: "exec_1", Passed: []string{"API_KEY"}, Empty: []string{"REGION"}}, nil
+	return a.runValues, nil
+}
+func (a *fakeApp) ConfirmUnsandboxed(_ context.Context, _, _ string, jobs []string) error {
+	a.confirmed = append(a.confirmed, jobs)
+	return a.confirmErr
+}
+func (a *fakeApp) RunStarted(_ context.Context, _, _, executionID string) error {
+	a.shown = append(a.shown, executionID)
+	return nil
 }
 func (a *fakeApp) List(context.Context, string, string) (*corev1.McpValueSets, error) {
 	return &corev1.McpValueSets{Workspace: "shop", Sets: []*corev1.McpValueSet{{Name: "Repository", Names: []*corev1.McpValueName{
@@ -528,26 +568,56 @@ func TestWaitingForALocalRun(t *testing.T) {
 	refused(t, invoke(t, tl, GetLocalRun, `{"repository":"shop","execution_id":"exec_1","wait":"forever"}`), "wait must be")
 }
 
-func TestALocalRunStartsThroughTheApp(t *testing.T) {
+func TestALocalRunIsPlannedAndStartedInTheCore(t *testing.T) {
 	core := &fakeCore{outputs: []*corev1.GetLocalRunOutputResponse{localOutput(corev1.LocalRunPhase_LOCAL_RUN_PHASE_QUEUED, 0)}}
-	app := &fakeApp{}
+	app := &fakeApp{runValues: &corev1.McpRunValues{Values: []*corev1.McpStoredValue{
+		{Key: &corev1.McpValueKey{Name: "API_KEY", Secret: true}, Value: "saved-secret"}}}}
 	tl, log := tools(core, app)
-	r := invoke(t, tl, StartLocalRun, `{"repository":"shop","scenario":"pull_request","target":"main","workflows":[{"workflow":"ci.yml","jobs":["test"]}],"allow_missing_values":true}`)
+	r := invoke(t, tl, StartLocalRun, `{"repository":"shop","scenario":"pull_request","target":"main","workflows":[{"workflow":"ci.yml","jobs":["test"]}],`+
+		`"variables":{"region":"eu-given","OTHER":"x"}}`)
 	out := structured(t, r)
-	if !strings.HasPrefix(r.Text, "Started local run exec_1 in shop.") || out["execution_id"] != "exec_1" || out["values_empty"].([]any)[0] != "REGION" {
+	if !strings.HasPrefix(r.Text, "Started local run exec_1 in shop.") || out["execution_id"] != "exec_1" || out["workspace"] != "shop" {
 		t.Fatalf("result = %s", r.Text)
+	}
+	if fmt.Sprint(out["values_passed"]) != "[secrets.API_KEY vars.REGION]" || fmt.Sprint(out["values_empty"]) != "[]" || fmt.Sprint(out["values_unused"]) != "[vars.OTHER]" {
+		t.Fatalf("out = %v", out)
 	}
 	if out["scenario"] != "Pull request → main" || out["notes"].([]any)[0] != "act differs" {
 		t.Fatalf("out = %v", out)
 	}
-	if app.start.GetScenario().GetKind() != corev1.ScenarioKind_SCENARIO_KIND_PULL_REQUEST || app.start.GetWorkflows()[0].GetJobs()[0] != "test" ||
-		!app.start.GetAllowMissingValues() || app.start.GetMacosWithoutSandbox() {
-		t.Fatalf("start = %v", app.start)
+	// The scenario's plan, then the named ticks; the app opened it as an action.
+	if len(core.localPrepared) != 2 || core.localPrepared[0].GetScenario().GetKind() != corev1.ScenarioKind_SCENARIO_KIND_PULL_REQUEST ||
+		core.localPrepared[0].GetRepositoryId() != "repo_1" || core.localPrepared[1].GetSelection()[0].GetJobIds()[0] != "test" || !app.opened[0].Action {
+		t.Fatalf("prepared = %v", core.localPrepared)
 	}
-	if !strings.Contains(log.String(), `started "exec_1": ok`) {
-		t.Fatalf("log = %q", log.String())
+	if c := core.localConfirmed; c.GetConfirmationId() != "c1" || c.GetSecrets()["API_KEY"] != "saved-secret" || c.GetVariables()["REGION"] != "eu-given" ||
+		len(c.GetVariables()) != 1 || c.GetStartedBy() != "claude-code" {
+		t.Fatalf("confirmed = %v", c.GetConfirmationId())
+	}
+	// Only the name without a given value is read from the app.
+	if len(app.askedKeys) != 1 || app.askedKeys[0].GetName() != "API_KEY" || len(app.shown) != 1 || app.shown[0] != "exec_1" {
+		t.Fatalf("asked = %v, shown = %v", app.askedKeys, app.shown)
+	}
+	// The log names what was given, never a value.
+	if text := log.String(); !strings.Contains(text, `given secrets=[] variables=[OTHER REGION]`) || !strings.Contains(text, `started "exec_1": ok`) ||
+		strings.Contains(text, "saved-secret") || strings.Contains(text, "eu-given") {
+		t.Fatalf("log = %q", text)
 	}
 	refused(t, invoke(t, tl, StartLocalRun, `{"repository":"shop","workflows":[{"jobs":["x"]}]}`), "names a workflow")
+}
+
+func TestALocalRunsRefusalsReachTheClient(t *testing.T) {
+	core := &fakeCore{}
+	tl, _ := tools(core, &fakeApp{})
+	refused(t, invoke(t, tl, StartLocalRun, `{"repository":"shop"}`), "These values of the run are empty: secrets.API_KEY, vars.REGION.")
+	refused(t, invoke(t, tl, StartLocalRun, `{"repository":"shop","secrets":{"GITHUB_SHA":"x"}}`), "GITHUB_SHA starts with GITHUB_")
+	refused(t, invoke(t, tl, StartLocalRun, `{"repository":"shop","secrets":{"a":"1","A":"2"}}`), "A is given more than once")
+	refused(t, invoke(t, tl, StartLocalRun, `{"repository":"shop","variables":{"REGION":""}}`), "The variable REGION has no value.")
+	core.going = "exec_9"
+	refused(t, invoke(t, tl, StartLocalRun, `{"repository":"shop","allow_missing_values":true}`), "A local run of shop is still going (exec_9).")
+	if core.localConfirmed != nil {
+		t.Fatal("a refused run started")
+	}
 }
 
 func TestStoppingALocalRun(t *testing.T) {
