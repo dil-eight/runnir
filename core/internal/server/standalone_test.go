@@ -4,7 +4,13 @@ package server
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestStandaloneOpensARepositoryWithItsDatabase(t *testing.T) {
@@ -35,4 +41,30 @@ func TestStandaloneCloseTwice(t *testing.T) {
 	}
 	core.Close()
 	core.Close()
+}
+
+// The CLI has no consent question and no switch, so a standalone Core
+// leaves the analytics ledger alone and sends nothing.
+func TestStandaloneCountsAndSendsNoAnalytics(t *testing.T) {
+	var requests atomic.Int32
+	posthog := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { requests.Add(1) }))
+	defer posthog.Close()
+	data := t.TempDir()
+	core, err := NewStandalone(Options{DataDir: data, PostHogHost: posthog.URL, PostHogProjectToken: "phc_test",
+		AnalyticsFirstSend: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	core.Close()
+	if n := requests.Load(); n != 0 {
+		t.Fatalf("%d analytics requests from a standalone Core", n)
+	}
+	entries, err := os.ReadDir(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		t.Errorf("a standalone Core without a repository wrote %s", filepath.Join(data, entry.Name()))
+	}
 }

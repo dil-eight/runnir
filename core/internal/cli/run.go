@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
@@ -72,7 +73,14 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		return 0
 	}
 	if repo != "" {
-		settings.Folder = repo
+		// Relative to the current folder, wherever the call goes: the app
+		// reads anything but an absolute path as a workspace's name.
+		absolute, err := filepath.Abs(repo)
+		if err != nil {
+			fmt.Fprintln(diagnostics, "runnir: --repo could not be read as a folder")
+			return 2
+		}
+		settings.Folder = absolute
 	}
 	settings.Standalone = settings.Standalone || standalone
 	if len(rest) == 1 && rest[0] == "doctor" {

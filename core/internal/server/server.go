@@ -75,6 +75,11 @@ type Options struct {
 	// McpWait is how long an MCP client's call waits for the app; 0 is
 	// five minutes.
 	McpWait time.Duration
+	// NoAnalytics opens no analytics ledger and sends nothing. The
+	// standalone Core sets it: the consent question and the switch are the
+	// app's (docs/product/analytics-and-crash-reporting.md), and the CLI
+	// has neither.
+	NoAnalytics bool
 }
 
 // parts is a Core's services without a transport.
@@ -92,34 +97,45 @@ type parts struct {
 func build(options Options) (*parts, error) {
 	var closers []func()
 	// Opened before the workspaces, so it closes after them: their
-	// recorder may still add counts while shutting down.
-	ledger, err := analytics.Open(options.DataDir, analytics.Options{})
-	if err != nil {
-		return nil, fmt.Errorf("analytics: %w", err)
+	// recorder may still add counts while shutting down. NoAnalytics leaves
+	// the ledger closed: nothing is counted and nothing is sent.
+	var ledger *analytics.Ledger
+	count := func(time.Time, analytics.Counts) {}
+	if !options.NoAnalytics {
+		opened, err := analytics.Open(options.DataDir, analytics.Options{})
+		if err != nil {
+			return nil, fmt.Errorf("analytics: %w", err)
+		}
+		ledger = opened
+		closers = append(closers, func() { _ = ledger.Close() })
+		count = func(at time.Time, counts analytics.Counts) { _ = ledger.Add(at, counts) }
 	}
-	closers = append(closers, func() { _ = ledger.Close() })
 
 	bus := events.New(options.EventBuffer)
 	outputs := localrun.NewOutputs()
 	workspaces := workspace.New(workspace.Options{DataDir: options.DataDir, Publish: bus.Publish, BilledMinutes: outputs.BilledMinutes,
-		RunSummary: outputs.Summary, Analytics: func(at time.Time, counts analytics.Counts) { _ = ledger.Add(at, counts) }})
+		RunSummary: outputs.Summary, Analytics: count})
 	// Registered before repositories.Shutdown, so it runs after it: closing
 	// the repositories detaches their runtimes first.
 	closers = append(closers, workspaces.Shutdown)
-	host, token := options.PostHogHost, options.PostHogProjectToken
-	if host == "" && token == "" {
-		host, token = buildinfo.PostHogHost, buildinfo.PostHogProjectToken
+	sending := false
+	if ledger != nil {
+		host, token := options.PostHogHost, options.PostHogProjectToken
+		if host == "" && token == "" {
+			host, token = buildinfo.PostHogHost, buildinfo.PostHogProjectToken
+		}
+		sender := &analytics.Sender{Ledger: ledger, Host: host, Token: token,
+			Env: analytics.CurrentEnv(buildinfo.Version), Log: os.Stderr}
+		sending = sender.Enabled()
+		firstSend := options.AnalyticsFirstSend
+		if firstSend <= 0 {
+			firstSend = time.Minute
+		}
+		senderCtx, stopSender := context.WithCancel(context.Background())
+		senderDone := make(chan struct{})
+		go func() { defer close(senderDone); sender.Run(senderCtx, firstSend, 6*time.Hour) }()
+		closers = append(closers, func() { stopSender(); <-senderDone })
 	}
-	sender := &analytics.Sender{Ledger: ledger, Host: host, Token: token,
-		Env: analytics.CurrentEnv(buildinfo.Version), Log: os.Stderr}
-	firstSend := options.AnalyticsFirstSend
-	if firstSend <= 0 {
-		firstSend = time.Minute
-	}
-	senderCtx, stopSender := context.WithCancel(context.Background())
-	senderDone := make(chan struct{})
-	go func() { defer close(senderDone); sender.Run(senderCtx, firstSend, 6*time.Hour) }()
-	closers = append(closers, func() { stopSender(); <-senderDone })
 	runner := options.Runner
 	if runner == nil {
 		runner = localrun.NewRunner(outputs)
@@ -172,7 +188,7 @@ func build(options Options) (*parts, error) {
 		home:             home,
 		actCache:         actCache,
 		analytics:        ledger,
-		analyticsSending: sender.Enabled(),
+		analyticsSending: sending,
 		mcp:              mcpRequests,
 	}
 	return &parts{core: core, bus: bus, executions: executions, mcpRequests: mcpRequests, close: func() {
