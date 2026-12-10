@@ -181,8 +181,8 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 		}
 		// Local runs and their values need no token, so their refusals are
 		// not about one.
-		if connection.Standalone && connection.TokenSource == "" && !localTools[command.Tool] && !valueTools[command.Tool] {
-			fmt.Fprintln(diagnostics, "No GitHub token was found: set GH_TOKEN, or sign in with `gh auth login`.")
+		if connection.Standalone && connection.NoToken != "" && !localTools[command.Tool] && !valueTools[command.Tool] {
+			fmt.Fprintln(diagnostics, connection.NoToken)
 		}
 		return 1
 	}
@@ -209,6 +209,11 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 				started.ExecutionID, started.Workspace, started.ExecutionID, answer.GetStructuredJson())
 			return 0
 		}
+	}
+	// A list without GitHub's part answers, and says why in github_problem:
+	// standalone, that is most often a missing token.
+	if connection.Standalone && connection.NoToken != "" && strings.Contains(answer.GetStructuredJson(), `"github_problem"`) {
+		fmt.Fprintln(diagnostics, connection.NoToken)
 	}
 	text := answer.GetText()
 	if asJSON {

@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,40 @@ func TestCLITokenAsksGhForDotcom(t *testing.T) {
 		if asked[i] != want[i] {
 			t.Fatalf("gh asked with %v", asked)
 		}
+	}
+}
+
+func TestEnterpriseTokensInOrder(t *testing.T) {
+	env := map[string]string{"GITHUB_ENTERPRISE_TOKEN": "b"}
+	var asked []string
+	gh := func(_ context.Context, args ...string) (string, error) { asked = args; return "c\n", nil }
+	get := func(n string) string { return env[n] }
+	if token, source := EnterpriseToken(context.Background(), get, gh, "ghe.example.com", true); token != "b" || source != "GITHUB_ENTERPRISE_TOKEN" {
+		t.Fatal(token, source)
+	}
+	env = map[string]string{}
+	if token, source := EnterpriseToken(context.Background(), get, gh, "ghe.example.com", true); token != "c" || source != "gh" ||
+		strings.Join(asked, " ") != "auth token --hostname ghe.example.com" {
+		t.Fatal(token, source, asked)
+	}
+}
+
+// As gh, an Enterprise token from the environment goes only to a host
+// known as GitHub: the app's server, GH_HOST, or one gh is signed in to.
+func TestEnterpriseTokensGoOnlyToAKnownHost(t *testing.T) {
+	env := map[string]string{"GH_ENTERPRISE_TOKEN": "a"}
+	get := func(n string) string { return env[n] }
+	noGh := func(context.Context, ...string) (string, error) { return "", errors.New("not signed in") }
+	if token, _ := EnterpriseToken(context.Background(), get, noGh, "gitlab.com", false); token != "" {
+		t.Fatal("a token went to a host nobody named")
+	}
+	env["GH_HOST"] = "GitLab.com"
+	if token, source := EnterpriseToken(context.Background(), get, noGh, "gitlab.com", false); token != "a" || source != "GH_ENTERPRISE_TOKEN" {
+		t.Fatal(token, source)
+	}
+	delete(env, "GH_HOST")
+	gh := func(context.Context, ...string) (string, error) { return "g", nil }
+	if token, source := EnterpriseToken(context.Background(), get, gh, "ghe.other.org", false); token != "a" || source != "GH_ENTERPRISE_TOKEN" {
+		t.Fatal(token, source)
 	}
 }

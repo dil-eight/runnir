@@ -76,9 +76,16 @@ func doctor(ctx context.Context, out, diagnostics io.Writer, settings Settings) 
 	if connection.Standalone {
 		fmt.Fprintln(out, "Core: standalone (the Runnir app is not running, or --standalone was given)")
 		if connection.TokenSource == "" {
-			fmt.Fprintln(out, "GitHub token: none found; set GH_TOKEN or sign in with `gh auth login`")
+			fmt.Fprintln(out, "GitHub token: none found; set GH_TOKEN, sign in with `gh auth login`, or sign in to the Runnir app")
 		} else {
 			fmt.Fprintln(out, "GitHub token: from "+connection.TokenSource)
+		}
+		switch {
+		case connection.Enterprise == "":
+		case connection.EnterpriseSource != "":
+			fmt.Fprintf(out, "GitHub (%s): token from %s\n", connection.Enterprise, connection.EnterpriseSource)
+		default:
+			fmt.Fprintf(out, "GitHub (%s): no token. %s\n", connection.Enterprise, connection.NoToken)
 		}
 	} else {
 		fmt.Fprintln(out, "Core: the Runnir app's")

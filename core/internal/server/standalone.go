@@ -69,6 +69,13 @@ func (s *Standalone) SetGitHubToken(token string) error {
 	return err
 }
 
+// SetGitHubServerToken gives the Core an Enterprise server's token; the
+// server is registered with it.
+func (s *Standalone) SetGitHubServerToken(token string, server *corev1.GithubServer) error {
+	_, err := s.parts.core.SetGitHubCredential(context.Background(), &corev1.SetGitHubCredentialRequest{Token: token, Server: server})
+	return err
+}
+
 // HasGitHubToken reports github.com's token.
 func (s *Standalone) HasGitHubToken() bool { return s.parts.core.hasCredential() }
 

@@ -23,9 +23,16 @@ import (
 
 // Connection is where tool calls go.
 type Connection struct {
-	Bridge      mcp.Bridge
-	Standalone  bool
+	Bridge     mcp.Bridge
+	Standalone bool
+	// TokenSource names where github.com's token came from; "" when none.
 	TokenSource string
+	// Enterprise is the origin's host when it is not github.com, and
+	// EnterpriseSource where its token came from.
+	Enterprise, EnterpriseSource string
+	// NoToken is what a refusal adds when the repository's server has no
+	// token: how to give one.
+	NoToken string
 	// Background: the tools run in the background Core, which holds the
 	// local runs started with --detach.
 	Background bool
@@ -63,6 +70,9 @@ type Settings struct {
 	// starts outlives the command.
 	Tool   string
 	Detach bool
+	// SignIn is the app's sign-in for a server id ("" is github.com) and
+	// why it cannot be taken; nil: read through the Keychain helper.
+	SignIn func(ctx context.Context, serverID string) (token, why string)
 	// Spawn starts the background Core for a data folder; nil: this
 	// executable's `serve --headless`.
 	Spawn func(dataDir string) error
@@ -172,13 +182,7 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 		return nil, err
 	}
 	connection := &Connection{Standalone: true, Close: core.Close, Readiness: core.ToolReadiness}
-	if token, source := github.CLIToken(ctx, env, gh); token != "" {
-		// A token of a shape GitHub does not issue is left out, and the
-		// commands say that no token was found.
-		if core.SetGitHubToken(token) == nil {
-			connection.TokenSource = source
-		}
-	}
+	tokens(ctx, settings, core, connection, env, gh)
 	ask, refusal := unsandboxed(settings)
 	store, noStore := storeFor(ctx, settings)
 	save, noSave := saveValues(settings)
