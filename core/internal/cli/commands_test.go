@@ -28,20 +28,14 @@ func properties(t *testing.T, tool string) map[string]map[string]any {
 	return nil
 }
 
-// later lists the tools whose commands come with part 3.
-var later = map[string]bool{mcptools.ListValueSets: true, mcptools.SetValues: true}
-
 func TestEveryToolHasACommand(t *testing.T) {
 	have := map[string]bool{}
 	for _, command := range Commands {
 		have[command.Tool] = true
 	}
 	for _, tool := range mcptools.Catalog {
-		if !have[tool.Name] && !later[tool.Name] {
+		if !have[tool.Name] {
 			t.Errorf("%s has no command", tool.Name)
-		}
-		if have[tool.Name] && later[tool.Name] {
-			t.Errorf("%s has a command: take it out of later", tool.Name)
 		}
 	}
 }

@@ -35,7 +35,8 @@ func Usage() string {
 	fmt.Fprintf(&b, "  %-28s %s\n", "mcp", "Serve the same tools to an MCP client over stdin and stdout")
 	b.WriteString("\nWith the Runnir app running, commands go through it; otherwise they work on the repository of the current folder.\n")
 	b.WriteString("\nlocal start also takes --workflow NAME[:JOB,JOB], --secret-file FILE, --var-file FILE, --secret NAME (read from the\n" +
-		"environment), --var NAME=VALUE and --detach. --yes answers yes to what a command would ask in the terminal.\n")
+		"environment), --var NAME=VALUE and --detach; values set takes the same value flags. --yes answers yes to what a\n" +
+		"command would ask in the terminal.\n")
 	return b.String()
 }
 
@@ -121,12 +122,15 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 	}
 	parsed, err := command.Parse(after, settings.Folder)
 	_, detach := parsed.Own["detach"]
+	env := settings.Env
+	if env == nil {
+		env = os.Getenv
+	}
 	if err == nil && command.Tool == mcptools.StartLocalRun {
-		env := settings.Env
-		if env == nil {
-			env = os.Getenv
-		}
 		parsed.Arguments, err = startArguments(parsed, env, os.ReadFile)
+	}
+	if err == nil && command.Tool == mcptools.SetValues {
+		parsed.Arguments, err = setArguments(parsed, env, os.ReadFile)
 	}
 	var arguments json.RawMessage
 	if err == nil {
@@ -175,8 +179,9 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 			fmt.Fprintln(diagnostics, "On the command line: --secret-file FILE, --var-file FILE, --secret NAME (from the environment), "+
 				"--var NAME=VALUE, or --allow-missing-values.")
 		}
-		// Local runs need no token, so their refusals are not about one.
-		if connection.Standalone && connection.TokenSource == "" && !localTools[command.Tool] {
+		// Local runs and their values need no token, so their refusals are
+		// not about one.
+		if connection.Standalone && connection.TokenSource == "" && !localTools[command.Tool] && !valueTools[command.Tool] {
 			fmt.Fprintln(diagnostics, "No GitHub token was found: set GH_TOKEN, or sign in with `gh auth login`.")
 		}
 		return 1

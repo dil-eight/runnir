@@ -42,7 +42,10 @@ var localStartFlags = map[string]bool{
 
 // hidden are arguments of a tool that its command takes another way: a
 // value typed as a flag would stay in the shell's history.
-var hidden = map[string][]string{mcptools.StartLocalRun: {"workflows", "secrets", "variables"}}
+var hidden = map[string][]string{
+	mcptools.StartLocalRun: {"workflows", "secrets", "variables"},
+	mcptools.SetValues:     {"secrets", "variables"},
+}
 
 // Commands, sorted by their words.
 var Commands = []Command{
@@ -59,6 +62,9 @@ var Commands = []Command{
 	{Words: []string{"runs", "get"}, Tool: mcptools.GetRun, Positional: []string{"run_id"}, Summary: "A run and its jobs"},
 	{Words: []string{"runs", "list"}, Tool: mcptools.ListRuns, Summary: "Runs on GitHub, newest first"},
 	{Words: []string{"runs", "rerun"}, Tool: mcptools.RerunRun, Positional: []string{"run_id"}, Summary: "Re-run on GitHub"},
+	{Words: []string{"values", "list"}, Tool: mcptools.ListValueSets, Summary: "The values of local runs: names, and whether each is saved"},
+	{Words: []string{"values", "set"}, Tool: mcptools.SetValues, Positional: []string{"set"}, Own: valuesSetFlags,
+		Summary: "Save values for local runs into a set"},
 	{Words: []string{"workflows", "get"}, Tool: mcptools.GetWorkflow, Positional: []string{"workflow"}, Summary: "One workflow with actionlint's problems"},
 	{Words: []string{"workflows", "list"}, Tool: mcptools.ListWorkflows, Summary: "The repository's workflows"},
 	{Words: []string{"workspaces"}, Tool: mcptools.ListWorkspaces, Summary: "The workspaces Runnir knows"},

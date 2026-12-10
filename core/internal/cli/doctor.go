@@ -7,6 +7,7 @@ import (
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 	"runnir/core/internal/headless"
+	"runnir/core/internal/mcptools"
 	"runnir/core/internal/server"
 )
 
@@ -91,6 +92,12 @@ func doctor(ctx context.Context, out, diagnostics io.Writer, settings Settings) 
 			fmt.Fprintln(out, "Background Core: running (it holds the local runs that are going)")
 		} else {
 			fmt.Fprintln(out, "Background Core: none")
+		}
+		settings.Tool = mcptools.ListValueSets
+		if _, why := storeFor(ctx, settings); why == "" {
+			fmt.Fprintln(out, "Keychain helper: answers (saved values are shared with the Runnir app)")
+		} else {
+			fmt.Fprintln(out, "Keychain helper: "+why)
 		}
 	}
 	fmt.Fprintln(out, "Data folder: "+settings.DataDir)
