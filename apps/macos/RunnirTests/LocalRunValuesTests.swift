@@ -108,6 +108,23 @@ private final class Announcements: @unchecked Sendable {
         #expect(adHoc[kSecUseDataProtectionKeychain as String] == nil && adHoc[kSecAttrAccount as String] == nil)
     }
 
+    @Test func itemsGoIntoTheGroupSharedWithTheCLI() {
+        let shared = GenericPassword.base(service: "s", account: "a", dataProtection: true, group: "TEAM123.com.runnir.shared")
+        #expect(shared[kSecAttrAccessGroup as String] as? String == "TEAM123.com.runnir.shared")
+        let noGroup = GenericPassword.base(service: "s", account: "a", dataProtection: true, group: nil)
+        #expect(noGroup[kSecAttrAccessGroup as String] == nil)
+        let fileBased = GenericPassword.base(service: "s", account: "a", dataProtection: false, group: "TEAM123.com.runnir.shared")
+        #expect(fileBased[kSecAttrAccessGroup as String] == nil)
+    }
+
+    @Test func theSharedGroupFollowsTheBuild() {
+        #expect(SharedKeychainGroup.name(applicationIdentifier: "TEAM123.com.runnir.app") == "TEAM123.com.runnir.shared")
+        #expect(SharedKeychainGroup.name(applicationIdentifier: "TEAM123.com.runnir.app.dev") == "TEAM123.com.runnir.shared.dev")
+        #expect(SharedKeychainGroup.name(applicationIdentifier: "TEAM123.com.runnir.app.local") == "TEAM123.com.runnir.shared.local")
+        #expect(SharedKeychainGroup.name(applicationIdentifier: "TEAM123.com.other.app") == nil)
+        #expect(SharedKeychainGroup.name(applicationIdentifier: nil) == nil)
+    }
+
     @Test func keysSortByNameThenKind() {
         let keys = [LocalRunValueKey(kind: .variable, name: "B"), LocalRunValueKey(kind: .variable, name: "A"),
                     LocalRunValueKey(kind: .secret, name: "A")]
