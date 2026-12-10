@@ -40,9 +40,17 @@ entitle() {
 cp "$here/../apps/macos/Runnir/Runnir.entitlements" "$out"
 entitle com.apple.application-identifier string "$application"
 entitle com.apple.developer.team-identifier string "$team"
-# The profile allows its team's groups (TEAM.*); the app takes its own.
+# The profile allows its team's groups (TEAM.*): the app takes its own and
+# the group it shares with the CLI's Keychain helper (ADR 0009), which
+# keeps the values of local runs and the sign-ins.
 if /usr/libexec/PlistBuddy -c "Print :Entitlements:keychain-access-groups" "$work/profile.plist" >/dev/null 2>&1; then
+    case $bundle in
+        *.dev) shared=$team.com.runnir.shared.dev ;;
+        *.local) shared=$team.com.runnir.shared.local ;;
+        *) shared=$team.com.runnir.shared ;;
+    esac
     entitle keychain-access-groups array
     /usr/libexec/PlistBuddy -c "Add :keychain-access-groups:0 string $application" "$out" >/dev/null
+    /usr/libexec/PlistBuddy -c "Add :keychain-access-groups:1 string $shared" "$out" >/dev/null
 fi
 cp "$profile" "$app/Contents/embedded.provisionprofile"

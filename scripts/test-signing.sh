@@ -220,11 +220,11 @@ check "profile: embedded" 0 "" \
     "$(printf '%s' "$hello" | tr '[:upper:]' '[:lower:]')"
 # The written entitlements: application identifier, team, access group.
 entitlements() {
-    for key in com.apple.application-identifier com.apple.developer.team-identifier keychain-access-groups:0; do
+    for key in com.apple.application-identifier com.apple.developer.team-identifier keychain-access-groups:0 keychain-access-groups:1; do
         /usr/libexec/PlistBuddy -c "Print :$key" "$tmp/entitlements.plist"
     done | paste -sd ' ' -
 }
-check "profile: the app's identifier, team and access group" 0 "$team.com.runnir.app.dev $team $team.com.runnir.app.dev" \
+check "profile: the app's identifier, team and access groups" 0 "$team.com.runnir.app.dev $team $team.com.runnir.app.dev $team.com.runnir.shared.dev" \
     entitlements
 check "profile: copied into the app" 0 "" \
     cmp "$tmp/dev.provisionprofile" "$tmp/Dev.app/Contents/embedded.provisionprofile"

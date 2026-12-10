@@ -10,6 +10,12 @@ import Security
 /// password item by item (B48). A build without one (ad hoc, CI, a Mac
 /// without the profile) uses the file-based keychain, which lists the
 /// programs allowed on each item.
+///
+/// In the data protection keychain the items live in the group the app
+/// shares with the CLI's Keychain helper (`SharedKeychainGroup`, ADR 0009),
+/// so `runnir` reads the same values and sign-ins without the app. Items an
+/// earlier build kept in the app's own group are not read (no migrations
+/// before v1.0.0): the user saves the values and signs in again.
 enum GenericPassword {
     /// The build's signature carries an application identifier, which only
     /// a provisioning profile authorizes.
@@ -75,10 +81,14 @@ enum GenericPassword {
     /// More items than a service of Runnir's ever holds; bounds the deletes.
     static let maxItemsPerService = 10_000
 
-    static func base(service: String, account: String?, dataProtection: Bool = usesDataProtectionKeychain) -> [String: Any] {
+    static func base(service: String, account: String?, dataProtection: Bool = usesDataProtectionKeychain,
+                     group: String? = SharedKeychainGroup.current) -> [String: Any] {
         var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
         if let account { query[kSecAttrAccount as String] = account }
-        if dataProtection { query[kSecUseDataProtectionKeychain as String] = true }
+        if dataProtection {
+            query[kSecUseDataProtectionKeychain as String] = true
+            if let group { query[kSecAttrAccessGroup as String] = group }
+        }
         return query
     }
 }
