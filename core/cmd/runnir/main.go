@@ -266,6 +266,11 @@ func bundledAct() string {
 	if err != nil {
 		return ""
 	}
+	// Through a symlink (a formula's bin/runnir), act lies next to the file
+	// the link names, as the Keychain helper does.
+	if resolved, err := filepath.EvalSymlinks(executable); err == nil {
+		executable = resolved
+	}
 	name := "act"
 	if runtime.GOOS == "windows" {
 		name = "act.exe"

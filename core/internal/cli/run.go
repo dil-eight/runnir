@@ -215,6 +215,10 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, setting
 	if connection.Standalone && connection.NoToken != "" && strings.Contains(answer.GetStructuredJson(), `"github_problem"`) {
 		fmt.Fprintln(diagnostics, connection.NoToken)
 	}
+	// Without the store every name looks missing: say why.
+	if command.Tool == mcptools.ListValueSets && connection.NoStore != "" {
+		fmt.Fprintln(diagnostics, "Saved values were not read. "+connection.NoStore)
+	}
 	text := answer.GetText()
 	if asJSON {
 		if text = answer.GetStructuredJson(); text == "" {
