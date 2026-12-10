@@ -15,15 +15,16 @@ import (
 	"runnir/core/internal/workspace"
 )
 
-const (
-	noUnsandboxed = "Running macOS jobs without the sandbox needs a yes, and nobody can be asked here."
-	noValues      = "Saved values without the Runnir app come in a later version of this command. Pass values for one run with --secret-file, --var-file, --secret or --var."
-)
+const noUnsandboxed = "Running macOS jobs without the sandbox needs a yes, and nobody can be asked here."
 
 // Core is what the headless app needs of a standalone Core.
 type Core interface {
 	OpenRepository(ctx context.Context, path, workspaceID string) (*corev1.Repository, error)
 	Folders() *workspace.Index
+	// Workflows are the open repository's workflows.
+	Workflows(ctx context.Context, repositoryID string) ([]*corev1.Workflow, error)
+	// Environments a local run of the repository can take.
+	Environments(ctx context.Context, repositoryID string) ([]string, error)
 }
 
 // Options are what a command knows that the app would know.
@@ -37,6 +38,14 @@ type Options struct {
 	// nil for a yes. Without it the answer is NoUnsandboxed.
 	Unsandboxed   func(ctx context.Context, jobs []string) error
 	NoUnsandboxed string
+	// Store keeps saved values; nil: none here, and NoStore says why
+	// saving is refused.
+	Store   Store
+	NoStore string
+	// SaveValues answers before values are saved, with their names and
+	// the set: nil for a yes. Without it the answer is NoSave.
+	SaveValues func(ctx context.Context, set string, secrets, variables []string) error
+	NoSave     string
 }
 
 // App implements mcptools.App for one working tree.
@@ -141,12 +150,6 @@ func (a *App) Open(ctx context.Context, _ string, repository string, _ bool) (*c
 		UseInstalledAct: a.options.UseInstalledAct}, nil
 }
 
-// RunValues: nothing is saved without the app until the Keychain helper;
-// values come with the command (--secret-file and the like).
-func (a *App) RunValues(context.Context, string, string, []*corev1.McpValueKey) (*corev1.McpRunValues, error) {
-	return &corev1.McpRunValues{}, nil
-}
-
 // ConfirmUnsandboxed asks whoever runs the command: its terminal, or
 // --yes.
 func (a *App) ConfirmUnsandboxed(ctx context.Context, _, _ string, jobs []string) error {
@@ -161,11 +164,3 @@ func (a *App) ConfirmUnsandboxed(ctx context.Context, _, _ string, jobs []string
 
 // RunStarted: there is no window to show it in.
 func (a *App) RunStarted(context.Context, string, string, string) error { return nil }
-
-func (a *App) List(context.Context, string, string) (*corev1.McpValueSets, error) {
-	return nil, mcpbridge.Refusal(noValues)
-}
-
-func (a *App) Set(context.Context, *corev1.McpRequest) (*corev1.McpSavedValues, error) {
-	return nil, mcpbridge.Refusal(noValues)
-}

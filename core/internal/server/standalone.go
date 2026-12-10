@@ -45,6 +45,24 @@ func (s *Standalone) OpenRepository(ctx context.Context, path, workspaceID strin
 	return response.GetRepository(), nil
 }
 
+// Workflows are the open repository's workflows.
+func (s *Standalone) Workflows(ctx context.Context, repositoryID string) ([]*corev1.Workflow, error) {
+	response, err := s.parts.core.ListWorkflows(ctx, &corev1.ListWorkflowsRequest{RepositoryId: repositoryID})
+	if err != nil {
+		return nil, err
+	}
+	return response.GetWorkflows(), nil
+}
+
+// Environments a local run of the repository can take.
+func (s *Standalone) Environments(ctx context.Context, repositoryID string) ([]string, error) {
+	response, err := s.parts.core.ListEnvironments(ctx, &corev1.ListEnvironmentsRequest{RepositoryId: repositoryID})
+	if err != nil {
+		return nil, err
+	}
+	return response.GetNames(), nil
+}
+
 // SetGitHubToken gives the Core github.com's token for this process.
 func (s *Standalone) SetGitHubToken(token string) error {
 	_, err := s.parts.core.SetGitHubCredential(context.Background(), &corev1.SetGitHubCredentialRequest{Token: token})

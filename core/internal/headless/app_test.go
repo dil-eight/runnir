@@ -13,10 +13,19 @@ import (
 )
 
 type fakeCore struct {
-	index      *workspace.Index
-	path, id   string
-	originHost string
-	opened     int
+	index        *workspace.Index
+	path, id     string
+	originHost   string
+	opened       int
+	workflows    []*corev1.Workflow
+	environments []string
+}
+
+func (f *fakeCore) Workflows(context.Context, string) ([]*corev1.Workflow, error) {
+	return f.workflows, nil
+}
+func (f *fakeCore) Environments(context.Context, string) ([]string, error) {
+	return f.environments, nil
 }
 
 func (f *fakeCore) OpenRepository(_ context.Context, path, id string) (*corev1.Repository, error) {
@@ -92,24 +101,14 @@ func TestWorkspacesIsTheCurrentOne(t *testing.T) {
 	}
 }
 
-func TestSavedValuesAreRefusedAndARunGetsNone(t *testing.T) {
+func TestWithoutTheAppMacOSJobsWithoutTheSandboxAreRefused(t *testing.T) {
 	app := New(&fakeCore{index: workspace.OpenIndex("")}, Options{Folder: tree(t)})
 	var refusal mcpbridge.Refusal
-	values, err := app.RunValues(context.Background(), "test", "x", []*corev1.McpValueKey{{Name: "API_KEY", Secret: true}})
-	if err != nil || len(values.GetValues())+len(values.GetRefused()) != 0 {
-		t.Fatalf("run values: %v, %v", values, err)
-	}
 	if err := app.ConfirmUnsandboxed(context.Background(), "test", "x", []string{"CI › mac"}); !errors.As(err, &refusal) {
 		t.Fatalf("without the sandbox: %v", err)
 	}
 	if err := app.RunStarted(context.Background(), "test", "x", "exec_1"); err != nil {
 		t.Fatalf("started: %v", err)
-	}
-	if _, err := app.List(context.Background(), "test", "x"); !errors.As(err, &refusal) {
-		t.Fatalf("list: %v", err)
-	}
-	if _, err := app.Set(context.Background(), nil); !errors.As(err, &refusal) {
-		t.Fatalf("set: %v", err)
 	}
 }
 

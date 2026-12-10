@@ -134,8 +134,8 @@ func TestMcpWithoutADataFolderUsesItsBuilds(t *testing.T) {
 		t.Fatalf("given = %q, %v", got, err)
 	}
 	var out, diagnostics bytes.Buffer
-	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"runnir_list_value_sets","arguments":{"repository":"/r"}}}` + "\n"
-	if code := run([]string{"mcp"}, strings.NewReader(input), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "Saved values without the Runnir app") {
+	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"runnir_set_values","arguments":{"repository":"/r","set":"Repository","secrets":{"A":"x"}}}}` + "\n"
+	if code := run([]string{"mcp"}, strings.NewReader(input), &out, &diagnostics); code != 0 || !strings.Contains(out.String(), "Saved values need Runnir's Keychain helper") {
 		t.Fatalf("code=%d out=%s %q", code, out.String(), diagnostics.String())
 	}
 }
@@ -147,13 +147,13 @@ func TestMcpWithoutRunnirRunsStandalone(t *testing.T) {
 	input := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t"}}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
-		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"runnir_list_value_sets","arguments":{"repository":"/r"}}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"runnir_set_values","arguments":{"repository":"/r","set":"Repository","secrets":{"A":"x"}}}}`,
 	}, "\n") + "\n"
 	if code := run([]string{"mcp", "--data-dir", t.TempDir()}, strings.NewReader(input), &out, &diagnostics); code != 0 {
 		t.Fatalf("code=%d %q", code, diagnostics.String())
 	}
 	text := out.String()
-	if !strings.Contains(text, `"runnir_set_values"`) || !strings.Contains(text, "Saved values without the Runnir app") || !strings.Contains(text, `"isError":true`) {
+	if !strings.Contains(text, `"runnir_set_values"`) || !strings.Contains(text, "Saved values need Runnir's Keychain helper") || !strings.Contains(text, `"isError":true`) {
 		t.Fatalf("out = %s", text)
 	}
 }
