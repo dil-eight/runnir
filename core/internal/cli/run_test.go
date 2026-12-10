@@ -27,7 +27,11 @@ func with(t *testing.T, bridge *fakeBridge, standalone bool, source string) *Set
 	var got Settings
 	connect = func(_ context.Context, settings Settings) (*Connection, error) {
 		got = settings
-		return &Connection{Bridge: bridge, Standalone: standalone, TokenSource: source, Close: func() {}}, nil
+		connection := &Connection{Bridge: bridge, Standalone: standalone, TokenSource: source, Close: func() {}}
+		if standalone && source == "" {
+			connection.NoToken = "No GitHub token was found: set GH_TOKEN, sign in with `gh auth login`, or sign in to the Runnir app."
+		}
+		return connection, nil
 	}
 	t.Cleanup(func() { connect = old })
 	return &got
@@ -220,5 +224,15 @@ func TestRefusalsNameCommandsNotTools(t *testing.T) {
 	got := inCommands("Wait for it with runnir_get_local_run, or stop it with runnir_stop_local_run.")
 	if got != "Wait for it with `runnir local get`, or stop it with `runnir local stop`." {
 		t.Fatal(got)
+	}
+}
+
+func TestAnAnswerWithoutGitHubsPartSaysHowToGiveAToken(t *testing.T) {
+	with(t, &fakeBridge{answer: &corev1.McpBridgeCallToolResponse{Text: "0 runs",
+		StructuredJson: `{"runs":[],"github_problem":"Runnir is not signed in to GitHub."}`}}, true, "")
+	var out, diagnostics bytes.Buffer
+	if code := Run(context.Background(), []string{"runs", "list"}, &out, &diagnostics, Settings{Folder: "/repo"}); code != 0 ||
+		!strings.Contains(diagnostics.String(), "GH_TOKEN") {
+		t.Fatalf("exit %d: %q", code, &diagnostics)
 	}
 }
