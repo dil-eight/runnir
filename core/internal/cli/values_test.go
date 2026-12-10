@@ -130,3 +130,19 @@ func TestTheStoreIsLookedUpOnlyForValues(t *testing.T) {
 		}
 	}
 }
+
+func TestValuesListSaysWhySavedValuesWereNotRead(t *testing.T) {
+	bridge := &scriptBridge{answers: map[string][]*corev1.McpBridgeCallToolResponse{
+		mcptools.ListValueSets: {structured(`{"workspace":"repo","sets":[]}`)},
+	}}
+	old := connect
+	connect = func(context.Context, Settings) (*Connection, error) {
+		return &Connection{Bridge: bridge, Standalone: true, NoStore: "The helper refused.", Close: func() {}}, nil
+	}
+	t.Cleanup(func() { connect = old })
+	var out, diagnostics bytes.Buffer
+	if code := Run(context.Background(), []string{"values", "list"}, &out, &diagnostics, Settings{Folder: "/repo"}); code != 0 ||
+		diagnostics.String() != "Saved values were not read. The helper refused.\n" {
+		t.Fatalf("exit %d: %q", code, &diagnostics)
+	}
+}

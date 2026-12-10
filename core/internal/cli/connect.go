@@ -30,6 +30,9 @@ type Connection struct {
 	// Enterprise is the origin's host when it is not github.com, and
 	// EnterpriseSource where its token came from.
 	Enterprise, EnterpriseSource string
+	// NoStore is why saved values cannot be read here; "" when they can,
+	// or the command does not read them.
+	NoStore string
 	// NoToken is what a refusal adds when the repository's server has no
 	// token: how to give one.
 	NoToken string
@@ -185,6 +188,7 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	tokens(ctx, settings, core, connection, env, gh)
 	ask, refusal := unsandboxed(settings)
 	store, noStore := storeFor(ctx, settings)
+	connection.NoStore = noStore
 	save, noSave := saveValues(settings)
 	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: NoBundledAct(settings.BundledAct),
 		Unsandboxed: ask, NoUnsandboxed: refusal, Store: store, NoStore: noStore, SaveValues: save, NoSave: noSave})
