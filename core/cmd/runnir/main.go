@@ -118,21 +118,28 @@ func serveMcp(args []string, input io.Reader, output, diagnostics io.Writer) int
 	given := flags.String("data-dir", "", "the Runnir app's support folder")
 	standalone := flags.Bool("standalone", false, "never ask the Runnir app")
 	unsandboxed := flags.Bool("allow-unsandboxed-macos", false, "without the app, run macOS jobs without the sandbox when a client asks")
+	allowValues := flags.Bool("allow-values", false, "without the app, save values when a client asks")
 	err := flags.Parse(args)
 	dataDir, folderErr := mcpDataDir(*given)
 	if err != nil || flags.NArg() != 0 || folderErr != nil || (*given != "" && !filepath.IsAbs(*given)) {
-		fmt.Fprintln(diagnostics, "usage: runnir mcp [--data-dir PATH] [--standalone] [--allow-unsandboxed-macos]")
+		fmt.Fprintln(diagnostics, "usage: runnir mcp [--data-dir PATH] [--standalone] [--allow-unsandboxed-macos] [--allow-values]")
 		return 2
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	folder, _ := os.Getwd()
 	// A server has no terminal to ask in: without the app, macOS jobs run
-	// without the sandbox only when the server was started to allow it.
-	settings := cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, BundledAct: bundledAct(), Log: diagnostics, Yes: *unsandboxed}
+	// without the sandbox, and values are saved, only when the server was
+	// started to allow each.
+	settings := cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, BundledAct: bundledAct(), Log: diagnostics,
+		Yes: *unsandboxed || *allowValues}
 	if !*unsandboxed {
 		settings.NoUnsandboxed = "Running macOS jobs without the sandbox is off for this MCP server. " +
 			"Start it with `runnir mcp --allow-unsandboxed-macos`, or use the Runnir app, which asks in its window."
+	}
+	if !*allowValues {
+		settings.NoSave = "Saving values is off for this MCP server. " +
+			"Start it with `runnir mcp --allow-values`, save them with `runnir values set` in a terminal, or use the Runnir app, which asks in its window."
 	}
 	connection, err := cli.Connect(ctx, settings)
 	if err != nil {
@@ -231,10 +238,13 @@ func serveHeadless(given, cacheDir string, diagnostics io.Writer) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// Detached runs read the saved values; nobody can be asked to save one.
+	store, noStore := cli.DefaultStore(ctx)
 	app := func(core *server.Standalone) mcptools.App {
 		return headless.New(core, headless.Options{UseInstalledAct: cli.NoBundledAct(bundledAct()), NoUnsandboxed: "macOS jobs without the sandbox " +
 			"cannot start in Runnir's background Core, which holds detached runs and has nobody to ask. Start without --detach " +
-			"once its runs have ended (runnir local list), or use the Runnir app."})
+			"once its runs have ended (runnir local list), or use the Runnir app.",
+			Store: store, NoStore: noStore, NoSave: "Runnir's background Core cannot ask before saving values. Run `runnir values set` in a terminal."})
 	}
 	options := server.Options{BundledAct: bundledAct(), DataDir: dataDir, ActCache: actCache(cacheDir)}
 	return finishServe(server.ServeHeadless(ctx, options, app, time.Minute, 10*time.Minute, diagnostics), diagnostics)

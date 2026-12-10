@@ -51,6 +51,12 @@ type Settings struct {
 	// NoUnsandboxed, when set, is why macOS jobs never run without the
 	// sandbox here, whatever Yes and Terminal say.
 	NoUnsandboxed string
+	// NoSave, when set, is why values are never saved here, whatever Yes
+	// and Terminal say.
+	NoSave string
+	// Store is the saved values' store and why there is none; nil: the
+	// Keychain helper next to runnir (DefaultStore).
+	Store func(ctx context.Context) (headless.Store, string)
 	// Interrupt gets each Ctrl-C.
 	Interrupt <-chan struct{}
 	// Tool is the tool the command calls, and Detach that a local run it
@@ -174,14 +180,17 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 		}
 	}
 	ask, refusal := unsandboxed(settings)
+	store, noStore := storeFor(ctx, settings)
+	save, noSave := saveValues(settings)
 	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: NoBundledAct(settings.BundledAct),
-		Unsandboxed: ask, NoUnsandboxed: refusal})
+		Unsandboxed: ask, NoUnsandboxed: refusal, Store: store, NoStore: noStore, SaveValues: save, NoSave: noSave})
 	connection.Bridge = inProcess{tools: core.Tools(app, settings.Log)}
 	// The run this command starts and follows can be seen and stopped from
 	// other terminals, and keeps its workspace to one run, while it goes.
 	if settings.Tool == mcptools.StartLocalRun {
 		others := headless.New(core, headless.Options{UseInstalledAct: NoBundledAct(settings.BundledAct),
-			NoUnsandboxed: "macOS jobs without the sandbox start only from the terminal that runs `runnir local start`."})
+			NoUnsandboxed: "macOS jobs without the sandbox start only from the terminal that runs `runnir local start`.",
+			Store:         store, NoStore: noStore, NoSave: "Values are saved only from a terminal, with `runnir values set`."})
 		stop, ok := core.ServeLocalRuns(settings.DataDir, others, io.Discard)
 		if !ok && listens(settings.DataDir, server.CLISocketName) {
 			// Another command's Core took the socket first: the run goes there.
