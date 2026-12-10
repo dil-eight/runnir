@@ -1,0 +1,140 @@
+{
+  "about": "What runnir_list_value_sets answers for a workspace, from its workflows, the environments a local run can take and the saved values. The app's WorkspaceValuesModel (RunnirTests/ValueSetsFixtureTests.swift) and the Core's valuesets package (core/internal/valuesets) both answer every case. environments null: ListEnvironments has not answered, the names the jobs give stand in. state: saved, from_repository, missing or not_needed. value: a saved variable's, never a secret's.",
+  "cases": [
+    {
+      "name": "nothing saved",
+      "workflows": [
+        {"id": ".github/workflows/ci.yml", "secrets": ["API_KEY"], "variables": ["REGION"],
+         "jobs": [{"id": "build", "secrets": ["API_KEY"], "variables": ["REGION"]}]}
+      ],
+      "environments": null,
+      "saved": [],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "missing"},
+          {"name": "REGION", "secret": false, "state": "missing"}
+        ]}
+      ]
+    },
+    {
+      "name": "a secret and a variable saved in the Repository",
+      "workflows": [
+        {"id": ".github/workflows/ci.yml", "secrets": ["API_KEY", "TOKEN"], "variables": ["REGION", "ACCOUNT"],
+         "jobs": [{"id": "build", "secrets": ["API_KEY", "TOKEN"], "variables": ["REGION", "ACCOUNT"]}]}
+      ],
+      "environments": null,
+      "saved": [
+        {"name": "TOKEN", "secret": true, "value": "s3cret"},
+        {"name": "REGION", "secret": false, "value": "eu-west-1"}
+      ],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "missing"},
+          {"name": "TOKEN", "secret": true, "state": "saved"},
+          {"name": "ACCOUNT", "secret": false, "state": "missing"},
+          {"name": "REGION", "secret": false, "state": "saved", "value": "eu-west-1"}
+        ]}
+      ]
+    },
+    {
+      "name": "a job deploys to an environment that has its own value",
+      "workflows": [
+        {"id": ".github/workflows/deploy.yml", "secrets": ["API_KEY"], "variables": [],
+         "jobs": [{"id": "deploy", "environment": "production", "secrets": ["API_KEY"], "variables": []}]}
+      ],
+      "environments": null,
+      "saved": [{"name": "API_KEY", "secret": true, "environment": "production", "value": "p"}],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "not_needed"}
+        ]},
+        {"name": "production", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "saved"}
+        ]}
+      ]
+    },
+    {
+      "name": "an environment without its own value takes the Repository's",
+      "workflows": [
+        {"id": ".github/workflows/deploy.yml", "secrets": ["API_KEY"], "variables": ["REGION"],
+         "jobs": [{"id": "deploy", "environment": "production", "secrets": ["API_KEY"], "variables": ["REGION"]}]}
+      ],
+      "environments": null,
+      "saved": [
+        {"name": "API_KEY", "secret": true, "value": "r"},
+        {"name": "REGION", "secret": false, "value": "us-east-1"}
+      ],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "saved"},
+          {"name": "REGION", "secret": false, "state": "saved", "value": "us-east-1"}
+        ]},
+        {"name": "production", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "from_repository"},
+          {"name": "REGION", "secret": false, "state": "from_repository"}
+        ]}
+      ]
+    },
+    {
+      "name": "an expression picks the environment: the job may run in each",
+      "workflows": [
+        {"id": ".github/workflows/deploy.yml", "secrets": ["API_KEY"], "variables": [],
+         "jobs": [{"id": "deploy", "environment_expression": true, "secrets": ["API_KEY"], "variables": []}]}
+      ],
+      "environments": ["staging", "production"],
+      "saved": [{"name": "API_KEY", "secret": true, "environment": "staging", "value": "s"}],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "missing"}
+        ]},
+        {"name": "production", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "missing"}
+        ]},
+        {"name": "staging", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "saved"}
+        ]}
+      ]
+    },
+    {
+      "name": "values saved in an environment no run can take any more",
+      "workflows": [
+        {"id": ".github/workflows/ci.yml", "secrets": ["API_KEY"], "variables": [],
+         "jobs": [{"id": "build", "secrets": ["API_KEY"], "variables": []}]}
+      ],
+      "environments": null,
+      "saved": [{"name": "REGION", "secret": false, "environment": "old", "value": "x"}],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "missing"}
+        ]},
+        {"name": "old", "stale": true, "names": []}
+      ]
+    },
+    {
+      "name": "environments listed by GitHub, in the picker's order",
+      "workflows": [],
+      "environments": ["beta", "Alpha", "zed"],
+      "saved": [],
+      "want": [
+        {"name": "Repository", "stale": false, "names": []},
+        {"name": "Alpha", "stale": false, "names": []},
+        {"name": "beta", "stale": false, "names": []},
+        {"name": "zed", "stale": false, "names": []}
+      ]
+    },
+    {
+      "name": "GitHub lists no environment: a job's own is not a set",
+      "workflows": [
+        {"id": ".github/workflows/deploy.yml", "secrets": ["API_KEY"], "variables": [],
+         "jobs": [{"id": "deploy", "environment": "production", "secrets": ["API_KEY"], "variables": []}]}
+      ],
+      "environments": [],
+      "saved": [],
+      "want": [
+        {"name": "Repository", "stale": false, "names": [
+          {"name": "API_KEY", "secret": true, "state": "missing"}
+        ]}
+      ]
+    }
+  ]
+}
