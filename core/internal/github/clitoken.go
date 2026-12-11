@@ -2,7 +2,9 @@ package github
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -49,9 +51,29 @@ func EnterpriseToken(ctx context.Context, env func(string) string, gh func(ctx c
 
 // RunGh runs the gh on PATH for at most five seconds and returns its
 // standard output. Its diagnostics are dropped: they may quote a host.
+// gh runs without the token variables, so it answers only the sign-ins it
+// stores: given GH_ENTERPRISE_TOKEN, gh returns it for any host, which
+// would make every host look known as GitHub.
 func RunGh(ctx context.Context, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "gh", args...).Output()
+	command := exec.CommandContext(ctx, "gh", args...)
+	command.Env = withoutTokens(os.Environ())
+	out, err := command.Output()
 	return string(out), err
+}
+
+// tokenVariables are the variables gh reads a token from.
+var tokenVariables = []string{"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"}
+
+// withoutTokens is an environment without tokenVariables.
+func withoutTokens(environ []string) []string {
+	out := make([]string, 0, len(environ))
+	for _, entry := range environ {
+		name, _, _ := strings.Cut(entry, "=")
+		if !slices.ContainsFunc(tokenVariables, func(v string) bool { return strings.EqualFold(v, name) }) {
+			out = append(out, entry)
+		}
+	}
+	return out
 }
