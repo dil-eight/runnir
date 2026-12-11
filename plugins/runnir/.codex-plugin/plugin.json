@@ -1,6 +1,6 @@
 {
   "name": "runnir",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Drive Runnir from Codex: read GitHub Actions runs and logs, plan what a pull request or push starts, run workflows locally with act, and fill in the values of local runs.",
   "author": {
     "name": "Runnir",

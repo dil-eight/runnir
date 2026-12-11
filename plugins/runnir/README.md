@@ -9,7 +9,7 @@ Runnir is a macOS app for GitHub Actions. This plugin lets Claude Code or Codex 
 
 Agents act without a click. Runnir asks you in its window only before saving values and before running macOS jobs without the macOS sandbox. Settings › MCP › Allow actions turns every action off; reading keeps working.
 
-The plugin brings two skills: `github-actions` (why a run failed, running locally before a push, acting on GitHub) and `local-run-values`.
+The plugin brings three skills: `github-actions` (why a run failed, running locally before a push, acting on GitHub), `local-run-values`, and `runnir-cli`, which does what `github-actions` does with the `runnir` command when Runnir's tools are not available: without the app, on Linux or Windows. The skill offers to install the command (`brew install dil-eight/tap/runnir-cli`) and runs the install only after you say yes.
 
 ## Install
 
