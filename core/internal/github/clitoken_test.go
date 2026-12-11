@@ -82,3 +82,12 @@ func TestEnterpriseTokensGoOnlyToAKnownHost(t *testing.T) {
 		t.Fatal(token, source)
 	}
 }
+
+// gh returns GH_ENTERPRISE_TOKEN for any host, so it runs without the
+// token variables and answers only its stored sign-ins.
+func TestGhRunsWithoutTokenVariables(t *testing.T) {
+	got := withoutTokens([]string{"PATH=/bin", "GH_TOKEN=a", "GITHUB_TOKEN=b", "GH_ENTERPRISE_TOKEN=c", "GITHUB_ENTERPRISE_TOKEN=d", "GH_HOST=h", "gh_enterprise_token=e"})
+	if strings.Join(got, " ") != "PATH=/bin GH_HOST=h" {
+		t.Fatal(got)
+	}
+}
