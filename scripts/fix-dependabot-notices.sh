@@ -67,7 +67,7 @@ for number in $numbers; do
             cd "$tree"
             scripts/update-notices.sh
             scripts/update-notices.sh -check
-            git add core/internal/licenses/NOTICES.txt licenses/notices.json
+            git add core/internal/licenses/NOTICES.txt licenses/notices.json licenses/act-NOTICES.txt
             git commit --quiet -m "Notices: regenerate for the dependency bump in #$number"
             git push --quiet origin "HEAD:$branch"
         ); then
