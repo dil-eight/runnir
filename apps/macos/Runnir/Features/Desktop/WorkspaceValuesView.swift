@@ -62,6 +62,9 @@ struct WorkspaceValuesView: View {
                         .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
                 .padding(24).frame(maxWidth: 960, alignment: .leading)
+                // The scroll view is as wide as its content: filling the
+                // pane keeps its scroller at the window's edge.
+                .frame(maxWidth: .infinity)
             }
         }
         .task(id: session.workflows) { await model.load(workspaceID: workspaceID, workflows: session.workflows, store: store) }
