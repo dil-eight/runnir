@@ -55,6 +55,10 @@ jobs:
       - name: Unit tests
         run: xcodebuild -project apps/macos/Runnir.xcodeproj -scheme Runnir -destination 'platform=macOS' test -only-testing:RunnirTests
 
+      - name: Keychain helper tests
+        # The CLI's helper is a Swift package of its own, not a target of the project.
+        run: swift test --package-path apps/macos/RunnirKeychain
+
       - name: Static analyzer
         run: xcodebuild -project apps/macos/Runnir.xcodeproj -scheme Runnir -destination 'platform=macOS' analyze
 
