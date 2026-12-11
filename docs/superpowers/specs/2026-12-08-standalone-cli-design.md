@@ -1,6 +1,6 @@
 # Runnir CLI Without The App
 
-Status: design approved on 2026-12-08; parts 1 and 2 of four built: on 2026-12-08 the commands, the choice of Core, headless reading and the GitHub actions ([plan](../plans/2026-12-08-standalone-cli-1-commands.md)), on 2026-12-09 local runs ([plan](../plans/2026-12-09-standalone-cli-2-local-runs.md)); [ADR 0009](../../decisions/0009-standalone-cli.md) says what was tried. The user asked for "отдельно cli которая поставляется через brew без ui" with a skill that installs it, so agents such as Claude Code, Codex and Gemini CLI can use Runnir without the macOS app, and added that it must be cross-platform.
+Status: design approved on 2026-12-08; parts 1 to 3 of four built: on 2026-12-08 the commands, the choice of Core, headless reading and the GitHub actions ([plan](../plans/2026-12-08-standalone-cli-1-commands.md)), on 2026-12-09 local runs ([plan](../plans/2026-12-09-standalone-cli-2-local-runs.md)), on 2026-12-10 saved values, the Keychain helper and the other token sources ([plan](../plans/2026-12-10-standalone-cli-3-values.md)); [ADR 0009](../../decisions/0009-standalone-cli.md) says what was tried. The user asked for "отдельно cli которая поставляется через brew без ui" with a skill that installs it, so agents such as Claude Code, Codex and Gemini CLI can use Runnir without the macOS app, and added that it must be cross-platform.
 
 ## Problem
 
@@ -15,7 +15,7 @@ Everything an agent can do with Runnir today goes through `runnir-core mcp`, a t
 | Data | The standalone CLI uses the app's data folder and cache folder (`~/Library/Application Support/Runnir` on a Mac, the user config folder elsewhere), so an app installed later finds the cache and the local run history. The per-workspace `flock` of ADR 0007 already keeps two writers apart: the later process works from memory and says so |
 | Workspace ids | The Core keeps an index of folder to workspace id in the data folder. The CLI takes a folder's id from it or adds a new one; the app asks the Core for a folder's id when it imports a folder and adopts it. A folder used with the CLI first keeps its database when the app opens it |
 | Which repository | The Git working tree of the current folder, or `--repo PATH`. No registry in standalone mode: `runnir_list_workspaces` answers that one |
-| GitHub token | Read, never stored: `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`, then on a Mac the app's sign-in from the shared Keychain group. Enterprise servers standalone come with the other token sources in part 3 (`GH_ENTERPRISE_TOKEN`, `gh auth token --hostname`); parts 1 and 2 are github.com only |
+| GitHub token | Read, never stored: `GH_TOKEN`, then `GITHUB_TOKEN`, then `gh auth token`, then on a Mac the app's sign-in from the shared Keychain group. For an origin on another host: `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, `gh auth token --hostname HOST`, then the app's sign-in for that server; a token from the environment goes only to a host known as GitHub (the app's server, `GH_HOST`, or one `gh` is signed in to), as with `gh` |
 | Values of local runs | On a Mac the same Keychain items as the app, in a shared access group, read and written through a signed helper. On every system also from files and the environment: `--secret-file`, `--var-file`, `--secret NAME`, `--var NAME=VALUE`; these win over stored values for that run and are never stored |
 | Confirmations | What the app asks in its window (saving values, macOS jobs without the sandbox) the standalone CLI asks in the terminal; `--yes` answers yes; without a terminal and without `--yes` the call is refused. The standalone MCP server has no terminal, so there these calls need `runnir mcp --allow-values` and `--allow-unsandboxed-macos` |
 | Local runs | The start an agent or the command line asks for (workflows and jobs by name, values, blockers) lives in the Core (`localstart`), moved from Swift (`McpLocalRuns.swift`), so the logic is not kept twice. The tools run inside the Core, so it plans and starts with `PrepareLocalRun` and `ConfirmLocalRun` in process; no new call starts a run |
@@ -23,7 +23,7 @@ Everything an agent can do with Runnir today goes through `runnir-core mcp`, a t
 | The window's Run Locally sheet | `LocalRunReviewModel` stays in Swift: it is the state of a sheet a person edits, and it already starts runs through `PrepareLocalRun` and `ConfirmLocalRun` |
 | One run per workspace | The Core's rule, in `ConfirmLocalRun`: a second run of a workspace is refused with the id of the one that goes, whoever asks |
 | Values given for one run | Two arguments of `runnir_start_local_run`, `secrets` and `variables`. They win over saved values, are never stored and never logged. The command line fills them from `--secret-file`, `--var-file`, `--secret NAME` (read from the environment) and `--var NAME=VALUE`. Names the run does not read are left out and listed in the answer |
-| Saved values without the app | None until part 3 (the Keychain helper); `runnir values` comes with it |
+| Saved values without the app | On a Mac through the Keychain helper (part 3); elsewhere `values list` shows names only and `values set` is refused |
 | A detached run without the app | `runnir serve --headless`, a background Core on `cli.sock` in the data folder. While it runs, the local run commands of every folder go to it, so it keeps a workspace to one run. It holds no GitHub token. It exits 10 minutes after its last run ended, or after 60 seconds without a run |
 | Without the sandbox and nobody to ask | Refused: the background Core and a standalone MCP server started without `--allow-unsandboxed-macos` have no terminal |
 | Ctrl-C while a run is followed | Stops the run and waits until its containers are removed; a second Ctrl-C leaves at once. `--detach` leaves the run going |
@@ -44,7 +44,7 @@ One command per tool of the catalog, with the tool's arguments as flags. Text by
 | `runnir prs` | `runnir_list_pull_requests` |
 | `runnir dispatch WORKFLOW [--ref REF] [--input NAME=VALUE]` | `runnir_dispatch_workflow` |
 | `runnir local start [SCENARIO]`, `runnir local get ID [--wait end\|output]`, `runnir local list`, `runnir local stop ID` | the local run tools |
-| `runnir values list`, `runnir values set SET [--from-file FILE] [--secret NAME] [--var NAME=VALUE]` | `runnir_list_value_sets`, `runnir_set_values` |
+| `runnir values list`, `runnir values set SET [--secret-file FILE] [--var-file FILE] [--secret NAME] [--var NAME=VALUE]` (the flags of `local start`, in place of `--from-file`, decided in part 3) | `runnir_list_value_sets`, `runnir_set_values` |
 | `runnir workspaces` | `runnir_list_workspaces` |
 | `runnir mcp [--standalone]` | the MCP server: through the app when it runs, in process otherwise |
 | `runnir runs list` standalone | asks GitHub first unless `--refresh=false`: a Core that lives for one command has no background sync |
@@ -61,7 +61,7 @@ A program reads the data protection keychain only with an application identifier
 - `runnir` itself is signed with Developer ID and the hardened runtime, without entitlements, and notarized, as `runnir-core` is.
 - `RunnirKeychain.app` is a bundle without a window whose main executable is a small Swift tool. It has its own App ID (`com.runnir.cli`; `.dev` and `.local` for those builds), its own Developer ID profile, and the entitlement of a shared access group, `<team>.com.runnir.shared` (`.dev`, `.local`). The archive holds it next to `runnir`; the profile is inside it, so it works without the app.
 - The app takes the same shared group and keeps the values of local runs and its GitHub sign-in there. Values and sign-ins of earlier development builds are entered again; nothing is migrated.
-- The helper speaks JSON over stdin and stdout: list a workspace's keys, read a value, save, remove, read the sign-in. It answers only a parent whose code signature is valid and of its own team (`SecCodeCopyGuestWithAttributes` on the parent's audit token, then a requirement on the team identifier), so another local program cannot read secrets through it. It never writes a value to its diagnostics.
+- The helper speaks JSON over stdin and stdout: list a workspace's keys, read a value, save, remove, read the sign-in. It answers only a parent whose code signature is valid and of its own team (`SecCodeCopyGuestWithAttributes` on the parent's pid, then a requirement on the team identifier; built with the pid, as a pipe gives no audit token of the other end, [ADR 0009](../../decisions/0009-standalone-cli.md)), so another local program cannot read secrets through it. It never writes a value to its diagnostics.
 - The Core's `ValueStore` interface has three implementations: the helper, files and environment, and the app's answers over the bridge. Without the helper (Linux, Windows, an unsigned build) stored values are refused with a sentence that names the file flags.
 
 ## Code
@@ -87,7 +87,7 @@ Four pull requests, one open at a time:
 
 1. Commands, the choice of Core, headless reading and the GitHub actions, the token sources, the folder index, `doctor`.
 2. The start of local runs in the Core, the app switched to it, `runnir local` with `--detach`, file and environment values, the terminal's confirmation and `runnir mcp --allow-unsandboxed-macos`, `doctor`'s act and engine. Built on 2026-12-09.
-3. The Keychain helper, the shared group in the app, `runnir values` and `runnir mcp --allow-values`, the sign-in as a token source, Enterprise servers standalone.
+3. The Keychain helper, the shared group in the app, `runnir values` and `runnir mcp --allow-values`, the sign-in as a token source, Enterprise servers standalone. Built on 2026-12-10.
 4. Release archives, the formula, the skill, the documents.
 
 ## Tests
@@ -99,7 +99,7 @@ Four pull requests, one open at a time:
 
 ## Not Yet Verified
 
-Until built and tried: everything above. The Keychain part needs App IDs and Developer ID profiles for `com.runnir.cli` (three builds), the app's three profiles issued again with the shared group, and the helper's profile as a secret of the `release` environment; until a signed build is tried it is recorded as not yet verified. That a helper bundle in a formula's prefix keeps its profile-backed entitlements when started by a symlinked `runnir` is an assumption to check first in step 3; if it fails, the macOS CLI ships as a cask instead.
+Parts 1 to 3 are built and partly tried by hand; part 4 is not built. The App IDs and Developer ID profiles for `com.runnir.cli` (three builds) exist, and the development build of the app reached the shared group with its profile. Still needed for a release: the helper's profile as a secret of the `release` environment, and the helper built, signed and notarized by the release workflow (part 4); until then a signed release of the helper is not yet verified. Checked in part 3 (2026-12-10): a helper bundle in a formula's prefix keeps its profile-backed entitlements when started by a symlinked `runnir`, so the macOS CLI ships as a formula, not a cask. What part 3 tried by hand and what it did not is in [ADR 0009](../../decisions/0009-standalone-cli.md).
 
 ## Not In This Change
 
