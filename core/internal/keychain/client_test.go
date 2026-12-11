@@ -3,6 +3,7 @@ package keychain
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -39,8 +40,10 @@ func TestAnotherVersionIsAProblem(t *testing.T) {
 }
 
 func TestTheHelperIsFoundNextToTheResolvedExecutable(t *testing.T) {
-	got := helperPathFor("/opt/homebrew/Cellar/runnir/1.0.0/libexec/runnir")
-	if got != "/opt/homebrew/Cellar/runnir/1.0.0/libexec/RunnirKeychain.app/Contents/MacOS/RunnirKeychain" {
+	// In this system's separators: the helper exists only on a Mac, but the
+	// test runs everywhere.
+	got := helperPathFor(filepath.FromSlash("/opt/homebrew/Cellar/runnir/1.0.0/libexec/runnir"))
+	if got != filepath.FromSlash("/opt/homebrew/Cellar/runnir/1.0.0/libexec/RunnirKeychain.app/Contents/MacOS/RunnirKeychain") {
 		t.Fatal(got)
 	}
 }
