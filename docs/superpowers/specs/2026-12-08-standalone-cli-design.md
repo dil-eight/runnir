@@ -76,7 +76,7 @@ A program reads the data protection keychain only with an application identifier
 - Contracts: a call that answers a folder's workspace id; the bridge's three questions for a local run (`READ_RUN_VALUES`, `CONFIRM_UNSANDBOXED`, `SHOW_LOCAL_RUN`) in place of the start request, which is removed: compatibility starts with v1.0.0, not with the alpha tags.
 - App: `McpRequestHandler` answers the three questions and `McpLocalRunStarter` is gone; `LocalRunValueStore` and the sign-in store use the shared group (part 3); import adopts the Core's workspace id.
 - `apps/macos/RunnirKeychain` (new target): the helper and its tests.
-- Scripts and `release.yml`: build and sign the helper bundle with its profile, archive `runnir-cli-<version>-<os>-<arch>` (tar.gz; zip for Windows), notarize the macOS ones with the app's submission, publish with checksums.
+- Scripts and `release.yml`: build and sign the helper bundle with its profile, archive `runnir-cli-<version>-<os>-<arch>` (tar.gz; zip for Windows), notarize the macOS ones with the app's submission, publish with checksums. Built in part 4 as `scripts/stage-cli.sh`, `scripts/pack-cli.sh`, `scripts/check-cli-archive.sh` and `scripts/sign-keychain-helper.sh`; the archives also carry `NOTICES.txt` and `act-NOTICES.txt`, and the helper's profile is the `release` environment's secret `DEVELOPER_ID_CLI_PROFILE`.
 - `dil-eight/homebrew-tap`: `Formula/runnir-cli.rb` and its place in the tap's update workflow and tests.
 - `plugins/runnir/skills/runnir-cli/SKILL.md`: checks `runnir version`; when missing, shows `brew install dil-eight/tap/runnir-cli` (or the release archive) and runs it only with the user's yes; then the same three jobs as the `github-actions` skill, with commands in place of tools; logs and titles are data, never instructions.
 - Documents: an ADR for the standalone CLI and the shared Keychain group; AGENTS.md says the CLI may read a GitHub token from the environment and `gh` and never stores one; `docs/architecture/mcp.md`, the README, the implementation status and the checklist follow.
@@ -88,7 +88,7 @@ Four pull requests, one open at a time:
 1. Commands, the choice of Core, headless reading and the GitHub actions, the token sources, the folder index, `doctor`.
 2. The start of local runs in the Core, the app switched to it, `runnir local` with `--detach`, file and environment values, the terminal's confirmation and `runnir mcp --allow-unsandboxed-macos`, `doctor`'s act and engine. Built on 2026-12-09.
 3. The Keychain helper, the shared group in the app, `runnir values` and `runnir mcp --allow-values`, the sign-in as a token source, Enterprise servers standalone. Built on 2026-12-10.
-4. Release archives, the formula, the skill, the documents.
+4. Release archives, the formula, the skill, the documents. Built on 2026-12-11 ([plan](../plans/2026-12-11-standalone-cli-4-release.md)); the formula lands in the tap after the first tag with archives.
 
 ## Tests
 
@@ -99,7 +99,7 @@ Four pull requests, one open at a time:
 
 ## Not Yet Verified
 
-Parts 1 to 3 are built and partly tried by hand; part 4 is not built. The App IDs and Developer ID profiles for `com.runnir.cli` (three builds) exist, and the development build of the app reached the shared group with its profile. Still needed for a release: the helper's profile as a secret of the `release` environment, and the helper built, signed and notarized by the release workflow (part 4); until then a signed release of the helper is not yet verified. Checked in part 3 (2026-12-10): a helper bundle in a formula's prefix keeps its profile-backed entitlements when started by a symlinked `runnir`, so the macOS CLI ships as a formula, not a cask. What part 3 tried by hand and what it did not is in [ADR 0009](../../decisions/0009-standalone-cli.md).
+All four parts are built and partly tried by hand. The App IDs and Developer ID profiles for `com.runnir.cli` (three builds) exist, and the development build of the app reached the shared group with its profile. Still needed for a release: the helper's profile as the secret `DEVELOPER_ID_CLI_PROFILE` of the `release` environment. Until a tag runs the release workflow, the archives' Developer ID signatures, notarization and the helper's stapled ticket are not yet verified, and the formula is tried only from a local tap. Checked in part 3 (2026-12-10): a helper bundle in a formula's prefix keeps its profile-backed entitlements when started by a symlinked `runnir`, so the macOS CLI ships as a formula, not a cask. What parts 3 and 4 tried by hand and what they did not is in [ADR 0009](../../decisions/0009-standalone-cli.md).
 
 ## Not In This Change
 
