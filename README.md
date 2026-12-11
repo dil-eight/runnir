@@ -124,6 +124,8 @@ brew install --cask dil-eight/tap/runnir
 
 First steps are in [Getting started](https://www.runnir.com/docs/getting-started).
 
+**Command line:** `runnir`, which also works without the app and on Linux and Windows ([ADR 0009](docs/decisions/0009-standalone-cli.md)), will come as release archives and as `brew install dil-eight/tap/runnir-cli` from the first release that publishes them; none has yet. Until then, build it from `core/cmd/runnir`.
+
 ## Build from source
 
 You need macOS 15+, Xcode 27+ and Go 1.27+.
