@@ -12,6 +12,10 @@ on:
       - "scripts/generate-contracts.sh"
       - "apps/macos/Runnir/IPC/Generated/**"
       - "third_party/act/**"
+      - "licenses/**"
+      - "scripts/stage-cli.sh"
+      - "scripts/pack-cli.sh"
+      - "scripts/check-cli-archive.sh"
       - ".github/workflows/core.yml"
   pull_request:
     paths: *core-inputs
@@ -84,6 +88,29 @@ jobs:
           suffix=""
           if [ "$GOOS" = windows ]; then suffix=".exe"; fi
           go build -trimpath -o "../build/runnir-${GOOS}-${GOARCH}${suffix}" ./cmd/runnir
+
+  cli-archive:
+    # The archive release.yml publishes for Linux, built, checked and run
+    # here so the scripts keep working between tags. Not uploaded.
+    if: github.event_name != 'schedule'
+    name: CLI archive (linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache: false
+      - name: Build, check and run the archive
+        run: |
+          archive=$(scripts/pack-cli.sh "$(scripts/stage-cli.sh 0.0.0-ci dev linux amd64 build/archives)")
+          scripts/check-cli-archive.sh "$archive"
+          mkdir build/extracted
+          tar -xzf "$archive" -C build/extracted
+          folder=build/extracted/runnir-cli-0.0.0-ci-linux-amd64
+          "$folder/runnir" version | grep -F '"version":"0.0.0-ci"'
+          "$folder/act" --version
 
   contracts:
     # The weekly run only rescans for vulnerabilities.
