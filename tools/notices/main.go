@@ -4,7 +4,8 @@
 //	licenses/notices.json                the app's Settings › About
 //	licenses/Runnir-LICENSE.txt          View License in the app
 //	core/internal/licenses/LICENSE       `runnir licenses`
-//	core/internal/licenses/NOTICES.txt   `runnir licenses`, the release asset
+//	core/internal/licenses/NOTICES.txt   `runnir licenses`, the CLI archives
+//	licenses/act-NOTICES.txt             act in the CLI archives
 //
 // Run it from the repository root, as scripts/update-notices.sh does. -check
 // writes nothing and fails when a file would change.
@@ -134,8 +135,13 @@ func outputs(root string, c catalog) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	act, err := renderText(c, "act", "act")
+	if err != nil {
+		return nil, err
+	}
 	return map[string][]byte{
 		"licenses/notices.json":              notices,
+		"licenses/act-NOTICES.txt":           act,
 		"licenses/Runnir-LICENSE.txt":        license,
 		"core/internal/licenses/LICENSE":     license,
 		"core/internal/licenses/NOTICES.txt": core,

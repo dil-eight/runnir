@@ -186,3 +186,22 @@ func TestOutputIsDeterministicAndStoresATextOnce(t *testing.T) {
 		t.Errorf("text:\n%s", text)
 	}
 }
+
+func TestOutputsHoldActsNoticesForTheCLIArchive(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "LICENSE"), []byte("license"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	catalog := build([]group{
+		{Name: "Runnir Core", Components: []component{{Name: "a.example/core", Version: "v1", License: "MIT", Source: "s1", files: []file{{text: mitText}}}}},
+		{Name: "act", Components: []component{{Name: "b.example/act", Version: "v2", License: "Apache-2.0", Source: "s2", files: []file{{text: apacheText}}}}},
+	})
+	files, err := outputs(root, catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	act := string(files["licenses/act-NOTICES.txt"])
+	if !strings.Contains(act, "b.example/act v2 (Apache-2.0)") || strings.Contains(act, "a.example/core") {
+		t.Errorf("act-NOTICES.txt:\n%s", act)
+	}
+}
