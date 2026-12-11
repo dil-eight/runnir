@@ -223,7 +223,7 @@
       "components": [
         {
           "name": "Go",
-          "version": "1.27.4",
+          "version": "1.27.5",
           "license": "BSD-3-Clause",
           "source": "https://go.dev/dl/",
           "texts": [
@@ -369,9 +369,9 @@
         },
         {
           "name": "golang.org/x/net",
-          "version": "v0.61.0",
+          "version": "v0.64.0",
           "license": "BSD-3-Clause",
-          "source": "https://proxy.golang.org/golang.org/x/net/@v/v0.61.0.zip",
+          "source": "https://proxy.golang.org/golang.org/x/net/@v/v0.64.0.zip",
           "texts": [
             "22975ebe4136"
           ]
@@ -396,9 +396,9 @@
         },
         {
           "name": "golang.org/x/text",
-          "version": "v0.43.0",
+          "version": "v0.44.0",
           "license": "BSD-3-Clause",
-          "source": "https://proxy.golang.org/golang.org/x/text/@v/v0.43.0.zip",
+          "source": "https://proxy.golang.org/golang.org/x/text/@v/v0.44.0.zip",
           "texts": [
             "22975ebe4136"
           ]
@@ -481,7 +481,7 @@
       "components": [
         {
           "name": "Go",
-          "version": "1.27.4",
+          "version": "1.27.5",
           "license": "BSD-3-Clause",
           "source": "https://go.dev/dl/",
           "texts": [
