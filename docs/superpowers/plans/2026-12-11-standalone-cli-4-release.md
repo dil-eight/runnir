@@ -282,6 +282,12 @@ class RunnirCli < Formula
   version "0.0.0-test"
   license "Apache-2.0"
 
+  livecheck do
+    url :stable
+    regex(/^v?(\d+(?:\.\d+)+(?:-(?:alpha|beta)\.\d+)?)$/i)
+    strategy :git
+  end
+
   on_macos do
     on_arm do
       url "https://github.com/dil-eight/runnir/releases/download/v#{version}/runnir-cli-#{version}-darwin-arm64.tar.gz"
@@ -304,12 +310,6 @@ class RunnirCli < Formula
     end
   end
 
-  livecheck do
-    url "https://github.com/dil-eight/runnir.git"
-    regex(/^v?(\d+(?:\.\d+)+(?:-(?:alpha|beta)\.\d+)?)$/i)
-    strategy :git
-  end
-
   def install
     libexec.install Dir["*"]
     bin.install_symlink libexec/"runnir"
@@ -321,7 +321,7 @@ class RunnirCli < Formula
 end
 ```
 
-The `<…>` values are filled from the checksums file of the archives under test; the release's formula has real values.
+The `<…>` values are filled from the checksums file of the archives under test; the release's formula has real values. `livecheck` comes before `on_macos` and uses `url :stable`, as `brew style` requires; the Git strategy reads the tags of the repository the release URL names.
 
 - [ ] **Step 2: Try it locally.** Point the darwin-arm64 `url` at `file://$PWD/build/cli4/archives/runnir-cli-0.0.0-test-darwin-arm64.tar.gz` (dev-signed `runnir` and helper from Task 2), put the formula into a local tap (`brew tap-new --no-git runnir/test`, copy it into that tap's `Formula/`), then `brew install runnir/test/runnir-cli`, `brew test runnir/test/runnir-cli`, `brew style runnir/test`, and in this repository `runnir values list` through `$(brew --prefix)/bin/runnir`: it reaches the helper. Then `brew uninstall runnir/test/runnir-cli` and `brew untap runnir/test`.
 
