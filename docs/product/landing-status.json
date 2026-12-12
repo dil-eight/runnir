@@ -10,10 +10,12 @@
     "notifications",
     "GitHub Enterprise servers",
     "a guided GitHub token setup and explained empty states for repositories without runs",
-    "staying signed in when GitHub's access token expires"
+    "staying signed in when GitHub's access token expires",
+    "the runnir command line on a Mac, with or without the app"
   ],
   "planned": [
     "automatic updates",
+    "a Homebrew formula for the command line",
     "local runs checked with the full GitHub runner images"
   ]
 }
