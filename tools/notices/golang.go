@@ -16,16 +16,13 @@ import (
 
 type target struct{ goos, goarch string }
 
-// coreTargets are the platforms the release builds the Core for; actTargets
-// those the app builds act for.
-var (
-	coreTargets = []target{
-		{"darwin", "arm64"}, {"darwin", "amd64"},
-		{"linux", "arm64"}, {"linux", "amd64"},
-		{"windows", "arm64"}, {"windows", "amd64"},
-	}
-	actTargets = []target{{"darwin", "arm64"}, {"darwin", "amd64"}}
-)
+// releaseTargets are the platforms the release builds the Core and act for:
+// the app's on macOS and the CLI archives' on every one of them.
+var releaseTargets = []target{
+	{"darwin", "arm64"}, {"darwin", "amd64"},
+	{"linux", "arm64"}, {"linux", "amd64"},
+	{"windows", "arm64"}, {"windows", "amd64"},
+}
 
 type goModule struct {
 	Path    string
