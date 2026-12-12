@@ -100,13 +100,13 @@ func collect(root, checkouts string, overrides map[string]override) ([]group, er
 	}
 	app, e := swiftComponents(root, checkouts, overrides)
 	errs = append(errs, e...)
-	coreModules, err := linkedModules(filepath.Join(root, "core"), "./cmd/runnir", coreTargets)
+	coreModules, err := linkedModules(filepath.Join(root, "core"), "./cmd/runnir", releaseTargets)
 	if err != nil {
 		return nil, err
 	}
 	core, e := goComponents(coreModules, overrides)
 	errs = append(errs, e...)
-	actModules, err := linkedModules(filepath.Join(root, "third_party/act"), "github.com/nektos/act", actTargets)
+	actModules, err := linkedModules(filepath.Join(root, "third_party/act"), "github.com/nektos/act", releaseTargets)
 	if err != nil {
 		return nil, err
 	}
