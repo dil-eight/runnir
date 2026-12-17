@@ -13,6 +13,15 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// event is a line of ions's JSON stream about a job.
+func event(kind, job string, fields ...string) string {
+	line := `{"kind":"` + kind + `","job":"` + job + `","key":"` + job + `"`
+	for i := 0; i+1 < len(fields); i += 2 {
+		line += `,"` + fields[i] + `":"` + fields[i+1] + `"`
+	}
+	return line + "}"
+}
+
 // onePlan is a run of one lane, ci.yml, with every job given ticked.
 func onePlan(jobs ...JobPlan) Plan {
 	for i := range jobs {
@@ -23,7 +32,7 @@ func onePlan(jobs ...JobPlan) Plan {
 
 // newRun creates a run of ci.yml's lint and test, its lane started.
 func newRun(o *Outputs, id string) {
-	o.Create(id, "repo", onePlan(JobPlan{ID: "lint", Support: Supported}, JobPlan{ID: "test", Support: Supported}), "0.2.89", false, "OrbStack")
+	o.Create(id, "repo", onePlan(JobPlan{ID: "lint", Support: Supported}, JobPlan{ID: "test", Support: Supported}), "v0.1.0", "OrbStack")
 	o.startLane(id, "ci.yml", time.Now())
 }
 
@@ -55,10 +64,10 @@ func TestEachJobKeepsItsOwnNewestLines(t *testing.T) {
 	newRun(o, "e1")
 	o.update("e1", func(r *run) {
 		for i := 1; i <= 3; i++ {
-			r.consume(fmt.Sprintf(`{"jobID":"lint","job":"CI/lint","msg":"lint %d"}`, i), time.Now(), false)
+			r.consume(event("log", "lint", "line", fmt.Sprintf("lint %d", i)), time.Now(), false)
 		}
 		for i := 1; i <= MaxLines+10; i++ {
-			r.consume(fmt.Sprintf(`{"jobID":"test","job":"CI/test","msg":"test %d"}`, i), time.Now(), false)
+			r.consume(event("log", "test", "line", fmt.Sprintf("test %d", i)), time.Now(), false)
 		}
 	})
 	snap, _ := o.Since("e1", 0)
@@ -74,7 +83,7 @@ func TestEachJobKeepsItsOwnNewestLines(t *testing.T) {
 			lint = append(lint, line.Text)
 		}
 	}
-	if strings.Join(lint, ",") != "[CI/lint] lint 1,[CI/lint] lint 2,[CI/lint] lint 3" {
+	if strings.Join(lint, ",") != "[lint]   | lint 1,[lint]   | lint 2,[lint]   | lint 3" {
 		t.Fatalf("lint lines = %q", lint)
 	}
 	// Only the noisy job's lines were dropped: reading after them loses nothing.
@@ -85,33 +94,33 @@ func TestEachJobKeepsItsOwnNewestLines(t *testing.T) {
 }
 
 // The Core says whose lines were dropped after the sequence asked, so a job
-// that lost nothing is not said to: act's own messages count as a job with
+// that lost nothing is not said to: ions's own messages count as a job with
 // no id, and a job of another workflow with the same id is another job.
 func TestDroppedLinesNameTheirJobs(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
 	o.update("e1", func(r *run) {
-		// act's own messages: 1 to MaxLines+2, the first 2 dropped.
+		// ions's own messages: 1 to MaxLines+2, the first 2 dropped.
 		for i := 1; i <= MaxLines+2; i++ {
-			r.consume(fmt.Sprintf("act %d", i), time.Now(), false)
+			r.consume(fmt.Sprintf("ions %d", i), time.Now(), false)
 		}
 		// test: the next MaxLines+5, the first 5 dropped.
 		for i := 1; i <= MaxLines+5; i++ {
-			r.consume(fmt.Sprintf(`{"jobID":"test","job":"CI/test","msg":"test %d"}`, i), time.Now(), false)
+			r.consume(event("log", "test", "line", fmt.Sprintf("test %d", i)), time.Now(), false)
 		}
-		r.consume(`{"jobID":"lint","job":"CI/lint","msg":"lint"}`, time.Now(), false)
+		r.consume(event("log", "lint", "line", "lint"), time.Now(), false)
 	})
 	o.startLane("e1", "release.yml", time.Now())
 	o.update("e1", func(r *run) {
-		r.consume(`{"jobID":"test","job":"Release/test","msg":"test"}`, time.Now(), false)
+		r.consume(event("log", "test", "line", "test"), time.Now(), false)
 	})
-	act, test := LineSource{Workflow: "ci.yml"}, LineSource{Workflow: "ci.yml", JobID: "test"}
+	own, test := LineSource{Workflow: "ci.yml"}, LineSource{Workflow: "ci.yml", JobID: "test"}
 	for _, c := range []struct {
 		after uint64
 		want  []LineSource
 	}{
-		{0, []LineSource{act, test}},
-		{1, []LineSource{act, test}},
+		{0, []LineSource{own, test}},
+		{1, []LineSource{own, test}},
 		{2, []LineSource{test}},
 		{MaxLines + 6, []LineSource{test}},
 		{MaxLines + 7, nil},
@@ -142,10 +151,10 @@ func TestLongLinesAreCutOnACharacterBoundary(t *testing.T) {
 func TestOutputIsAlwaysValidUTF8(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
-	o.update("e1", func(r *run) { r.consume("act \xe2\x9c said", time.Now(), true) })
+	o.update("e1", func(r *run) { r.consume("ions \xe2\x9c said", time.Now(), true) })
 	o.Observe(events.Event{ExecutionID: "e1", ExecutionState: corev1.ExecutionState_EXECUTION_STATE_FAILED, Message: "failed \xff"})
 	snap, _ := o.Since("e1", 0)
-	if snap.Lines[0].Text != "act � said" || snap.Message != "failed �" {
+	if snap.Lines[0].Text != "ions � said" || snap.Message != "failed �" {
 		t.Fatalf("line = %q, message = %q", snap.Lines[0].Text, snap.Message)
 	}
 	if _, err := proto.Marshal(&corev1.LocalRunLine{Text: snap.Lines[0].Text}); err != nil {
@@ -157,7 +166,7 @@ func TestFinishedRunMarksJobsThatNeverEnded(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
 	o.Observe(events.Event{ExecutionID: "e1", ExecutionState: corev1.ExecutionState_EXECUTION_STATE_RUNNING})
-	o.update("e1", func(r *run) { r.consume(`{"jobID":"lint","job":"CI/lint","msg":"start"}`, time.Now(), false) })
+	o.update("e1", func(r *run) { r.consume(event("job.started", "lint"), time.Now(), false) })
 	o.Observe(events.Event{ExecutionID: "e1", ExecutionState: corev1.ExecutionState_EXECUTION_STATE_CANCELLED})
 	snap, _ := o.Since("e1", 0)
 	if snap.Phase != PhaseFinished || snap.State != corev1.ExecutionState_EXECUTION_STATE_CANCELLED || snap.StartedAt.IsZero() || snap.FinishedAt.IsZero() {
@@ -168,24 +177,25 @@ func TestFinishedRunMarksJobsThatNeverEnded(t *testing.T) {
 	}
 }
 
-func TestSkippedPlatformAndUnknownJobs(t *testing.T) {
+func TestUnsupportedAndUnknownJobs(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
 	o.update("e1", func(r *run) {
-		r.consume(`{"jobID":"test","job":"CI/test","msg":"🚧  Skipping unsupported platform -- Try running with `+"`-P macos-latest=...`"+`"}`, time.Now(), false)
-		r.consume(`{"jobID":"called","job":"CI/called","msg":"hello"}`, time.Now(), false)
-		r.consume(`{"level":"error","msg":"Error: boom"}`, time.Now(), true)
+		r.consume(event("job.finished", "test", "conclusion", "not_supported", "detail", "runs-on macos-latest"), time.Now(), false)
+		r.consume(event("job.started", "called"), time.Now(), false)
+		r.consume(`{"kind":"annotation","level":"error","message":"boom"}`, time.Now(), false)
 		r.consume(`{"msg": 5}`, time.Now(), false)
 	})
 	snap, _ := o.Since("e1", 0)
-	if snap.Jobs[1].State != JobSkipped || len(snap.Jobs) != 3 || snap.Jobs[2].ID != "called" || snap.Jobs[2].State != JobRunning {
+	if snap.Jobs[1].State != JobUnsupported || snap.Jobs[1].Reason != "runs-on macos-latest" || len(snap.Jobs) != 3 ||
+		snap.Jobs[2].ID != "called" || snap.Jobs[2].State != JobRunning {
 		t.Fatalf("jobs = %+v", snap.Jobs)
 	}
-	if !snap.Lines[2].Error || snap.Lines[2].Text != "Error: boom" {
-		t.Fatalf("error line = %+v", snap.Lines[2])
+	if !snap.Lines[1].Error || snap.Lines[1].Text != "error: boom" {
+		t.Fatalf("error line = %+v", snap.Lines[1])
 	}
-	if snap.Lines[3].Text != `{"msg": 5}` {
-		t.Fatalf("unreadable JSON line = %+v", snap.Lines[3])
+	if snap.Lines[2].Text != `{"msg": 5}` {
+		t.Fatalf("unreadable JSON line = %+v", snap.Lines[2])
 	}
 }
 
@@ -210,25 +220,27 @@ func TestJobsStoppedOnRequestAreCancelledNotFailed(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
 	o.update("e1", func(r *run) {
-		r.consume(`{"jobID":"lint","job":"CI/lint","msg":"start"}`, time.Now(), false)
+		r.consume(event("job.started", "lint"), time.Now(), false)
 		r.snap.Phase = PhaseStopping
-		r.consume(`{"jobID":"lint","job":"CI/lint","jobResult":"failure","msg":"Job failed"}`, time.Now(), false)
+		r.consume(event("job.finished", "lint", "conclusion", "cancelled"), time.Now(), false)
 	})
 	if snap, _ := o.Since("e1", 0); snap.Jobs[0].State != JobCancelled {
 		t.Fatalf("jobs = %+v", snap.Jobs)
 	}
 }
 
-func TestOnlyErrorLinesOnStandardErrorAreErrors(t *testing.T) {
+// ions writes to standard error only when it cannot run, so what it writes
+// there is an error; on standard output only failures are.
+func TestStandardErrorLinesAreErrors(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
 	o.update("e1", func(r *run) {
-		r.consume("Using docker host 'unix:///var/run/docker.sock', and daemon socket '-'", time.Now(), true)
-		r.consume("Error: Job 'lint' failed", time.Now(), true)
-		r.consume(`time="2026-10-20" level=error msg="boom"`, time.Now(), true)
+		r.consume("ions: --platform must be LABEL=IMAGE", time.Now(), true)
+		r.consume(event("step.finished", "lint", "conclusion", "success"), time.Now(), false)
+		r.consume(event("job.finished", "lint", "conclusion", "failure"), time.Now(), false)
 	})
 	snap, _ := o.Since("e1", 0)
-	if snap.Lines[0].Error || !snap.Lines[1].Error || !snap.Lines[2].Error {
+	if !snap.Lines[0].Error || snap.Lines[1].Error || !snap.Lines[2].Error {
 		t.Fatalf("lines = %+v", snap.Lines)
 	}
 }
@@ -236,17 +248,17 @@ func TestOnlyErrorLinesOnStandardErrorAreErrors(t *testing.T) {
 func TestBilledMinutesRoundEachJobUp(t *testing.T) {
 	o := NewOutputs()
 	o.Create("e1", "repo", onePlan(JobPlan{ID: "lint", Support: Supported}, JobPlan{ID: "test", Support: Supported},
-		JobPlan{ID: "quick", Support: Supported}, JobPlan{ID: "macos", Support: Unsupported}, JobPlan{ID: "never", Support: Supported}), "0.2.89", false, "OrbStack")
+		JobPlan{ID: "quick", Support: Supported}, JobPlan{ID: "macos", Support: Unsupported}, JobPlan{ID: "never", Support: Supported}), "v0.1.0", "OrbStack")
 	o.startLane("e1", "ci.yml", time.Now())
 	start := time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC)
 	o.Observe(events.Event{ExecutionID: "e1", ExecutionState: corev1.ExecutionState_EXECUTION_STATE_RUNNING})
 	o.update("e1", func(r *run) {
-		r.consume(`{"jobID":"lint","msg":"start"}`, start, false)
-		r.consume(`{"jobID":"test","msg":"start"}`, start, false)
-		r.consume(`{"jobID":"quick","msg":"start"}`, start, false)
-		r.consume(`{"jobID":"lint","jobResult":"success","msg":"done"}`, start.Add(61*time.Second), false)
-		r.consume(`{"jobID":"test","jobResult":"failure","msg":"done"}`, start.Add(3*time.Minute), false)
-		r.consume(`{"jobID":"quick","jobResult":"success","msg":"done"}`, start, false)
+		r.consume(event("job.started", "lint"), start, false)
+		r.consume(event("job.started", "test"), start, false)
+		r.consume(event("job.started", "quick"), start, false)
+		r.consume(event("job.finished", "lint", "conclusion", "success"), start.Add(61*time.Second), false)
+		r.consume(event("job.finished", "test", "conclusion", "failure"), start.Add(3*time.Minute), false)
+		r.consume(event("job.finished", "quick", "conclusion", "success"), start, false)
 	})
 	if got := o.BilledMinutes("e1"); got != 0 {
 		t.Fatalf("a run still going counted %d", got)
@@ -267,19 +279,19 @@ func TestSummaryOfAFinishedRun(t *testing.T) {
 	plan.Lanes = append(plan.Lanes,
 		Lane{WorkflowID: "core.yml", Kind: Direct, Event: "push", Jobs: []JobPlan{{ID: "lint", Name: "Lint", Support: Supported, Selected: true}, {ID: "slow", Support: Supported}}},
 		Lane{WorkflowID: "notify.yml", Kind: Chained, Event: "workflow_run", After: "core.yml", Jobs: []JobPlan{{ID: "tell", Support: Supported, Selected: true}}})
-	o.Create("e1", "repo", plan, "0.2.89", false, "OrbStack")
+	o.Create("e1", "repo", plan, "v0.1.0", "OrbStack")
 	start := time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC)
 	o.Observe(events.Event{ExecutionID: "e1", ExecutionState: corev1.ExecutionState_EXECUTION_STATE_RUNNING})
 	o.startLane("e1", "ci.yml", start)
 	o.update("e1", func(r *run) {
-		r.consume(`{"jobID":"lint","msg":"start"}`, start, false)
-		r.consume(`{"jobID":"lint","jobResult":"success","msg":"done"}`, start.Add(90*time.Second), false)
+		r.consume(event("job.started", "lint"), start, false)
+		r.consume(event("job.finished", "lint", "conclusion", "success"), start.Add(90*time.Second), false)
 	})
 	o.finishLane("e1", "ci.yml", start.Add(95*time.Second))
 	o.startLane("e1", "core.yml", start.Add(100*time.Second))
 	o.update("e1", func(r *run) {
-		r.consume(`{"jobID":"lint","msg":"start"}`, start.Add(100*time.Second), false)
-		r.consume(`{"jobID":"lint","jobResult":"failure","msg":"done"}`, start.Add(130*time.Second), false)
+		r.consume(event("job.started", "lint"), start.Add(100*time.Second), false)
+		r.consume(event("job.finished", "lint", "conclusion", "failure"), start.Add(130*time.Second), false)
 	})
 	o.finishLane("e1", "core.yml", start.Add(130*time.Second))
 	o.skipLane("e1", "notify.yml", "Not run: core.yml did not succeed")
@@ -318,7 +330,7 @@ func TestRecentRunsKeepWhoStartedThem(t *testing.T) {
 	o := NewOutputs()
 	newRun(o, "e1")
 	newRun(o, "e2")
-	o.Create("e3", "other", onePlan(JobPlan{ID: "lint", Support: Supported}), "0.2.89", false, "OrbStack")
+	o.Create("e3", "other", onePlan(JobPlan{ID: "lint", Support: Supported}), "v0.1.0", "OrbStack")
 	o.MarkStartedBy("e2", "claude-code")
 	o.update("e1", func(r *run) { r.consume("line", time.Now(), false) })
 	recent := o.Recent("repo")

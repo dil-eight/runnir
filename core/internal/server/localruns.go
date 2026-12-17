@@ -38,8 +38,7 @@ type toolChecker interface {
 type localRunApproval struct {
 	RepositoryID  string
 	Spec          *localrun.Spec
-	ActVersion    string
-	Installed     bool
+	IonsVersion   string
 	EngineName    string
 	EngineContext string
 }
@@ -85,10 +84,8 @@ func (s *service) PrepareLocalRun(ctx context.Context, request *corev1.PrepareLo
 	if err := ctx.Err(); err != nil {
 		return nil, status.FromContextError(err).Err()
 	}
-	useInstalled := request.GetUseInstalledAct()
-	act, actSource := report.Act(useInstalled)
 	var imagePresent func(string) bool
-	if report.Ready(useInstalled) {
+	if report.Ready() {
 		imagePresent = func(reference string) bool {
 			return s.tools.ImagePresent(ctx, report.DockerCLI.Path, report.Engine.Endpoint, reference)
 		}
@@ -99,7 +96,7 @@ func (s *service) PrepareLocalRun(ctx context.Context, request *corev1.PrepareLo
 	plan, err := localrun.NewPlan(localrun.Request{
 		Scenarios: setup.scenarios, Scenario: setup.chosen, Lanes: lanes, Chosen: len(selection) > 0,
 		HostUnsandboxed: request.GetHostUnsandboxed(),
-	}, report, useInstalled, imagePresent, limits)
+	}, report, imagePresent, limits)
 	switch {
 	case errors.Is(err, localrun.ErrUnknownJob):
 		return nil, status.Error(codes.NotFound, "a ticked job is not in its workflow; review the run again")
@@ -141,7 +138,7 @@ func (s *service) PrepareLocalRun(ctx context.Context, request *corev1.PrepareLo
 	plan.LimitWarnings = localrun.Warnings(limits, ceiling, own)
 	plan.LimitNote = localrun.Note(ceiling, report.Engine.Name, own)
 
-	// act fetches actions from the Enterprise server the repository is on.
+	// ions fetches actions from the Enterprise server the repository is on.
 	instance := ""
 	if account, ok := s.accounts.ForHost(info.OriginHost); ok && account.Server.ID != "" {
 		instance = account.Server.WebHost
@@ -153,11 +150,11 @@ func (s *service) PrepareLocalRun(ctx context.Context, request *corev1.PrepareLo
 	}
 	approved := localRunApproval{
 		RepositoryID: info.ID,
-		ActVersion:   act.Version, Installed: actSource == tools.ActInstalled,
-		EngineName: report.Engine.Name, EngineContext: report.Engine.Context,
+		IonsVersion:  report.Ions.Version,
+		EngineName:   report.Engine.Name, EngineContext: report.Engine.Context,
 		Spec: &localrun.Spec{
-			ActPath: act.Path, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint,
-			UserHome: s.home, RepositoryPath: info.Path, Plan: plan, CacheDir: s.actCache, GitHubInstance: instance,
+			IonsPath: report.Ions.Path, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint,
+			UserHome: s.home, RepositoryPath: info.Path, Plan: plan, CacheDir: s.ionsCache, GitHubInstance: instance,
 			HostNode: node, ConcurrentJobs: localrun.HostConcurrentJobs(),
 		},
 	}
@@ -379,10 +376,10 @@ func runValues(kind string, values map[string]string, names []string) (map[strin
 	return out, nil
 }
 
-// valuesSupported refuses values where act cannot get them (Windows).
+// valuesSupported refuses values where ions cannot get them (Windows).
 func valuesSupported(passesValues bool, request *corev1.ConfirmLocalRunRequest) error {
 	if !passesValues && (len(request.GetSecrets()) > 0 || len(request.GetVariables()) > 0) {
-		return status.Error(codes.FailedPrecondition, "secrets and variables reach act only on macOS and Linux")
+		return status.Error(codes.FailedPrecondition, "secrets and variables reach ions only on macOS and Linux")
 	}
 	return nil
 }
@@ -407,7 +404,7 @@ func (s *service) ConfirmLocalRun(_ context.Context, request *corev1.ConfirmLoca
 	if err != nil {
 		return nil, rpcError(err)
 	}
-	// act runs copies of the files made at the review, so each must still be
+	// ions runs copies of the files made at the review, so each must still be
 	// the file the user reviewed.
 	plan := approved.Spec.Plan
 	var workflows []string
@@ -437,9 +434,9 @@ func (s *service) ConfirmLocalRun(_ context.Context, request *corev1.ConfirmLoca
 	// Recorded before it starts, so the run's events are written after it.
 	s.workspaces.RecordLocalRun(info.ID, store.LocalRun{
 		ExecutionID: id, Scenario: plan.Scenario.Title(), Workflows: workflows,
-		StartedAt: time.Now(), State: store.LocalQueued, ActVersion: approved.ActVersion, Engine: approved.EngineName,
+		StartedAt: time.Now(), State: store.LocalQueued, IonsVersion: approved.IonsVersion, Engine: approved.EngineName,
 	})
-	s.localOutputs.Create(id, info.ID, plan, approved.ActVersion, approved.Installed, approved.EngineName)
+	s.localOutputs.Create(id, info.ID, plan, approved.IonsVersion, approved.EngineName)
 	if request.GetStartedBy() != "" {
 		s.localOutputs.MarkStartedBy(id, request.GetStartedBy())
 	}
@@ -499,8 +496,8 @@ func (s *service) GetLocalRunOutput(_ context.Context, request *corev1.GetLocalR
 	out := &corev1.GetLocalRunOutputResponse{
 		ExecutionId: snap.ExecutionID, RepositoryId: snap.RepositoryID, State: snap.State,
 		Phase: phaseMessage(snap.Phase), Discarded: snap.Discarded, LastSequence: snap.LastSequence,
-		Plan: planMessage(localRunApproval{Spec: &localrun.Spec{Plan: snap.Plan}, ActVersion: snap.ActVersion,
-			Installed: snap.ActInstalled, EngineName: snap.EngineName}),
+		Plan: planMessage(localRunApproval{Spec: &localrun.Spec{Plan: snap.Plan}, IonsVersion: snap.IonsVersion,
+			EngineName: snap.EngineName}),
 		StartedAt: timestamp(snap.StartedAt), FinishedAt: timestamp(snap.FinishedAt),
 		ExitCode: int32(snap.ExitCode), Message: snap.Message, CleanupProblem: snap.CleanupProblem,
 		StartedBy: snap.StartedBy,
@@ -618,21 +615,19 @@ func (s *service) workflow(repositoryID, workflowID string) (repository.Workflow
 func readinessMessage(report tools.Report) *corev1.ToolReadiness {
 	e := report.Engine
 	return &corev1.ToolReadiness{
-		BundledAct: toolMessage(report.BundledAct), InstalledAct: toolMessage(report.InstalledAct),
+		Ions:      toolMessage(report.Ions),
 		DockerCli: toolMessage(report.DockerCLI),
 		Engine: &corev1.ContainerEngine{
 			State: toolStateMessage(e.State), Name: e.Name, Context: e.Context, Endpoint: e.Endpoint, Local: e.Local,
 			Version: e.Version, ApiVersion: e.APIVersion, Architecture: e.Architecture,
 			Cpus: uint32(max(e.CPUs, 0)), MemoryBytes: e.MemoryBytes, Detail: e.Detail,
 		},
-		CheckedAt:         timestamp(report.CheckedAt),
-		TestedActVersion:  tools.TestedActVersion.String(),
-		MinimumActVersion: tools.MinActVersion.String(),
+		CheckedAt: timestamp(report.CheckedAt),
 	}
 }
 
 func toolMessage(t tools.Tool) *corev1.ToolStatus {
-	return &corev1.ToolStatus{State: toolStateMessage(t.State), Version: t.Version, Path: t.Path, Detail: t.Detail, Untested: t.Untested}
+	return &corev1.ToolStatus{State: toolStateMessage(t.State), Version: t.Version, Path: t.Path, Detail: t.Detail}
 }
 
 func toolStateMessage(state tools.State) corev1.ToolState {
@@ -663,8 +658,8 @@ func planMessage(approved localRunApproval) *corev1.LocalRunPlan {
 		MaxTimeoutSeconds: uint32(plan.Ceiling.Timeout / time.Second),
 		OwnLimits:         plan.OwnLimits, LimitWarnings: plan.LimitWarnings, LimitNote: plan.LimitNote, Environment: plan.Environment,
 		EnvironmentChoice: plan.EnvironmentChoice, Environments: plan.Environments, HostJobs: plan.HostJobs, HostUnsandboxed: plan.HostUnsandboxed,
-		ActVersion: approved.ActVersion, InstalledAct: approved.Installed,
-		EngineName: approved.EngineName, EngineContext: approved.EngineContext,
+		IonsVersion: approved.IonsVersion,
+		EngineName:  approved.EngineName, EngineContext: approved.EngineContext,
 	}
 	for _, sc := range plan.Scenarios {
 		out.Scenarios = append(out.Scenarios, scenarioMessage(sc))

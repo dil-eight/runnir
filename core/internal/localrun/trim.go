@@ -14,11 +14,11 @@ import (
 const maxExpandedNodes = 100_000
 
 // Trim returns a workflow file with only the jobs in keep (lower-cased
-// keys). act runs one job or all of a file's, so a lane runs this copy
-// instead of the file. A file whose jobs are all kept comes back as it is.
+// keys). A lane runs this copy instead of the file, so the copy holds what
+// was reviewed and nothing else. A file whose jobs are all kept comes back as it is.
 // An alias whose anchor was in a job left out gets a copy of what it named,
 // and a kept job loses its needs on jobs left out: a lane in the macOS
-// sandbox runs those in an earlier act (Parts).
+// sandbox runs those in an earlier part (Parts).
 func Trim(source []byte, keep map[string]bool) ([]byte, error) {
 	var document yaml.Node
 	if err := yaml.Unmarshal(source, &document); err != nil {

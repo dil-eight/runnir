@@ -201,14 +201,14 @@ service RunnirCore {
   rpc PrepareRunAction(PrepareRunActionRequest) returns (PrepareRunActionResponse);
   rpc ConfirmRunAction(ConfirmRunActionRequest) returns (ConfirmRunActionResponse);
 
-  // The programs local runs need, as found on this computer: the act bundled
-  // with Runnir, an installed act, the Docker CLI and the container engine
-  // of the current Docker context. Read-only: nothing is installed, started
+  // The programs local runs need, as found on this computer: the ions
+  // bundled with Runnir, the Docker CLI and the container engine of the
+  // current Docker context. Read-only: nothing is installed, started
   // or switched. The last result is reused unless refresh is set.
   rpc GetToolReadiness(GetToolReadinessRequest) returns (GetToolReadinessResponse);
   // Running a workflow locally takes two calls, like a dispatch: Prepare
   // checks the tools and the workflow file and returns the plan, with a
-  // single-use confirmation when nothing blocks it; only Confirm starts act.
+  // single-use confirmation when nothing blocks it; only Confirm starts ions.
   rpc PrepareLocalRun(PrepareLocalRunRequest) returns (PrepareLocalRunResponse);
   rpc ConfirmLocalRun(ConfirmLocalRunRequest) returns (ConfirmLocalRunResponse);
   // A local run's state, job states and the output lines after a sequence
@@ -360,9 +360,7 @@ message McpOpenedWorkspace {
   // The Core's id of its repository.
   string repository_id = 2;
   string branch = 3;
-  // The user's choice in Settings: local runs use the act installed on
-  // this computer instead of the bundled one.
-  bool use_installed_act = 4;
+  reserved 4;
 }
 
 enum McpValueState {
@@ -1592,8 +1590,7 @@ message ToolStatus {
   // The executable that was checked.
   string path = 3;
   string detail = 4;
-  // Newer than the version local runs were verified with.
-  bool untested = 5;
+  reserved 5;
 }
 
 message ContainerEngine {
@@ -1614,14 +1611,12 @@ message ContainerEngine {
 }
 
 message ToolReadiness {
-  ToolStatus bundled_act = 1;
-  ToolStatus installed_act = 2;
+  // The ions bundled with Runnir, which runs the workflows.
+  ToolStatus ions = 1;
+  reserved 2, 6, 7;
   ToolStatus docker_cli = 3;
   ContainerEngine engine = 4;
   google.protobuf.Timestamp checked_at = 5;
-  // The act version Runnir bundles and verified local runs with.
-  string tested_act_version = 6;
-  string minimum_act_version = 7;
 }
 
 message GetToolReadinessRequest {
@@ -1635,11 +1630,11 @@ message GetToolReadinessResponse {
 enum LocalJobSupport {
   LOCAL_JOB_SUPPORT_UNSPECIFIED = 0;
   LOCAL_JOB_SUPPORT_SUPPORTED = 1;
-  // act skips the job or it cannot work locally, for example a macOS runner.
+  // It cannot work locally, for example a Windows runner.
   LOCAL_JOB_SUPPORT_UNSUPPORTED = 2;
-  // act decides when the job starts, for example runs-on set by an expression.
+  // Decided when the job starts, for example runs-on set by an expression.
   LOCAL_JOB_SUPPORT_UNKNOWN = 3;
-  // A macOS runner on a Mac: act runs the job on this Mac itself, without a
+  // A macOS runner on a Mac: the job runs on this Mac itself, without a
   // container and so without isolation. Never ticked by default.
   LOCAL_JOB_SUPPORT_HOST = 4;
 }
@@ -1664,7 +1659,7 @@ message LocalRunJob {
 
 message LocalRunImage {
   string reference = 1;
-  // Already in the engine; otherwise act downloads it.
+  // Already in the engine; otherwise the run downloads it.
   bool present = 2;
 }
 
@@ -1680,14 +1675,14 @@ enum LocalRunLaneKind {
   LOCAL_RUN_LANE_KIND_OUTSIDE = 4;
 }
 
-// One workflow of a local run: act runs it on its own, after the lanes
+// One workflow of a local run: ions runs it on its own, after the lanes
 // before it, with only its ticked jobs and the jobs they need.
 message LocalRunLane {
   // Path relative to the repository root, as in Workflow.id.
   string workflow_id = 1;
   string workflow_name = 2;
   LocalRunLaneKind kind = 3;
-  // The event act gets for it.
+  // The event ions gets for it.
   string event = 4;
   // What starts it in the scenario: "pull_request · paths ✓".
   string why = 5;
@@ -1726,9 +1721,9 @@ message LocalRunPlan {
   uint32 cpus = 10;
   uint64 memory_bytes = 11;
   uint32 timeout_seconds = 12;
-  // The act that runs it.
-  string act_version = 13;
-  bool installed_act = 14;
+  // The version of ions that runs it.
+  string ions_version = 13;
+  reserved 14;
   string engine_name = 15;
   string engine_context = 16;
   // The most a run gets here: the engine's CPUs and memory (0 when it did
@@ -1748,7 +1743,7 @@ message LocalRunPlan {
   // empty for the Repository's alone or when the user chooses.
   string environment = 23;
   // Why the user chooses whose values the run takes, when the jobs do not
-  // settle it: act gives every job the same values, so a run of jobs in
+  // settle it: a local run gives every job the same values, so a run of jobs in
   // several environments, or in one an expression picks, could take any of
   // them. Empty otherwise.
   string environment_choice = 24;
@@ -1778,9 +1773,7 @@ message PrepareLocalRunRequest {
   // The ticked jobs by workflow; a job brings the jobs it needs. Empty: what
   // the scenario starts that can run here.
   repeated LocalRunSelection selection = 3;
-  // Experimental: run with the act installed on this computer when one is
-  // usable, instead of the bundled act.
-  bool use_installed_act = 4;
+  reserved 4;
   // Limits asked for; unset: the workspace's, else the defaults. The Core
   // caps them at the engine and rounds them to their steps.
   LocalRunLimits limits = 5;
@@ -1810,7 +1803,7 @@ message ConfirmLocalRunRequest {
   string confirmation_id = 1;
   // Values for the plan's secrets and variables, by name (any case). Only
   // names in the plan are accepted: at most 100 of each, each value at most
-  // 48 KiB. They reach act through pipes, never a file, its command line or
+  // 48 KiB. They reach ions through pipes, never a file, its command line or
   // its environment, and are not logged or stored. The largest request, 200
   // values of 48 KiB, is about 9.6 MiB: the Core's socket accepts messages of
   // up to 16 MiB, and the app sends with the same limit (gRPC's default is 4
@@ -1859,9 +1852,9 @@ message LocalRunJobStatus {
 
 message LocalRunLine {
   uint64 sequence = 1;
-  // Empty for act's own messages.
+  // Empty for ions's own messages.
   string job_id = 2;
-  // The workflow of the job; empty for act's own messages.
+  // The workflow of the job; empty for ions's own messages.
   string workflow_id = 5;
   string text = 3;
   bool error = 4;
@@ -1870,7 +1863,7 @@ message LocalRunLine {
 // A job of a local run, whose newest lines the Core keeps on their own.
 message LocalRunLineSource {
   string workflow_id = 1;
-  // Empty for act's own messages of the workflow.
+  // Empty for ions's own messages of the workflow.
   string job_id = 2;
 }
 
@@ -1901,7 +1894,7 @@ message GetLocalRunOutputResponse {
   LocalRunPlan plan = 9;
   google.protobuf.Timestamp started_at = 10;
   google.protobuf.Timestamp finished_at = 11;
-  // act's exit code; -1 until it exits, or when it was killed.
+  // ions's exit code; -1 until it exits, or when it was killed.
   int32 exit_code = 12;
   // Why the run failed, when it did.
   string message = 13;

@@ -2,7 +2,7 @@
 set -eu
 
 # Signs a built Runnir.app with Developer ID, inside out (B48, ADR 0005): the
-# libraries in Contents/Frameworks and the helpers runnir-core and act
+# libraries in Contents/Frameworks and the helpers runnir-core and ions
 # (sign-contents.sh), then the app with Runnir.entitlements (no App Sandbox,
 # no exceptions) and the application identifier of its provisioning profile,
 # which embed-profile.sh puts into the app, so it keeps its Keychain items in
@@ -37,7 +37,7 @@ trap 'rm -rf "$work"' EXIT
 "$here/embed-profile.sh" "$app" "$profile" "$work/entitlements.plist" "$SIGNING_IDENTITY"
 
 "$here/sign-contents.sh" "$app" --options runtime --timestamp --sign "$SIGNING_IDENTITY"
-"$here/check-signature.sh" "$app/Contents/Helpers/runnir-core" "$app/Contents/Helpers/act"
+"$here/check-signature.sh" "$app/Contents/Helpers/runnir-core" "$app/Contents/Helpers/ions"
 codesign --force --options runtime --timestamp \
     --entitlements "$work/entitlements.plist" \
     --sign "$SIGNING_IDENTITY" "$app"

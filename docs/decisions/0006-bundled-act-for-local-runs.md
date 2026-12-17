@@ -1,6 +1,6 @@
 # 0006 Bundled act for Local Runs
 
-Status: accepted, 2026-10-20.
+Status: accepted, 2026-10-20; replaced by [ADR 0010](0010-ions-for-local-runs.md) on 2026-12-16, which runs local runs with ions.
 
 ## Context
 

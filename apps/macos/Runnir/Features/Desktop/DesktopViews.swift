@@ -1117,7 +1117,7 @@ struct DesktopWorkspaceView: View {
                     Label(run.stopRequested ? "Stopping..." : "Stop", systemImage: "stop.fill")
                 }
                 .buttonStyle(DesignButtonStyle()).foregroundStyle(RunnirTheme.destructive).disabled(run.stopRequested)
-                .help("Stop act and remove this run's containers")
+                .help("Stop ions and remove this run's containers")
             }
         } else {
             Button { openLocalRunReview() } label: { Label("Run Locally...", systemImage: "play.fill") }
@@ -1130,7 +1130,7 @@ struct DesktopWorkspaceView: View {
     private var runLocallyHelp: String {
         if localRun.map({ !$0.isFinished }) == true { return "A local run of this workspace is in progress" }
         if !canValidate { return "Local runs start in Runnir Core, which has not opened this repository yet" }
-        return "Review what a push, a pull request or another scenario starts, then run it with act (beta)"
+        return "Review what a push, a pull request or another scenario starts, then run it with ions (beta)"
     }
 
     /// Editor and Local run tabs of the Workspace section.
@@ -1382,7 +1382,7 @@ private struct LocalWorkflowBrowser: View {
                             Image(systemName: "shippingbox").foregroundStyle(RunnirTheme.secondaryForeground)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Run this workflow locally").font(.system(size: 12, weight: .medium))
-                                Text("Run Locally checks act and your container engine, shows what the run can access, and starts nothing until you confirm.")
+                                Text("Run Locally checks ions and your container engine, shows what the run can access, and starts nothing until you confirm.")
                                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 0)

@@ -61,7 +61,7 @@ jobs:
 }
 
 // An alias whose anchor was in a job left out names a copy of its value, so
-// act can parse the copy.
+// ions can parse the copy.
 func TestTrimKeepsWhatAliasesOfDroppedJobsName(t *testing.T) {
 	source := `on: push
 jobs:

@@ -2,10 +2,10 @@
 set -eu
 
 # Checks a CLI archive from pack-cli.sh: one top folder named as the
-# archive, holding exactly runnir, act, LICENSE.txt, NOTICES.txt,
-# act-NOTICES.txt and on macOS RunnirKeychain.app with its profile.
+# archive, holding exactly runnir, ions, LICENSE.txt, NOTICES.txt,
+# ions-NOTICES.txt and on macOS RunnirKeychain.app with its profile.
 # --signed (macOS only, APPLE_TEAM_ID set) also checks the signatures of
-# runnir, act and the helper and the helper's stapled ticket.
+# runnir, ions and the helper and the helper's stapled ticket.
 # Usage: scripts/check-cli-archive.sh [--signed] ARCHIVE
 signed=no
 if [ "${1:-}" = --signed ]; then
@@ -50,7 +50,7 @@ if grep -v -e "^$name/" -e "^$name\$" "$work/list" > "$work/outside"; then
     sed 's/^/  /' "$work/outside" >&2
     failed=1
 fi
-expected="runnir$exe act$exe LICENSE.txt NOTICES.txt act-NOTICES.txt"
+expected="runnir$exe ions$exe LICENSE.txt NOTICES.txt ions-NOTICES.txt"
 if [ "$system" = darwin ]; then expected="$expected RunnirKeychain.app"; fi
 # The top folder holds exactly the expected entries.
 sed -n "s#^$name/\([^/][^/]*\)/*.*#\1#p" "$work/list" | sort -u > "$work/top"
@@ -60,7 +60,7 @@ if ! cmp -s "$work/top" "$work/expected"; then
     diff "$work/top" "$work/expected" | grep '^[<>]' >&2 || true
     failed=1
 fi
-required="runnir$exe act$exe LICENSE.txt NOTICES.txt act-NOTICES.txt"
+required="runnir$exe ions$exe LICENSE.txt NOTICES.txt ions-NOTICES.txt"
 if [ "$system" = darwin ]; then
     required="$required RunnirKeychain.app/Contents/MacOS/RunnirKeychain RunnirKeychain.app/Contents/Info.plist RunnirKeychain.app/Contents/embedded.provisionprofile"
 fi
@@ -79,6 +79,6 @@ fi
 if [ "$signed" = yes ]; then
     tar -xzf "$archive" -C "$work"
     folder=$work/$name
-    "$here/check-signature.sh" "$folder/runnir" "$folder/act" "$folder/RunnirKeychain.app"
+    "$here/check-signature.sh" "$folder/runnir" "$folder/ions" "$folder/RunnirKeychain.app"
     xcrun stapler validate "$folder/RunnirKeychain.app"
 fi

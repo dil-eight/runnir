@@ -1129,7 +1129,7 @@ struct GRPCCoreService: CoreServicing {
     }
 
     func prepareLocalRun(repositoryID: String, scenario: CoreScenario?, selection: CoreLocalRunSelection?, hostUnsandboxed: Bool,
-                         useInstalledAct: Bool, limits: CoreLocalRunLimits?, resetLimits: Bool) async throws -> CorePreparedLocalRun {
+                         limits: CoreLocalRunLimits?, resetLimits: Bool) async throws -> CorePreparedLocalRun {
         let response = try await call {
             try await client.prepareLocalRun(.with {
                 $0.repositoryID = repositoryID
@@ -1148,7 +1148,6 @@ struct GRPCCoreService: CoreServicing {
                     }
                 }
                 $0.hostUnsandboxed = hostUnsandboxed
-                $0.useInstalledAct = useInstalledAct
                 if let limits {
                     $0.limits = .with {
                         $0.cpus = UInt32(clamping: max(0, limits.cpus))
@@ -1277,18 +1276,17 @@ struct GRPCCoreService: CoreServicing {
     }
 
     static func map(_ tool: Runnir_Core_V1_ToolStatus) -> CoreToolStatus {
-        CoreToolStatus(state: map(tool.state), version: tool.version, path: tool.path, detail: tool.detail, untested: tool.untested)
+        CoreToolStatus(state: map(tool.state), version: tool.version, path: tool.path, detail: tool.detail)
     }
 
     static func map(_ readiness: Runnir_Core_V1_ToolReadiness) -> CoreToolReadiness {
         let engine = readiness.engine
         return CoreToolReadiness(
-            bundledAct: map(readiness.bundledAct), installedAct: map(readiness.installedAct), dockerCLI: map(readiness.dockerCli),
+            ions: map(readiness.ions), dockerCLI: map(readiness.dockerCli),
             engine: CoreContainerEngine(state: map(engine.state), name: engine.name, context: engine.context, endpoint: engine.endpoint,
                                         local: engine.local, version: engine.version, architecture: engine.architecture,
                                         cpus: Int(engine.cpus), memoryBytes: engine.memoryBytes, detail: engine.detail),
-            checkedAt: readiness.hasCheckedAt ? readiness.checkedAt.date : nil,
-            testedActVersion: readiness.testedActVersion, minimumActVersion: readiness.minimumActVersion
+            checkedAt: readiness.hasCheckedAt ? readiness.checkedAt.date : nil
         )
     }
 
@@ -1321,7 +1319,7 @@ struct GRPCCoreService: CoreServicing {
             secrets: plan.secrets, variables: plan.variables, unnamedSecrets: plan.unnamedSecrets,
             notes: plan.notes, blockers: plan.blockers,
             cpus: Int(plan.cpus), memoryBytes: plan.memoryBytes, timeoutSeconds: Int(plan.timeoutSeconds),
-            actVersion: plan.actVersion, installedAct: plan.installedAct, engineName: plan.engineName, engineContext: plan.engineContext,
+            ionsVersion: plan.ionsVersion, engineName: plan.engineName, engineContext: plan.engineContext,
             maxCPUs: Int(plan.maxCpus), maxMemoryBytes: plan.maxMemoryBytes, maxTimeoutSeconds: Int(plan.maxTimeoutSeconds),
             ownLimits: plan.ownLimits, limitWarnings: plan.limitWarnings, limitNote: plan.limitNote,
             environment: plan.environment, environmentChoice: plan.environmentChoice, environments: plan.environments,
@@ -1408,7 +1406,6 @@ struct GRPCCoreService: CoreServicing {
                         $0.workspace = Self.message(opened.workspace)
                         $0.repositoryID = opened.repositoryID
                         $0.branch = opened.branch
-                        $0.useInstalledAct = opened.useInstalledAct
                     }
                 case .runValues(let found):
                     $0.runValues = .with {

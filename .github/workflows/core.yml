@@ -11,7 +11,7 @@ on:
       - "buf.gen.yaml"
       - "scripts/generate-contracts.sh"
       - "apps/macos/Runnir/IPC/Generated/**"
-      - "third_party/act/**"
+      - "third_party/ions/**"
       - "licenses/**"
       - "scripts/stage-cli.sh"
       - "scripts/pack-cli.sh"
@@ -110,7 +110,7 @@ jobs:
           tar -xzf "$archive" -C build/extracted
           folder=build/extracted/runnir-cli-0.0.0-ci-linux-amd64
           "$folder/runnir" version | grep -F '"version":"0.0.0-ci"'
-          "$folder/act" --version
+          "$folder/ions" version
 
   contracts:
     # The weekly run only rescans for vulnerabilities.
@@ -175,8 +175,8 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
           govulncheck ./...
-      # The app ships act built from third_party/act (ADR 0006); it fails
-      # on any vulnerability act's code reaches.
-      - name: Vulnerability scan of the bundled act
-        working-directory: third_party/act
-        run: govulncheck github.com/nektos/act
+      # The app ships ions built from third_party/ions (ADR 0006); it fails
+      # on any vulnerability ions's code reaches.
+      - name: Vulnerability scan of the bundled ions
+        working-directory: third_party/ions
+        run: govulncheck github.com/dil-eight/ions/cmd/ions

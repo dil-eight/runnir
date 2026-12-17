@@ -15,10 +15,9 @@ import (
 
 func readyReport() tools.Report {
 	return tools.Report{
-		BundledAct:   tools.Tool{State: tools.Found, Version: "0.2.89", Path: "/App/Helpers/act"},
-		InstalledAct: tools.Tool{State: tools.Missing},
-		DockerCLI:    tools.Tool{State: tools.Found, Version: "29.0.1", Path: "/usr/local/bin/docker"},
-		Engine:       tools.Engine{State: tools.Found, Name: "OrbStack", Local: true, Architecture: "aarch64", CPUs: 10, MemoryBytes: 16 << 30},
+		Ions:      tools.Tool{State: tools.Found, Version: "v0.1.0", Path: "/App/Helpers/ions"},
+		DockerCLI: tools.Tool{State: tools.Found, Version: "29.0.1", Path: "/usr/local/bin/docker"},
+		Engine:    tools.Engine{State: tools.Found, Name: "OrbStack", Local: true, Architecture: "aarch64", CPUs: 10, MemoryBytes: 16 << 30},
 	}
 }
 
@@ -56,7 +55,7 @@ func plan(t *testing.T, source, job string, report tools.Report, present func(st
 	if job != "" {
 		request.Lanes[0].Selected, request.Chosen = []string{job}, true
 	}
-	p, err := NewPlan(request, report, false, present, Choose(nil, CeilingFor(report.Engine)))
+	p, err := NewPlan(request, report, present, Choose(nil, CeilingFor(report.Engine)))
 	if err != nil {
 		t.Fatalf("NewPlan = %v", err)
 	}
@@ -113,7 +112,7 @@ func TestWholeWorkflowPlan(t *testing.T) {
 		t.Fatalf("secrets = %v variables = %v unnamed = %v", p.Secrets, p.Variables, p.UnnamedSecrets)
 	}
 	notes := strings.Join(p.Notes, "\n")
-	for _, want := range []string{"linux/arm64", "service containers: db"} {
+	for _, want := range []string{"linux/arm64", "Service containers start: db."} {
 		if !strings.Contains(notes, want) {
 			t.Fatalf("notes lack %q: %s", want, notes)
 		}
@@ -146,7 +145,7 @@ func TestTickingOnlyAJobThatCannotRunHereBlocksTheRun(t *testing.T) {
 
 func TestUnknownJobIsAnError(t *testing.T) {
 	request := Request{Chosen: true, Lanes: []LaneInput{{WorkflowID: "ci.yml", Source: []byte(ciWorkflow), Kind: Direct, Event: "push", Selected: []string{"deploy"}}}}
-	if _, err := NewPlan(request, readyReport(), false, nil, Limits{}); !errors.Is(err, ErrUnknownJob) {
+	if _, err := NewPlan(request, readyReport(), nil, Limits{}); !errors.Is(err, ErrUnknownJob) {
 		t.Fatalf("job err = %v", err)
 	}
 }
@@ -163,7 +162,7 @@ func TestScenarioLanesAreTickedAndTheOthersAreNot(t *testing.T) {
 		{WorkflowID: "deploy.yml", Source: []byte(deploy), Kind: Manual, Event: "workflow_dispatch"},
 		{WorkflowID: "release.yml", Source: []byte(release), Kind: Outside, Event: "push", Skipped: "runs on tag pushes"},
 	}}
-	p, err := NewPlan(request, readyReport(), false, nil, Limits{})
+	p, err := NewPlan(request, readyReport(), nil, Limits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,14 +183,14 @@ func TestScenarioLanesAreTickedAndTheOthersAreNot(t *testing.T) {
 	// runs, a lane without ticks does not.
 	request.Chosen = true
 	request.Lanes[3].Selected = []string{"publish"}
-	if p, err = NewPlan(request, readyReport(), false, nil, Limits{}); err != nil {
+	if p, err = NewPlan(request, readyReport(), nil, Limits{}); err != nil {
 		t.Fatal(err)
 	}
 	if got := p.Selected(); len(got) != 1 || got[0].WorkflowID != "release.yml" {
 		t.Fatalf("selected = %+v", got)
 	}
 	request.Lanes[3].Selected = nil
-	if p, _ = NewPlan(request, readyReport(), false, nil, Limits{}); p.Runnable() || !slices.Contains(p.Blockers, "Tick at least one job to run.") {
+	if p, _ = NewPlan(request, readyReport(), nil, Limits{}); p.Runnable() || !slices.Contains(p.Blockers, "Tick at least one job to run.") {
 		t.Fatalf("blockers = %v", p.Blockers)
 	}
 }
@@ -201,7 +200,7 @@ func TestALaneThatDoesNotParseIsNotTicked(t *testing.T) {
 		{WorkflowID: "broken.yml", Source: []byte("on: push\njobs:\n  a:\n    runs-on: [\n"), Kind: Direct, Event: "push"},
 		{WorkflowID: "ci.yml", Source: []byte(ciWorkflow), Kind: Direct, Event: "push"},
 	}}
-	p, err := NewPlan(request, readyReport(), false, nil, Limits{})
+	p, err := NewPlan(request, readyReport(), nil, Limits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,9 +221,9 @@ func TestMissingToolsBlockTheRun(t *testing.T) {
 	}
 
 	report = readyReport()
-	report.BundledAct = tools.Tool{State: tools.Missing, Detail: "This build of Runnir has no bundled act."}
+	report.Ions = tools.Tool{State: tools.Missing, Detail: "This build of Runnir has no ions."}
 	p = plan(t, ciWorkflow, "lint", report, nil)
-	if p.Runnable() || p.Blockers[0] != "act is not available: this build of Runnir has no bundled act." {
+	if p.Runnable() || p.Blockers[0] != "ions is not available: this build of Runnir has no ions." {
 		t.Fatalf("blockers = %v", p.Blockers)
 	}
 
@@ -268,21 +267,17 @@ jobs:
 	for _, job := range p.Lanes[0].Jobs {
 		byID[job.ID] = job
 	}
-	for id, want := range map[string]Support{"matrix": Unsupported, "picked": Unknown, "selfhosted": Unsupported, "windows": Unsupported, "container": Supported, "reusable": Unknown} {
+	for id, want := range map[string]Support{"matrix": Unknown, "picked": Unknown, "selfhosted": Unsupported, "windows": Unsupported, "container": Supported, "reusable": Unknown} {
 		if byID[id].Support != want {
 			t.Errorf("%s = %+v, want support %v", id, byID[id], want)
 		}
 	}
-	// act gives every entry of a matrix the runner of the first one it
-	// evaluates (act#5971), so such a job is never run locally.
-	if reason := byID["matrix"].Reason; !strings.Contains(reason, "matrix") || !strings.HasPrefix(reason, "Not supported locally") {
+	// ions works out runs-on for each entry of a matrix when the job starts.
+	if reason := byID["matrix"].Reason; reason != "runs-on is an expression, worked out when the job starts" {
 		t.Errorf("matrix reason = %q", reason)
 	}
 	if byID["container"].Image != "node:22" {
 		t.Errorf("container image = %q", byID["container"].Image)
-	}
-	if !strings.Contains(strings.Join(p.Notes, " "), "container runs in its own container image") {
-		t.Errorf("notes = %v", p.Notes)
 	}
 }
 
@@ -297,12 +292,12 @@ func TestLimitsFollowTheEngine(t *testing.T) {
 	}
 }
 
-// A lane's event reaches act's command line, so a workflow cannot smuggle
+// A lane's event reaches ions's command line, so a workflow cannot smuggle
 // flags in through it.
-func TestOddEventNamesNeverReachAct(t *testing.T) {
+func TestOddEventNamesNeverReachIons(t *testing.T) {
 	request := Request{Lanes: []LaneInput{{WorkflowID: "ci.yml", Source: []byte(ciWorkflow), Kind: Direct, Event: "--bind"}}}
-	p, err := NewPlan(request, readyReport(), false, nil, Limits{})
-	if err != nil || p.Runnable() || !slices.Contains(p.Blockers, "ci.yml has no event act can run it with.") {
+	p, err := NewPlan(request, readyReport(), nil, Limits{})
+	if err != nil || p.Runnable() || !slices.Contains(p.Blockers, "ci.yml has no event ions can run it with.") {
 		t.Fatalf("plan = %v, %v", p.Blockers, err)
 	}
 }
@@ -340,7 +335,7 @@ jobs:
     runs-on: ubuntu-latest
     steps: [{run: x}]
 `
-	sameValues := "act gives every job of this run the same values: production's, then the Repository's."
+	sameValues := "A local run gives every job the same values: production's, then the Repository's."
 	if p := plan(t, source, "production", readyReport(), nil); p.Environment != "production" || !slices.Contains(p.Notes, sameValues) {
 		t.Fatalf("production = %q, notes %v", p.Environment, p.Notes)
 	}
@@ -351,7 +346,7 @@ jobs:
 		t.Fatalf("build = %q, notes %v", p.Environment, p.Notes)
 	}
 	whole := plan(t, source, "", readyReport(), nil)
-	if whole.Environment != "" || whole.EnvironmentChoice != "Jobs of this run deploy to production and staging, and act gives every job the same values." {
+	if whole.Environment != "" || whole.EnvironmentChoice != "Jobs of this run deploy to production and staging, and a local run gives every job the same values." {
 		t.Fatalf("whole = %q, choice %q", whole.Environment, whole.EnvironmentChoice)
 	}
 
@@ -418,7 +413,7 @@ jobs:
 	if p := plan(t, tested, "app", readyReport(), nil); !slices.ContainsFunc(p.Notes, func(note string) bool { return strings.HasPrefix(note, "app runs xcodebuild test,") }) {
 		t.Fatalf("notes = %v", p.Notes)
 	}
-	// A label in another shape never reaches act's command line.
+	// A label in another shape never reaches ions's command line.
 	p = plan(t, source, "odd", readyReport(), nil)
 	if !slices.Equal(p.Lanes[0].HostLabels, []string{"macos-latest"}) {
 		t.Fatalf("labels = %v", p.Lanes[0].HostLabels)
@@ -433,12 +428,12 @@ jobs:
 	// are no longer refused.
 	withTests := strings.Replace(source, "      - run: xcodebuild build\n", "      - run: xcodebuild build\n      - run: xcodebuild test\n", 1)
 	request := Request{Chosen: true, HostUnsandboxed: true, Lanes: []LaneInput{{WorkflowID: "ci.yml", Source: []byte(withTests), Kind: Direct, Event: "push", Selected: []string{"app"}}}}
-	p, err := NewPlan(request, readyReport(), false, nil, Limits{})
+	p, err := NewPlan(request, readyReport(), nil, Limits{})
 	if err != nil || !p.HostUnsandboxed || !p.Runnable() || slices.ContainsFunc(p.Notes, func(note string) bool { return strings.Contains(note, "xcodebuild test") }) {
 		t.Fatalf("unsandboxed = %v runnable = %v notes = %v, %v", p.HostUnsandboxed, p.Runnable(), p.Notes, err)
 	}
 	request.Lanes[0].Selected = []string{"lint"}
-	if p, _ := NewPlan(request, readyReport(), false, nil, Limits{}); p.HostUnsandboxed {
+	if p, _ := NewPlan(request, readyReport(), nil, Limits{}); p.HostUnsandboxed {
 		t.Fatal("a run without Mac jobs says it runs them without the sandbox")
 	}
 }
@@ -517,7 +512,7 @@ func TestPartsKeepEachActOnOneSide(t *testing.T) {
 	}
 }
 
-// What a job on the other side did does not reach a job in another act, so
+// What a job on the other side did does not reach a job in another part, so
 // a job that reads it cannot run in the sandbox.
 func TestJobsReadingAcrossActsNeedTheMacJobsUnsandboxed(t *testing.T) {
 	defer func(saved string) { hostOS = saved }(hostOS)
@@ -550,7 +545,7 @@ jobs:
 `
 	lane := LaneInput{WorkflowID: ".github/workflows/ci.yml", Source: []byte(source), Kind: Direct, Event: "push", Selected: []string{"publish", "always", "plain"}}
 	request := Request{Chosen: true, Lanes: []LaneInput{lane}}
-	p, err := NewPlan(request, readyReport(), false, nil, Limits{})
+	p, err := NewPlan(request, readyReport(), nil, Limits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -559,7 +554,7 @@ jobs:
 		t.Fatalf("blockers = %q", p.Blockers)
 	}
 	request.HostUnsandboxed = true
-	if p, _ := NewPlan(request, readyReport(), false, nil, Limits{}); !p.Runnable() {
-		t.Fatalf("without the sandbox one act runs them all: %v", p.Blockers)
+	if p, _ := NewPlan(request, readyReport(), nil, Limits{}); !p.Runnable() {
+		t.Fatalf("without the sandbox one ions runs them all: %v", p.Blockers)
 	}
 }

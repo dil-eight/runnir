@@ -16,7 +16,7 @@ on:
       - "licenses/**"
       - "tools/**"
       - "LICENSE"
-      - "third_party/act/**"
+      - "third_party/ions/**"
       - ".github/workflows/app-build.yml"
   push:
     branches: [main]

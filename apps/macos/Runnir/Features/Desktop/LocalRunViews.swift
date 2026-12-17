@@ -3,11 +3,11 @@ import SwiftUI
 
 // MARK: Beta
 
-/// Local runs are in beta: act runs a workflow close to GitHub, not the same
-/// way, and some jobs that pass on GitHub fail here (ADR 0006 lists the known
-/// cases). The badge marks the local run surfaces.
+/// Local runs are in beta: ions runs a workflow close to GitHub, not the same
+/// way, and some jobs that pass on GitHub fail here (ADR 0010 and ions's
+/// own list name the known cases). The badge marks the local run surfaces.
 struct BetaBadge: View {
-    static let help = "Local runs are in beta: act runs a workflow close to GitHub but not the same way, so a job can fail here and pass on GitHub. Check a failure on GitHub before changing the workflow for it."
+    static let help = "Local runs are in beta: ions runs a workflow close to GitHub but not the same way, so a job can fail here and pass on GitHub. Check a failure on GitHub before changing the workflow for it."
 
     var body: some View {
         Text("Beta")
@@ -45,60 +45,6 @@ enum ContainerEngineApp {
     ]
 }
 
-/// Installing act stays the user's step: Runnir writes the Homebrew command
-/// to a Terminal script that runs it only after Return, or opens act's
-/// instructions when Homebrew is missing.
-enum ActInstaller {
-    static let instructions = URL(string: "https://nektosact.com/installation/index.html")!
-    static let brewPaths = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
-
-    static func brew(isExecutable: (String) -> Bool = FileManager.default.isExecutableFile(atPath:)) -> String? {
-        brewPaths.first(where: isExecutable)
-    }
-
-    /// Shows the command, waits for Return, then runs it.
-    static func script(brew: String) -> String {
-        """
-        #!/bin/zsh
-        echo "Runnir prepared this command to install act with Homebrew:"
-        echo
-        echo "    \(brew) install act"
-        echo
-        read "?Press Return to run it, or close this window to cancel. "
-        "\(brew)" install act && echo && echo "act is installed. In Runnir, press Recheck."
-        """
-    }
-
-    /// Opens the script with the app for .command files (Terminal unless
-    /// changed); false when it could not be written.
-    @MainActor static func openTerminal(brew: String) -> Bool {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Install act.command")
-        do {
-            try script(brew: brew).write(to: url, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
-        } catch { return false }
-        return NSWorkspace.shared.open(url)
-    }
-}
-
-/// The installed act's action: install it with Homebrew in Terminal, or open
-/// act's instructions without Homebrew.
-struct ActInstallButton: View {
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        if let brew = ActInstaller.brew() {
-            Button("Install with Homebrew…") {
-                if !ActInstaller.openTerminal(brew: brew) { openURL(ActInstaller.instructions) }
-            }
-            .help("Opens Terminal with brew install act; it runs when you press Return there. Then press Recheck.")
-        } else {
-            Button("Install…") { openURL(ActInstaller.instructions) }
-                .help("Opens act's official installation instructions")
-        }
-    }
-}
-
 enum LocalRunText {
     /// A workflow ticked although the scenario does not start it: the event
     /// it gets here instead, and what may break. nil for any other lane.
@@ -111,7 +57,7 @@ enum LocalRunText {
 
     static func tool(_ status: CoreToolStatus) -> String {
         switch status.state {
-        case .found: status.untested ? "\(status.version) · found · not verified with Runnir" : "\(status.version) · found"
+        case .found: "\(status.version) · found"
         case .missing: status.detail.isEmpty ? "Not found" : status.detail
         default: status.detail.isEmpty ? "Not usable" : status.detail
         }
@@ -178,14 +124,13 @@ enum LocalRunText {
 
 struct ToolStateIcon: View {
     let state: CoreToolState
-    var untested = false
     var body: some View {
         icon.accessibilityLabel(label)
     }
 
     private var label: String {
         switch state {
-        case .found: untested ? "Found, not verified" : "Found"
+        case .found: "Found"
         case .missing: "Missing"
         case .stopped: "Stopped"
         case .unsupported: "Not supported"
@@ -197,8 +142,7 @@ struct ToolStateIcon: View {
     @ViewBuilder private var icon: some View {
         switch state {
         case .found:
-            Image(systemName: untested ? "exclamationmark.circle" : "checkmark.circle")
-                .foregroundStyle(untested ? RunnirTheme.warning : RunnirTheme.success)
+            Image(systemName: "checkmark.circle").foregroundStyle(RunnirTheme.success)
         case .stopped, .unsupported:
             Image(systemName: "exclamationmark.triangle").foregroundStyle(RunnirTheme.warning)
         case .unknown:
@@ -213,7 +157,6 @@ struct ToolStateIcon: View {
 struct ToolReadinessRow<Action: View>: View {
     let title: String
     let state: CoreToolState
-    var untested = false
     let detail: String
     /// The larger row of the review sheet.
     var large = false
@@ -221,7 +164,7 @@ struct ToolReadinessRow<Action: View>: View {
 
     var body: some View {
         HStack(spacing: large ? 12 : 10) {
-            ToolStateIcon(state: state, untested: untested).font(.system(size: large ? 18 : 12))
+            ToolStateIcon(state: state).font(.system(size: large ? 18 : 12))
             Text(title).font(.system(size: large ? 15 : 13, weight: large ? .semibold : .medium))
                 .frame(width: large ? 150 : nil, alignment: .leading)
             Text(detail).font(.system(size: large ? 13 : 12)).foregroundStyle(RunnirTheme.secondaryForeground)
@@ -314,7 +257,7 @@ struct LocalRunSheet: View {
                         Label(error, systemImage: "exclamationmark.triangle").font(.system(size: 12)).foregroundStyle(RunnirTheme.warning)
                     }
                     if let unsavedFile, model.lanes.contains(where: { $0.workflowID == unsavedFile.path && !model.ticks($0).isEmpty }) {
-                        Label("\(unsavedFile.name) has unsaved changes. act runs the file as it is saved on disk.", systemImage: "pencil")
+                        Label("\(unsavedFile.name) has unsaved changes. ions runs the file as it is saved on disk.", systemImage: "pencil")
                             .font(.system(size: 12)).foregroundStyle(RunnirTheme.warning)
                     }
                     workflows
@@ -402,7 +345,7 @@ struct LocalRunSheet: View {
             let outside = lanes.filter { $0.kind == .outside }
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(title: "WORKFLOWS AND JOBS", large: true)
-                Text("Ticked workflows run one after another, each with act. A job brings the jobs it needs.")
+                Text("Ticked workflows run one after another, each with ions. A job brings the jobs it needs.")
                     .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 laneCard(inScenario)
                 if !outside.isEmpty {
@@ -449,7 +392,7 @@ struct LocalRunSheet: View {
         }
     }
 
-    static let sandboxedWarning = "macOS jobs cannot run in a container, so act runs them on this Mac in the macOS sandbox. "
+    static let sandboxedWarning = "macOS jobs cannot run in a container, so ions runs them on this Mac in the macOS sandbox. "
         + "They cannot read your home folder outside this repository, write outside the run's folder or use your Keychain. "
         + "They do use this Mac's macOS, Xcode and tools and the network, CPU and memory limits do not apply, "
         + "and processes they leave running keep running. Steps that need root, another Xcode or your signing certificates fail, "
@@ -480,7 +423,6 @@ struct LocalRunSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel(title: "ENGINE AND TOOLS", large: true)
             if let readiness = model.prepared?.readiness {
-                let act = readiness.act(useInstalled: model.prepared?.plan.installedAct ?? false)
                 VStack(spacing: 0) {
                     ToolReadinessRow(title: "Docker CLI", state: readiness.dockerCLI.state, detail: LocalRunText.tool(readiness.dockerCLI), large: true) {
                         Button("Recheck", action: recheck)
@@ -490,8 +432,8 @@ struct LocalRunSheet: View {
                         EngineSetupButton(engine: readiness.engine, recheck: recheck)
                     }
                     DesignDivider()
-                    ToolReadinessRow(title: "act", state: act.status.state, untested: act.status.untested,
-                                     detail: LocalRunText.tool(act.status) + (act.installed ? " · installed (experimental)" : " · bundled"), large: true) {
+                    ToolReadinessRow(title: "ions", state: readiness.ions.state,
+                                     detail: LocalRunText.tool(readiness.ions) + " · bundled", large: true) {
                         Button("Recheck", action: recheck)
                     }
                 }
@@ -521,7 +463,7 @@ struct LocalRunSheet: View {
         }
     }
 
-    /// What the card lists: what stops the run, the ticked jobs act may not
+    /// What the card lists: what stops the run, the ticked jobs ions may not
     /// start as expected, the images that have to be downloaded, and the
     /// plan's notes. Each job's runner is in the workflows above.
     private func compatibilityRows(_ plan: CoreLocalRunPlan) -> [CompatibilityRow] {
@@ -696,7 +638,7 @@ struct LocalRunSheet: View {
                   : !model.trusted ? "Confirm that you trust this workflow"
                   : !model.hostJobs.isEmpty && !model.hostConfirmed
                     ? (model.runsUnsandboxed ? "Confirm that the macOS jobs run on this Mac without the sandbox" : "Confirm that the macOS jobs run on this Mac without a container")
-                  : "Start act with this plan")
+                  : "Start ions with this plan")
         }.buttonStyle(DesignButtonStyle())
     }
 
@@ -765,10 +707,10 @@ struct LocalRunView: View {
         HStack(spacing: 22) {
             HStack(spacing: 6) {
                 Text(run.plan.scenario.map { "Local · \($0.title)" } ?? "Local · not a GitHub run")
-                    .help("Runs on this Mac with act, not on GitHub")
+                    .help("Runs on this Mac with ions, not on GitHub")
                 BetaBadge()
             }
-            Text("\(run.plan.engineName.isEmpty ? "Container engine" : run.plan.engineName) · act \(run.plan.actVersion)\(run.plan.installedAct ? " (installed)" : "")")
+            Text("\(run.plan.engineName.isEmpty ? "Container engine" : run.plan.engineName) · ions \(run.plan.ionsVersion)")
                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(RunnirTheme.secondaryForeground)
             Text("No GitHub token injected")
             if let client = run.startedBy {
@@ -1220,7 +1162,7 @@ struct LocalRunLaneRow: View {
                             Text(lane.event).font(.system(size: 11, design: .monospaced)).foregroundStyle(RunnirTheme.secondaryForeground)
                                 .padding(.horizontal, 6).padding(.vertical, 1)
                                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(RunnirTheme.border))
-                                .help("The event act gets for this workflow")
+                                .help("The event ions gets for this workflow")
                         }
                     }
                     Text(detail).font(.system(size: 11))

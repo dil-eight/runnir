@@ -271,7 +271,7 @@ func (t *Tools) startLocalRun(c *call) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	request.RepositoryID, request.Workspace, request.UseInstalledAct = w.id, w.name, w.installedAct
+	request.RepositoryID, request.Workspace = w.id, w.name
 	// Names only: a value never reaches the log.
 	if len(request.Secrets)+len(request.Variables) > 0 {
 		c.note("given secrets=[%s] variables=[%s]", sortedNames(request.Secrets), sortedNames(request.Variables))

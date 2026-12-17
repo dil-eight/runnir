@@ -15,7 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Names are upper-cased, unique and sorted: GitHub and act compare secret
+// Names are upper-cased, unique and sorted: GitHub and ions compare secret
 // and variable names without case.
 type Names struct {
 	Secrets   []string

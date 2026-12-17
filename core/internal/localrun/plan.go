@@ -1,11 +1,10 @@
-// Package localrun runs workflows on this computer with act and a
+// Package localrun runs workflows on this computer with ions and a
 // Docker-compatible engine. Plan reads a workflow and says what a run would
-// do and need; Runner executes an approved plan with a fixed act command
+// do and need; Runner executes an approved plan with a fixed ions command
 // line and records its bounded output.
 package localrun
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -33,8 +32,9 @@ const (
 	DefaultTimeout     = 30 * time.Minute
 )
 
-// Platforms maps the GitHub-hosted runner labels act can stand in for to
-// runner images: act's medium images, which bootstrap most actions.
+// Platforms maps the GitHub-hosted Linux runner labels a local run can
+// stand in for to runner images: the medium images catthehacker builds for
+// local runners, which have what most actions need.
 var Platforms = map[string]string{
 	"ubuntu-latest":    "catthehacker/ubuntu:act-latest",
 	"ubuntu-24.04":     "catthehacker/ubuntu:act-24.04",
@@ -47,13 +47,12 @@ var Platforms = map[string]string{
 // ErrUnknownJob: a selection names a job its workflow does not have.
 var ErrUnknownJob = errors.New("the workflow has no job with this id")
 
-// The shape GitHub allows for event names. act gets a lane's event on its
+// The shape GitHub allows for event names. ions gets a lane's event on its
 // command line, so nothing else from a workflow file may reach it there.
 var eventNamePattern = regexp.MustCompile(`^[a-z][a-z_]*$`)
 
-// macOSLabel is a GitHub-hosted macOS runner label act can run on a Mac
-// itself (macos-latest, macos-15, macos-26-xlarge). It reaches act's
-// command line, so only this shape counts.
+// macOSLabel is a GitHub-hosted macOS runner label a job can run with on a
+// Mac itself (macos-latest, macos-15, macos-26-xlarge).
 var macOSLabel = regexp.MustCompile(`^macos-[a-z0-9][a-z0-9.-]*$`)
 
 // hostOS is the system the Core runs on: on a Mac, macOS jobs run here.
@@ -63,14 +62,14 @@ type Support int
 
 const (
 	Supported Support = iota + 1
-	// Unsupported jobs are skipped by act (or would fail); they are listed
-	// so the user sees what will not run.
+	// Unsupported jobs cannot run here (or would fail); they are listed so
+	// the user sees what will not run.
 	Unsupported
-	// Unknown: act decides when the job starts, for example when runs-on is
-	// an expression.
+	// Unknown: decided when the job starts, for example when runs-on is an
+	// expression.
 	Unknown
-	// Host: a macOS runner on a Mac. act runs the job on this Mac in the
-	// macOS sandbox, not in a container. Never ticked by default.
+	// Host: a macOS runner on a Mac. The job runs on this Mac in the macOS
+	// sandbox, not in a container. Never ticked by default.
 	Host
 )
 
@@ -117,14 +116,14 @@ const (
 	Outside
 )
 
-// Lane is one workflow of a run. act runs it on its own, after the lanes
+// Lane is one workflow of a run. ions runs it on its own, after the lanes
 // before it, with a copy of its file that holds only the selected jobs and
 // the jobs they need.
 type Lane struct {
 	WorkflowID   string
 	WorkflowName string
 	Kind         LaneKind
-	// Event is the event act gets; Why says what starts the lane in the
+	// Event is the event ions gets; Why says what starts the lane in the
 	// scenario, Skipped why the scenario does not (an Outside lane).
 	Event, Why, Skipped string
 	// After is the workflow a Chained lane follows.
@@ -133,11 +132,11 @@ type Lane struct {
 	// Dispatchable: GitHub can start the workflow by hand.
 	Dispatchable bool
 	// HostLabels are the macOS runner labels of the lane's selected jobs,
-	// which act runs on this Mac.
+	// which run on this Mac.
 	HostLabels []string
 	Jobs       []JobPlan
 	// Digest is the SHA-256 of the file as reviewed; Copy is that file with
-	// only the selected jobs, which act runs; Payload is the event act gets,
+	// only the selected jobs, which ions runs; Payload is the event ions gets,
 	// written by the server once the scenario's refs are known.
 	Digest  string
 	Copy    []byte
@@ -170,7 +169,7 @@ type Plan struct {
 	UnnamedSecrets bool
 	// Environment is the environment whose values the run takes before the
 	// Repository's; empty for the Repository's alone or when the user
-	// chooses. act gives every job the same values, so for a run of jobs in
+	// chooses. A run gives every job the same values, so for a run of jobs in
 	// several environments, or in one an expression picks,
 	// EnvironmentChoice says why the user chooses among Environments, which
 	// the server fills from ListEnvironments.
@@ -245,15 +244,14 @@ type Request struct {
 // (`Choose` makes them). imagePresent is only asked when the tools are ready,
 // and may be nil. It returns ErrUnknownJob for a selection of a job its
 // workflow does not have.
-func NewPlan(request Request, report tools.Report, useInstalledAct bool, imagePresent func(string) bool, limits Limits) (Plan, error) {
+func NewPlan(request Request, report tools.Report, imagePresent func(string) bool, limits Limits) (Plan, error) {
 	plan := Plan{Scenarios: request.Scenarios, Scenario: request.Scenario, Limits: limits}
-	plan.Blockers = toolBlockers(report, useInstalledAct)
-	if !report.Ready(useInstalledAct) {
+	plan.Blockers = toolBlockers(report)
+	if !report.Ready() {
 		imagePresent = nil
 	}
 	images := map[string]bool{}
-	var containerJobs, services, unparsed, sudo, xcodeTests []string
-	var copies [][]byte
+	var services, unparsed, sudo, xcodeTests []string
 	var picks []environmentPick
 	secrets, variables := map[string]bool{}, map[string]bool{}
 	selected, runnable := 0, 0
@@ -270,9 +268,8 @@ func NewPlan(request Request, report tools.Report, useInstalledAct bool, imagePr
 			continue
 		}
 		if !eventNamePattern.MatchString(lane.Event) {
-			plan.Blockers = append(plan.Blockers, fmt.Sprintf("%s has no event act can run it with.", lane.WorkflowID))
+			plan.Blockers = append(plan.Blockers, fmt.Sprintf("%s has no event ions can run it with.", lane.WorkflowID))
 		}
-		copies = append(copies, lane.Copy)
 		names := references.Find(lane.Copy)
 		for _, name := range names.Secrets {
 			secrets[name] = true
@@ -309,11 +306,6 @@ func NewPlan(request Request, report tools.Report, useInstalledAct bool, imagePr
 			job := workflow.Jobs[key]
 			if jp.Image != "" {
 				images[jp.Image] = true
-			}
-			// act passes Runnir's container options (limits and the run's
-			// label) only to jobs without a container section.
-			if job.Container != nil {
-				containerJobs = append(containerJobs, jp.ID)
 			}
 			for _, name := range serviceImages(job) {
 				images[name] = true
@@ -354,7 +346,7 @@ func NewPlan(request Request, report tools.Report, useInstalledAct bool, imagePr
 	sort.Slice(plan.Images, func(i, j int) bool { return plan.Images[i].Ref < plan.Images[j].Ref })
 	plan.Secrets, plan.Variables = sortedKeys(secrets), sortedKeys(variables)
 	sort.Strings(services)
-	plan.Notes = notes(plan.UnnamedSecrets, runnable > len(plan.HostJobs), report, containerJobs, services, copies)
+	plan.Notes = notes(plan.UnnamedSecrets, runnable > len(plan.HostJobs), report, services)
 	if len(sudo) > 0 {
 		plan.Notes = append(plan.Notes, fmt.Sprintf("%s %s sudo. A job on this Mac gets no root: sudo xcode-select -s selects that Xcode for the next steps, any other sudo fails.",
 			andList(sudo), map[bool]string{true: "runs", false: "run"}[len(sudo) == 1]))
@@ -379,7 +371,7 @@ func NewPlan(request Request, report tools.Report, useInstalledAct bool, imagePr
 }
 
 // planLane plans one workflow: its jobs, which are selected, and the copy
-// of its file act runs.
+// of its file ions runs.
 func planLane(in LaneInput, chosen bool) (Lane, *actionlint.Workflow, error) {
 	digest := sha256.Sum256(in.Source)
 	lane := Lane{WorkflowID: in.WorkflowID, Kind: in.Kind, Event: in.Event, Why: in.Why, Skipped: in.Skipped, After: in.After,
@@ -453,7 +445,7 @@ func planLane(in LaneInput, chosen bool) (Lane, *actionlint.Workflow, error) {
 	if lane.Selected() {
 		copied, err := Trim(in.Source, keep)
 		if err != nil {
-			lane.ParseError = "The file could not be copied for act."
+			lane.ParseError = "The file could not be copied for the run."
 			for i := range lane.Jobs {
 				lane.Jobs[i].Selected = false
 			}
@@ -535,20 +527,21 @@ func needsHost(workflow *actionlint.Workflow, id string, support map[string]Supp
 	return false
 }
 
-// LanePart is one act of a lane in the macOS sandbox: ticked jobs, by
-// lower-cased key, that all run on this Mac (Host) or all not.
+// LanePart is one part of a lane in the macOS sandbox, which one ions runs:
+// ticked jobs, by lower-cased key, that all run on this Mac (Host) or all
+// not.
 type LanePart struct {
 	Host bool
 	Jobs map[string]bool
 }
 
-// Parts splits a lane's ticked jobs into the acts that run them in the
-// macOS sandbox, in order. Jobs on this Mac run in acts of their own, apart
+// Parts splits a lane's ticked jobs into the parts that run them in the
+// macOS sandbox, in order. Jobs on this Mac run in parts of their own, apart
 // from the container engine, which a job in the sandbox could otherwise use
 // to start a container that mounts the home folder; jobs in a container or
-// that act places when they start (Unknown) run in the others. A job that
-// needs a job on the other side runs in a later act; no job needs one of a
-// later act.
+// that are placed when they start (Unknown) run in the others. A job that
+// needs a job on the other side runs in a later part; no job needs one of a
+// later part.
 func Parts(lane Lane) []LanePart {
 	host := map[string]bool{}
 	var order []string
@@ -634,7 +627,7 @@ var (
 )
 
 // crossingReads says, for the macOS sandbox, which ticked jobs read what a
-// job on the other side did: that job runs in another act (Parts), whose
+// job on the other side did: that job runs in another part (Parts), whose
 // outputs and result do not reach them.
 func crossingReads(lane Lane) []string {
 	var document yaml.Node
@@ -679,7 +672,7 @@ func crossingReads(lane Lane) []string {
 		}
 		where := map[bool]string{true: "on this Mac", false: "in a container"}
 		problems = append(problems, fmt.Sprintf("%s › %s reads the result or outputs of %s, which %s %s while it runs %s. "+
-			"In the macOS sandbox jobs on this Mac run in an act apart from the container engine, so those do not reach it: run the macOS jobs without the sandbox.",
+			"In the macOS sandbox jobs on this Mac run apart from the container engine, so those do not reach it: run the macOS jobs without the sandbox.",
 			laneTitle(lane), job.ID, andList(across), map[bool]string{true: "runs", false: "run"}[len(across) == 1], where[!host[key]], where[host[key]]))
 	}
 	return problems
@@ -772,19 +765,19 @@ func runEnvironment(picks []environmentPick) (environment, choice, note string) 
 	case len(picked) > 1:
 		return "", fmt.Sprintf("%s pick their environment with an expression, known only when they run.", andList(picked)), ""
 	case len(list) > 1:
-		return "", fmt.Sprintf("Jobs of this run deploy to %s, and act gives every job the same values.", andList(list)), ""
+		return "", fmt.Sprintf("Jobs of this run deploy to %s, and a local run gives every job the same values.", andList(list)), ""
 	case len(list) == 1 && without:
-		return list[0], "", fmt.Sprintf("act gives every job of this run the same values: %s's, then the Repository's.", list[0])
+		return list[0], "", fmt.Sprintf("A local run gives every job the same values: %s's, then the Repository's.", list[0])
 	case len(list) == 1:
 		return list[0], "", ""
 	}
 	return "", "", ""
 }
 
-func toolBlockers(report tools.Report, useInstalledAct bool) []string {
+func toolBlockers(report tools.Report) []string {
 	var blockers []string
-	if act, _ := report.Act(useInstalledAct); act.State != tools.Found {
-		blockers = append(blockers, "act is not available: "+lowerFirst(act.Detail))
+	if report.Ions.State != tools.Found {
+		blockers = append(blockers, "ions is not available: "+lowerFirst(report.Ions.Detail))
 	}
 	if report.DockerCLI.State != tools.Found {
 		blockers = append(blockers, "The Docker CLI is not available: "+lowerFirst(report.DockerCLI.Detail))
@@ -817,7 +810,7 @@ func planJob(key string, job *actionlint.Job) JobPlan {
 	}
 	if job.WorkflowCall != nil {
 		jp.Support = Unknown
-		jp.Reason = "Calls a reusable workflow; act runs those with limited support"
+		jp.Reason = "Calls a reusable workflow; its jobs find their runners when it runs"
 		return jp
 	}
 	runner := job.RunsOn
@@ -869,18 +862,10 @@ func planJob(key string, job *actionlint.Job) JobPlan {
 	return jp
 }
 
-// matrixRunner finds a runs-on expression that reads the matrix.
-var matrixRunner = regexp.MustCompile(`\bmatrix\s*\.`)
-
-// expressionRunner is the support of a job whose runs-on is an expression.
-// act evaluates one from the matrix in the job shared by every entry, so all
-// entries get the runner of the first one evaluated: an entry is skipped or
-// runs on the wrong runner (act#5971; the fix in act#6050 is not merged).
+// expressionRunner is the support of a job whose runs-on is an expression:
+// worked out for each entry of a matrix when the job starts.
 func expressionRunner(expression string) (Support, string) {
-	if matrixRunner.MatchString(expression) {
-		return Unsupported, "Not supported locally: act gives every matrix entry the runner of the first one, so runs-on from the matrix runs on the wrong runner"
-	}
-	return Unknown, "runs-on is an expression; act decides when the job starts"
+	return Unknown, "runs-on is an expression, worked out when the job starts"
 }
 
 func unsupportedReason(labels []string) string {
@@ -949,7 +934,7 @@ func dockerSteps(job *actionlint.Job) []string {
 	return images
 }
 
-func notes(unnamedSecrets, contained bool, report tools.Report, containerJobs, services []string, sources [][]byte) []string {
+func notes(unnamedSecrets, contained bool, report tools.Report, services []string) []string {
 	var notes []string
 	if unnamedSecrets {
 		notes = append(notes, "A workflow of this run reads secrets it does not name; only the listed ones are passed.")
@@ -958,20 +943,7 @@ func notes(unnamedSecrets, contained bool, report tools.Report, containerJobs, s
 		notes = append(notes, "Jobs in containers run as linux/arm64 on this Mac. Steps that download x64-only tools may fail.")
 	}
 	if len(services) > 0 {
-		notes = append(notes, "act starts service containers: "+strings.Join(services, ", ")+".")
-	}
-	if len(containerJobs) > 0 {
-		one := len(containerJobs) == 1
-		notes = append(notes, fmt.Sprintf("%s run%s in %s own container image, so the CPU and memory limits do not apply to %s.",
-			strings.Join(containerJobs, ", "), map[bool]string{true: "s", false: ""}[one],
-			map[bool]string{true: "its", false: "their"}[one], map[bool]string{true: "it", false: "them"}[one]))
-	}
-	text := string(bytes.Join(sources, []byte("\n")))
-	if strings.Contains(text, "actions/upload-artifact") || strings.Contains(text, "actions/download-artifact") {
-		notes = append(notes, "Artifact upload and download steps fail locally: Runnir does not start act's artifact server.")
-	}
-	if strings.Contains(text, "actions/cache") {
-		notes = append(notes, "actions/cache finds no cache locally: Runnir does not start act's cache server.")
+		notes = append(notes, "Service containers start: "+strings.Join(services, ", ")+". A job reaches them by their names, not on localhost: on GitHub a job without a container of its own reaches them on localhost.")
 	}
 	return notes
 }
@@ -991,7 +963,7 @@ func pronoun(n int) string {
 }
 
 func lowerFirst(text string) string {
-	if text == "" || strings.HasPrefix(text, "act") {
+	if text == "" || strings.HasPrefix(text, "ions") {
 		return text
 	}
 	return strings.ToLower(text[:1]) + text[1:]

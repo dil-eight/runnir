@@ -3,7 +3,7 @@ package store
 // migrations[i] moves a database from schema i to i+1. Each runs in one
 // transaction together with the new user_version. A released entry is never
 // edited; a change is a new entry. Tests may extend the list.
-var migrations = []string{schemaV1}
+var migrations = []string{schemaV1, schemaV2}
 
 // Times are Unix milliseconds, 0 for none. Tables marked cache can be
 // downloaded again and Clear Cache empties them; local tables exist only on
@@ -238,4 +238,9 @@ CREATE TABLE concurrency_saves (
 CREATE TABLE counted_cancels (
 	run_id INTEGER PRIMARY KEY
 );
+`
+
+// schemaV2: local runs are run with ions, not act.
+const schemaV2 = `
+ALTER TABLE local_runs RENAME COLUMN act_version TO ions_version;
 `

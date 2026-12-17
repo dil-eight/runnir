@@ -79,7 +79,7 @@ extension EnvironmentValues {
 }
 
 /// Settings › About (S12, B49): the versions, Runnir's license, links, and
-/// the third-party software the app, the Core and act include.
+/// the third-party software the app, the Core and ions include.
 struct AboutSettingsSection: View {
     let coreVersion: String?
     /// Updates (B50); nil in builds that never update.

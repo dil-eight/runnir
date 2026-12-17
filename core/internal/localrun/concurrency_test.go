@@ -33,14 +33,14 @@ func TestConcurrentJobsFollowCoresAndMemory(t *testing.T) {
 func TestArgsLimitConcurrentJobs(t *testing.T) {
 	spec := &Spec{RepositoryPath: "/repo"}
 	ci := lane(".github/workflows/ci.yml", "push")
-	for _, arg := range Args(spec, ci, "e1", "/scratch") {
-		if strings.HasPrefix(arg, "--concurrent-jobs") {
+	for _, arg := range Args(spec, ci, "e1", "/scratch", "/cache") {
+		if strings.HasPrefix(arg, "--parallel") {
 			t.Fatalf("a spec without a limit has %q", arg)
 		}
 	}
 	spec.ConcurrentJobs = 3
-	args := Args(spec, ci, "e1", "/scratch")
-	at := slices.Index(args, "--concurrent-jobs=3")
+	args := Args(spec, ci, "e1", "/scratch", "/cache")
+	at := slices.Index(args, "--parallel=3")
 	if at < 0 || at > slices.Index(args, "--") {
 		t.Fatalf("args = %v", args)
 	}

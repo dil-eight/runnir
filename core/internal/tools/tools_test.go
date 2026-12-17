@@ -39,7 +39,7 @@ type fakeHost struct {
 }
 
 func (h *fakeHost) detector() *Detector {
-	d := NewDetector("/Users/me", bundledAct, "")
+	d := NewDetector("/Users/me", bundledIons, "")
 	d.dirs = []string{"/opt/homebrew/bin", "/usr/local/bin"}
 	d.stat = func(path string) (os.FileInfo, error) {
 		if h.files[filepath.ToSlash(path)] {
@@ -53,8 +53,8 @@ func (h *fakeHost) detector() *Detector {
 		h.envs = append(h.envs, env)
 		h.mu.Unlock()
 		name := strings.TrimSuffix(filepath.Base(path), ".exe")
-		if path == bundledAct {
-			name = "bundled-act"
+		if path == bundledIons {
+			name = "bundled-ions"
 		}
 		key := name + " " + strings.Join(args, " ")
 		var err error
@@ -73,15 +73,14 @@ func exe(name string) string {
 	return name
 }
 
-var bundledAct = filepath.FromSlash("/App/Contents/Helpers/act")
+var bundledIons = filepath.FromSlash("/App/Contents/Helpers/ions")
 
 func readyHost() *fakeHost {
 	return &fakeHost{
-		files: map[string]bool{"/App/Contents/Helpers/act": true, "/opt/homebrew/bin/" + exe("act"): true, "/usr/local/bin/" + exe("docker"): true},
+		files: map[string]bool{"/App/Contents/Helpers/ions": true, "/usr/local/bin/" + exe("docker"): true},
 		commands: map[string]string{
-			"bundled-act --version": "act version 0.2.89\n",
-			"act --version":         "act version 0.2.89\n",
-			"docker --version":      "Docker version 29.0.1, build eedd969\n",
+			"bundled-ions version": "ions v0.0.0-20261217020056-ef3c42babe25\n",
+			"docker --version":     "Docker version 29.0.1, build eedd969\n",
 			"docker context inspect": `[{"Name":"orbstack","Metadata":{"Description":"OrbStack"},
 				"Endpoints":{"docker":{"Host":"unix:///Users/me/.orbstack/run/docker.sock"}}}]`,
 			"docker version --format {{json .}}": `{"Client":{"Version":"29.0.1"},"Server":{"Version":"29.0.1","ApiVersion":"1.52","Arch":"arm64","Platform":{"Name":"OrbStack"}}}`,
@@ -93,14 +92,11 @@ func readyHost() *fakeHost {
 func TestEverythingFoundIsReady(t *testing.T) {
 	host := readyHost()
 	report := host.detector().Check(context.Background(), false)
-	if !report.Ready(false) || !report.Ready(true) {
+	if !report.Ready() {
 		t.Fatalf("not ready: %+v", report)
 	}
-	if act, source := report.Act(false); source != ActBundled || act.Version != "0.2.89" || act.Path != bundledAct {
-		t.Fatalf("default act = %+v %v", act, source)
-	}
-	if act, source := report.Act(true); source != ActInstalled || act.Path != filepath.FromSlash("/opt/homebrew/bin/"+exe("act")) || act.Untested {
-		t.Fatalf("installed act = %+v %v", act, source)
+	if ions := report.Ions; ions.Version != "v0.0.0-20261217020056-ef3c42babe25" || ions.Path != bundledIons {
+		t.Fatalf("ions = %+v", ions)
 	}
 	if report.DockerCLI.Version != "29.0.1" {
 		t.Fatalf("docker = %+v", report.DockerCLI)
@@ -130,43 +126,20 @@ func TestChildrenGetOnlyHomeAndAShortPath(t *testing.T) {
 func TestMissingToolsAreReportedWithoutRunningAnything(t *testing.T) {
 	host := &fakeHost{files: map[string]bool{}}
 	report := host.detector().Check(context.Background(), false)
-	if report.BundledAct.State != Missing || report.InstalledAct.State != Missing || report.DockerCLI.State != Missing || report.Engine.State != Missing {
+	if report.Ions.State != Missing || report.DockerCLI.State != Missing || report.Engine.State != Missing {
 		t.Fatalf("report = %+v", report)
 	}
-	if report.Ready(false) || host.calls.Load() != 0 {
-		t.Fatalf("ready=%v calls=%d", report.Ready(false), host.calls.Load())
+	if report.Ready() || host.calls.Load() != 0 {
+		t.Fatalf("ready=%v calls=%d", report.Ready(), host.calls.Load())
 	}
 }
 
-func TestBundledActIsUsedWhenNoActIsInstalled(t *testing.T) {
+func TestIonsWithAnUnreadableVersionFails(t *testing.T) {
 	host := readyHost()
-	delete(host.files, "/opt/homebrew/bin/"+exe("act"))
+	host.commands["bundled-ions version"] = "something else\n"
 	report := host.detector().Check(context.Background(), false)
-	if report.InstalledAct.State != Missing {
-		t.Fatalf("installed = %+v", report.InstalledAct)
-	}
-	if act, source := report.Act(true); source != ActBundled || act.State != Found || !report.Ready(true) {
-		t.Fatalf("opted in without an installed act: %+v %v", act, source)
-	}
-}
-
-func TestOldInstalledActIsUnsupportedAndNewActIsUntested(t *testing.T) {
-	host := readyHost()
-	// Every run passes --concurrent-jobs, which act has had since 0.2.78.
-	host.commands["act --version"] = "act version 0.2.77"
-	report := host.detector().Check(context.Background(), false)
-	if report.InstalledAct.State != Unsupported || !strings.Contains(report.InstalledAct.Detail, "0.2.78") {
-		t.Fatalf("act = %+v", report.InstalledAct)
-	}
-	if _, source := report.Act(true); source != ActBundled {
-		t.Fatal("an unsupported installed act was chosen")
-	}
-
-	host = readyHost()
-	host.commands["act --version"] = "act version 0.3.1"
-	report = host.detector().Check(context.Background(), false)
-	if act, source := report.Act(true); source != ActInstalled || act.State != Found || !act.Untested || !report.Ready(true) {
-		t.Fatalf("act = %+v", act)
+	if report.Ions.State != Failed || report.Ready() {
+		t.Fatalf("ions = %+v", report.Ions)
 	}
 }
 
@@ -175,7 +148,7 @@ func TestStoppedEngineIsNotReady(t *testing.T) {
 	host.commands["docker version --format {{json .}}"] = `{"Client":{"Version":"29.0.1"},"Server":null}`
 	host.failing = map[string]bool{"docker version --format {{json .}}": true}
 	report := host.detector().Check(context.Background(), false)
-	if report.Engine.State != Stopped || report.Engine.Name != "OrbStack" || report.Ready(false) {
+	if report.Engine.State != Stopped || report.Engine.Name != "OrbStack" || report.Ready() {
 		t.Fatalf("engine = %+v", report.Engine)
 	}
 }
@@ -195,13 +168,13 @@ func TestRemoteContextIsRefusedWithoutContactingIt(t *testing.T) {
 	host.commands["docker context inspect"] = `[{"Name":"build-box","Metadata":{},"Endpoints":{"docker":{"Host":"ssh://me@build.example.com"}}}]`
 	report := host.detector().Check(context.Background(), false)
 	e := report.Engine
-	if e.State != Unsupported || e.Local || report.Ready(false) {
+	if e.State != Unsupported || e.Local || report.Ready() {
 		t.Fatalf("engine = %+v", e)
 	}
 	if strings.Contains(e.Endpoint, "me@") {
 		t.Fatalf("endpoint keeps user info: %q", e.Endpoint)
 	}
-	if host.calls.Load() != 4 { // two acts, docker --version, context inspect
+	if host.calls.Load() != 3 { // ions, docker --version, context inspect
 		t.Fatalf("calls = %d", host.calls.Load())
 	}
 }
@@ -304,7 +277,7 @@ func TestEngineNames(t *testing.T) {
 
 func TestParseVersion(t *testing.T) {
 	for text, want := range map[string]Version{
-		"act version 0.2.89":                   {0, 2, 89},
+		"git version 2.50.1":                   {2, 50, 1},
 		"Docker version 27.3.1, build ce12230": {27, 3, 1},
 		"1.41":                                 {1, 41, 0},
 	} {

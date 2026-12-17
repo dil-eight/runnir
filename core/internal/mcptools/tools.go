@@ -284,8 +284,6 @@ func bounded(value *int, fallback, most int) int {
 // workspace is the opened workspace a tool works in.
 type workspace struct {
 	name, path, id, branch string
-	// installedAct: local runs use the act installed on this computer.
-	installedAct bool
 }
 
 // open asks the app for the workspace a call names; action calls are
@@ -299,8 +297,7 @@ func (t *Tools) open(c *call, repository *string, action bool) (workspace, error
 		c.note("%q", *repository)
 		return workspace{}, err
 	}
-	w := workspace{name: opened.GetWorkspace().GetName(), path: opened.GetWorkspace().GetPath(), id: opened.GetRepositoryId(), branch: opened.GetBranch(),
-		installedAct: opened.GetUseInstalledAct()}
+	w := workspace{name: opened.GetWorkspace().GetName(), path: opened.GetWorkspace().GetPath(), id: opened.GetRepositoryId(), branch: opened.GetBranch()}
 	c.note("workspace %q", w.name)
 	return w, nil
 }

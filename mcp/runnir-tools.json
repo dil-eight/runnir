@@ -368,7 +368,7 @@
     {
       "name": "runnir_start_local_run",
       "title": "Start a local run",
-      "description": "Run a scenario's workflows on this Mac with act, as Run Locally in Runnir does, with the values saved for the workspace and those given for this run (secrets, variables). Without workflows, runs what the scenario starts that can run here. Refused while a local run of the workspace goes on, and when values are missing unless allow_missing_values. macOS jobs run only when named, in the macOS sandbox; macos_without_sandbox asks the user in Runnir first. Follow the run with runnir_get_local_run.",
+      "description": "Run a scenario's workflows on this Mac with ions, as Run Locally in Runnir does, with the values saved for the workspace and those given for this run (secrets, variables). Without workflows, runs what the scenario starts that can run here. Refused while a local run of the workspace goes on, and when values are missing unless allow_missing_values. macOS jobs run only when named, in the macOS sandbox; macos_without_sandbox asks the user in Runnir first. Follow the run with runnir_get_local_run.",
       "status": "implemented",
       "readOnly": false,
       "requiresConfirmation": "only with macos_without_sandbox",

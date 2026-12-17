@@ -22,22 +22,16 @@ func toolLine(kind string, tool *corev1.ToolStatus) string {
 	return line
 }
 
-// actLine names the act local runs would use: the bundled one, else the
-// one installed on this computer.
-func actLine(readiness *corev1.ToolReadiness) string {
-	found := corev1.ToolState_TOOL_STATE_FOUND
-	bundled, installed := readiness.GetBundledAct(), readiness.GetInstalledAct()
+// ionsLine says the ions local runs use, which comes with Runnir.
+func ionsLine(readiness *corev1.ToolReadiness) string {
+	ions := readiness.GetIons()
 	switch {
-	case bundled.GetState() == found:
-		return toolLine("bundled", bundled)
-	case installed.GetState() == found:
-		return toolLine("installed", installed)
-	case installed.GetState() == corev1.ToolState_TOOL_STATE_UNSUPPORTED:
-		return toolLine("installed", installed) + ", too old for local runs"
-	case installed.GetDetail() != "" && installed.GetState() != corev1.ToolState_TOOL_STATE_MISSING:
-		return "not usable (" + installed.GetDetail() + ")"
+	case ions.GetState() == corev1.ToolState_TOOL_STATE_FOUND:
+		return toolLine("bundled", ions)
+	case ions.GetDetail() != "":
+		return "not usable (" + ions.GetDetail() + ")"
 	}
-	return "not found; install it (`brew install act`) to run workflows here"
+	return "not found; reinstall Runnir to run workflows here"
 }
 
 func engineLine(engine *corev1.ContainerEngine) string {
@@ -93,7 +87,7 @@ func doctor(ctx context.Context, out, diagnostics io.Writer, settings Settings) 
 	}
 	if connection.Readiness != nil {
 		readiness := connection.Readiness(ctx)
-		fmt.Fprintln(out, "act: "+actLine(readiness))
+		fmt.Fprintln(out, "ions: "+ionsLine(readiness))
 		fmt.Fprintln(out, "Container engine: "+engineLine(readiness.GetEngine()))
 		if listens(settings.DataDir, server.CLISocketName) {
 			fmt.Fprintln(out, "Background Core: running (it holds the local runs that are going)")

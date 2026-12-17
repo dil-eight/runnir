@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	fakeDir = dir
-	for _, name := range []string{"act", "docker", "sandbox-exec"} {
+	for _, name := range []string{"ions", "docker", "sandbox-exec"} {
 		out := filepath.Join(dir, name)
 		if runtime.GOOS == "windows" {
 			out += ".exe"
@@ -46,12 +46,12 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// fakeTools copies the fake act and docker into a fresh directory with the
-// given act script, so tests do not share recordings.
-func fakeTools(t *testing.T, script map[string]any) (actPath, dockerPath, dir string) {
+// fakeTools copies the fake ions and docker into a fresh directory with the
+// given ions script, so tests do not share recordings.
+func fakeTools(t *testing.T, script map[string]any) (ionsPath, dockerPath, dir string) {
 	t.Helper()
 	dir = t.TempDir()
-	for _, name := range []string{"act", "docker", "sandbox-exec"} {
+	for _, name := range []string{"ions", "docker", "sandbox-exec"} {
 		file := name
 		if runtime.GOOS == "windows" {
 			file += ".exe"
@@ -65,15 +65,15 @@ func fakeTools(t *testing.T, script map[string]any) (actPath, dockerPath, dir st
 		}
 	}
 	encoded, _ := json.Marshal(script)
-	if err := os.WriteFile(filepath.Join(dir, "act.json"), encoded, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "ions.json"), encoded, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	actPath, dockerPath = filepath.Join(dir, "act"), filepath.Join(dir, "docker")
+	ionsPath, dockerPath = filepath.Join(dir, "ions"), filepath.Join(dir, "docker")
 	if runtime.GOOS == "windows" {
-		actPath += ".exe"
+		ionsPath += ".exe"
 		dockerPath += ".exe"
 	}
-	return actPath, dockerPath, dir
+	return ionsPath, dockerPath, dir
 }
 
 type recorded struct {
@@ -104,10 +104,10 @@ func invocations(t *testing.T, dir, name string) []recorded {
 	return out
 }
 
-func testSpec(t *testing.T, actPath, dockerPath string) *Spec {
+func testSpec(t *testing.T, ionsPath, dockerPath string) *Spec {
 	repo := t.TempDir()
 	return &Spec{
-		ActPath: actPath, DockerPath: dockerPath, DockerHost: "unix:///tmp/engine.sock",
+		IonsPath: ionsPath, DockerPath: dockerPath, DockerHost: "unix:///tmp/engine.sock",
 		UserHome: t.TempDir(), RepositoryPath: repo, CacheDir: filepath.Join(t.TempDir(), "cache"),
 		Plan: Plan{
 			Lanes: []Lane{lane(".github/workflows/ci.yml", "push",
@@ -134,21 +134,22 @@ func startRun(t *testing.T, spec *Spec) (*Runner, *Outputs, execution.Job) {
 	outputs := NewOutputs()
 	runner := NewRunner(outputs)
 	job := execution.Job{ExecutionID: "exec_test", RepositoryID: "repo", RepositoryPath: spec.RepositoryPath, Spec: spec}
-	outputs.Create(job.ExecutionID, job.RepositoryID, spec.Plan, "0.2.89", false, "OrbStack")
+	outputs.Create(job.ExecutionID, job.RepositoryID, spec.Plan, "v0.0.0-20261217020056-ef3c42babe25", "OrbStack")
 	return runner, outputs, job
 }
 
 const (
-	startLine  = `{"level":"info","job":"CI/lint","jobID":"lint","msg":"🚀  Start image=catthehacker/ubuntu:act-latest","time":"2026-10-20T10:00:00Z"}`
-	outputLine = `{"level":"info","job":"CI/lint","jobID":"lint","raw_output":true,"msg":"\u001b[32mok\u001b[0m\n"}`
-	doneLine   = `{"level":"info","job":"CI/lint","jobID":"lint","jobResult":"success","msg":"🏁  Job succeeded"}`
-	failLine   = `{"level":"info","job":"CI/lint","jobID":"lint","jobResult":"failure","msg":"🏁  Job failed"}`
+	planLine   = `{"kind":"job.planned","time":"2026-10-20T10:00:00Z","job":"lint","key":"lint","name":"lint","runs_on":["ubuntu-latest"],"image":"catthehacker/ubuntu:act-latest"}`
+	startLine  = `{"kind":"job.started","job":"lint","key":"lint","name":"lint"}`
+	outputLine = `{"kind":"log","job":"lint","key":"lint","step":1,"line":"\u001b[32mok\u001b[0m"}`
+	doneLine   = `{"kind":"job.finished","job":"lint","key":"lint","name":"lint","conclusion":"success"}`
+	failLine   = `{"kind":"job.finished","job":"lint","key":"lint","name":"lint","conclusion":"failure"}`
 )
 
 func TestSuccessfulRunRecordsOutputAndJobs(t *testing.T) {
 	t.Setenv("GITHUB_TOKEN", "ghp_should_not_leak")
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"lines": []string{startLine, outputLine, doneLine}, "stderr": []string{"plain text"}})
-	spec := testSpec(t, actPath, dockerPath)
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"lines": []string{planLine, startLine, outputLine, doneLine}, "stderr": []string{"plain text"}})
+	spec := testSpec(t, ionsPath, dockerPath)
 	runner, outputs, job := startRun(t, spec)
 
 	if err := runner.Run(context.Background(), job); err != nil {
@@ -163,7 +164,7 @@ func TestSuccessfulRunRecordsOutputAndJobs(t *testing.T) {
 		texts = append(texts, line.Text)
 	}
 	joined := strings.Join(texts, "\n")
-	for _, want := range []string{"[CI/lint] 🚀  Start image=catthehacker/ubuntu:act-latest", "[CI/lint]   | ok", "plain text"} {
+	for _, want := range []string{"[lint] runs in catthehacker/ubuntu:act-latest", "[lint] started", "[lint]   | ok", "[lint] success", "plain text"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("output lacks %q:\n%s", want, joined)
 		}
@@ -175,38 +176,36 @@ func TestSuccessfulRunRecordsOutputAndJobs(t *testing.T) {
 		t.Fatalf("jobs = %+v", snap.Jobs)
 	}
 
-	calls := invocations(t, dir, "act")
+	calls := invocations(t, dir, "ions")
 	if len(calls) != 1 {
-		t.Fatalf("act ran %d times", len(calls))
+		t.Fatalf("ions ran %d times", len(calls))
 	}
 	call := calls[0]
+	if call.Args[0] != "run" {
+		t.Fatalf("ions args = %v", call.Args)
+	}
 	for _, want := range []string{
-		"--directory=" + spec.RepositoryPath, "--json", "--rm", "--pull=false", "--network=bridge",
-		"--no-cache-server", "--use-new-action-cache", "--container-daemon-socket=-",
-		"--container-options=--label=com.runnir.execution=exec_test --cpus=2 --memory=1073741824",
+		"--dir=" + spec.RepositoryPath, "--event=push", "--always", "--events=json", "--cache=" + spec.CacheDir,
+		"--container-label=com.runnir.execution=exec_test", "--no-docker-socket", "--strict-containers", "--no-host",
+		"--container-cpus=2", "--container-memory=1073741824",
 		"--platform=ubuntu-latest=catthehacker/ubuntu:act-latest",
 	} {
 		if indexOf(call.Args, want) < 0 {
-			t.Fatalf("act args lack %q: %v", want, call.Args)
+			t.Fatalf("ions args lack %q: %v", want, call.Args)
 		}
 	}
-	if n := len(call.Args); n < 2 || call.Args[n-2] != "--" || call.Args[n-1] != "push" {
-		t.Fatalf("the event does not follow --: %v", call.Args)
+	// ions runs the lane's copy of the workflow, after "--", with the
+	// scenario's event, both in the lane's scratch directory.
+	n := len(call.Args)
+	if n < 2 || call.Args[n-2] != "--" || !strings.HasSuffix(call.Args[n-1], string(filepath.Separator)+filepath.Base(call.Dir)+string(filepath.Separator)+filepath.Join("workflows", "ci.yml")) {
+		t.Fatalf("the workflow copy does not follow --: %v", call.Args)
 	}
 	for _, arg := range call.Args {
 		if strings.HasPrefix(arg, "--job") {
 			t.Fatalf("a lane runs its copy, not a chosen job: %v", call.Args)
 		}
 	}
-	// act runs the lane's copy of the workflow with the scenario's event,
-	// both in the lane's scratch directory.
-	for flag, file := range map[string]string{"--workflows=": filepath.Join("workflows", "ci.yml"), "--eventpath=": "event.json"} {
-		at := slices.IndexFunc(call.Args, func(arg string) bool { return strings.HasPrefix(arg, flag) })
-		if at < 0 || !strings.HasSuffix(call.Args[at], string(filepath.Separator)+filepath.Base(call.Dir)+string(filepath.Separator)+file) {
-			t.Fatalf("%s is not the lane's %s: %v", flag, file, call.Args)
-		}
-	}
-	for _, flag := range []string{"--env-file=", "--secret-file=", "--var-file=", "--input-file="} {
+	for _, flag := range []string{"--event-file=", "--secrets-file=", "--vars-file=", "--temp="} {
 		value := ""
 		for _, arg := range call.Args {
 			if v, ok := strings.CutPrefix(arg, flag); ok {
@@ -220,31 +219,72 @@ func TestSuccessfulRunRecordsOutputAndJobs(t *testing.T) {
 	}
 	env := strings.Join(call.Env, "\n")
 	if strings.Contains(env, "ghp_should_not_leak") || strings.Contains(env, "HOME="+spec.UserHome) {
-		t.Fatalf("act environment leaks: %s", env)
+		t.Fatalf("ions environment leaks: %s", env)
 	}
-	for _, want := range []string{"DOCKER_HOST=unix:///tmp/engine.sock", "ACT_DISABLE_VERSION_CHECK=1", "XDG_CACHE_HOME=" + spec.CacheDir} {
+	for _, want := range []string{"DOCKER_HOST=unix:///tmp/engine.sock", "PATH=" + filepath.Dir(dockerPath) + string(os.PathListSeparator)} {
 		if !strings.Contains(env, want) {
-			t.Fatalf("act environment lacks %q: %s", want, env)
+			t.Fatalf("ions environment lacks %q: %s", want, env)
 		}
 	}
 	if sameDir(call.Dir, spec.RepositoryPath) {
-		t.Fatal("act ran in the repository, where it would read .actrc")
+		t.Fatal("ions ran in the repository")
 	}
 	if _, err := os.Stat(call.Dir); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("scratch directory kept: %v", err)
 	}
 
 	docker := invocations(t, dir, "docker")
-	if len(docker) != 1 || strings.Join(docker[0].Args, " ") != "ps --all --quiet --filter label=com.runnir.execution=exec_test" {
+	if len(docker) != 2 || strings.Join(docker[0].Args, " ") != "ps --all --quiet --filter label=com.runnir.execution=exec_test" ||
+		strings.Join(docker[1].Args, " ") != "network prune --force --filter label=com.runnir.execution=exec_test" {
 		t.Fatalf("docker calls = %+v", docker)
 	}
 }
 
+// The instances of a matrix make one job: it failed when one of them did,
+// and finished once all of them did.
+func TestAMatrixJobTakesTheWorstOfItsInstances(t *testing.T) {
+	planned := func(key string) string {
+		return `{"kind":"job.planned","job":"lint","key":"` + key + `","name":"lint (` + key + `)"}`
+	}
+	finished := func(key, conclusion string) string {
+		return `{"kind":"job.finished","job":"lint","key":"` + key + `","name":"lint (` + key + `)","conclusion":"` + conclusion + `"}`
+	}
+	ionsPath, dockerPath, _ := fakeTools(t, map[string]any{"exit": 1, "lines": []string{
+		planned("lint[0]"), planned("lint[1]"),
+		`{"kind":"job.started","job":"lint","key":"lint[0]","name":"lint (lint[0])"}`,
+		finished("lint[0]", "failure"),
+		`{"kind":"log","job":"lint","key":"lint[1]","step":1,"line":"still going"}`,
+		finished("lint[1]", "success"),
+		`{"kind":"job.planned","job":"deploy/build","key":"deploy/build","name":"deploy / build"}`,
+		`{"kind":"job.finished","job":"deploy/build","key":"deploy/build","name":"deploy / build","conclusion":"success"}`,
+	}})
+	runner, outputs, job := startRun(t, testSpec(t, ionsPath, dockerPath))
+	if err := runner.Run(context.Background(), job); err == nil || err.Error() != "a job failed" {
+		t.Fatalf("Run = %v", err)
+	}
+	snap, _ := outputs.Since(job.ExecutionID, 0)
+	if snap.Jobs[0].State != JobFailed {
+		t.Fatalf("jobs = %+v", snap.Jobs)
+	}
+	var texts []string
+	for _, line := range snap.Lines {
+		texts = append(texts, line.Text)
+	}
+	if joined := strings.Join(texts, "\n"); !strings.Contains(joined, "[lint (lint[1])]   | still going") {
+		t.Fatalf("output:\n%s", joined)
+	}
+	for _, status := range snap.Jobs {
+		if strings.Contains(status.ID, "/") {
+			t.Fatalf("a called job became a job of its own: %+v", snap.Jobs)
+		}
+	}
+}
+
 func TestFailedRunReportsTheExitCode(t *testing.T) {
-	actPath, dockerPath, _ := fakeTools(t, map[string]any{"lines": []string{startLine, failLine}, "exit": 1})
-	runner, outputs, job := startRun(t, testSpec(t, actPath, dockerPath))
+	ionsPath, dockerPath, _ := fakeTools(t, map[string]any{"lines": []string{startLine, failLine}, "exit": 1})
+	runner, outputs, job := startRun(t, testSpec(t, ionsPath, dockerPath))
 	err := runner.Run(context.Background(), job)
-	if err == nil || err.Error() != "act exited with code 1" {
+	if err == nil || err.Error() != "a job failed" {
 		t.Fatalf("Run = %v", err)
 	}
 	snap, _ := outputs.Since(job.ExecutionID, 0)
@@ -262,15 +302,15 @@ func waitForLine(t *testing.T, outputs *Outputs, id string) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatal("act wrote nothing")
+	t.Fatal("ions wrote nothing")
 }
 
-func TestCancelStopsActAndRemovesContainers(t *testing.T) {
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"lines": []string{startLine}, "waitForSignal": true})
+func TestCancelStopsIonsAndRemovesContainers(t *testing.T) {
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"lines": []string{startLine}, "waitForSignal": true})
 	if err := os.WriteFile(filepath.Join(dir, "containers"), []byte("abc123\ndef456\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	runner, outputs, job := startRun(t, testSpec(t, actPath, dockerPath))
+	runner, outputs, job := startRun(t, testSpec(t, ionsPath, dockerPath))
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- runner.Run(ctx, job) }()
@@ -285,7 +325,7 @@ func TestCancelStopsActAndRemovesContainers(t *testing.T) {
 		t.Fatal("Run did not return after cancel")
 	}
 	docker := invocations(t, dir, "docker")
-	if len(docker) != 2 || strings.Join(docker[1].Args, " ") != "rm --force --volumes abc123 def456" {
+	if len(docker) != 3 || strings.Join(docker[1].Args, " ") != "rm --force --volumes abc123 def456" || docker[2].Args[0] != "network" {
 		t.Fatalf("docker calls = %+v", docker)
 	}
 	if snap, _ := outputs.Since(job.ExecutionID, 0); snap.CleanupProblem != "" {
@@ -293,9 +333,9 @@ func TestCancelStopsActAndRemovesContainers(t *testing.T) {
 	}
 }
 
-func TestActThatIgnoresTheInterruptIsKilled(t *testing.T) {
-	actPath, dockerPath, _ := fakeTools(t, map[string]any{"lines": []string{startLine}, "waitForSignal": true, "ignoreInterrupt": true})
-	runner, outputs, job := startRun(t, testSpec(t, actPath, dockerPath))
+func TestIonsThatIgnoresTheInterruptIsKilled(t *testing.T) {
+	ionsPath, dockerPath, _ := fakeTools(t, map[string]any{"lines": []string{startLine}, "waitForSignal": true, "ignoreInterrupt": true})
+	runner, outputs, job := startRun(t, testSpec(t, ionsPath, dockerPath))
 	runner.grace = 200 * time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -309,16 +349,16 @@ func TestActThatIgnoresTheInterruptIsKilled(t *testing.T) {
 	}
 	snap, _ := outputs.Since(job.ExecutionID, 0)
 	if snap.ExitCode != -1 && runtime.GOOS != "windows" {
-		t.Fatalf("exit code = %d, want -1 for a killed act", snap.ExitCode)
+		t.Fatalf("exit code = %d, want -1 for a killed ions", snap.ExitCode)
 	}
-	if runtime.GOOS != "windows" && !strings.Contains(snap.CleanupProblem, "force-stopped") {
+	if snap.CleanupProblem != "" {
 		t.Fatalf("cleanup problem = %q", snap.CleanupProblem)
 	}
 }
 
 func TestRunsStopAtTheirTimeLimit(t *testing.T) {
-	actPath, dockerPath, _ := fakeTools(t, map[string]any{"lines": []string{startLine}, "waitForSignal": true})
-	spec := testSpec(t, actPath, dockerPath)
+	ionsPath, dockerPath, _ := fakeTools(t, map[string]any{"lines": []string{startLine}, "waitForSignal": true})
+	spec := testSpec(t, ionsPath, dockerPath)
 	spec.Plan.Limits.Timeout = 300 * time.Millisecond
 	runner, _, job := startRun(t, spec)
 	if err := runner.Run(context.Background(), job); !errors.Is(err, ErrTimedOut) {
@@ -327,10 +367,10 @@ func TestRunsStopAtTheirTimeLimit(t *testing.T) {
 }
 
 func TestFailedCleanupIsReported(t *testing.T) {
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"lines": []string{startLine, doneLine}})
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"lines": []string{startLine, doneLine}})
 	_ = os.WriteFile(filepath.Join(dir, "containers"), []byte("abc123\n"), 0o600)
 	_ = os.WriteFile(filepath.Join(dir, "rm-fails"), nil, 0o600)
-	runner, outputs, job := startRun(t, testSpec(t, actPath, dockerPath))
+	runner, outputs, job := startRun(t, testSpec(t, ionsPath, dockerPath))
 	if err := runner.Run(context.Background(), job); err != nil {
 		t.Fatalf("Run = %v", err)
 	}
@@ -365,14 +405,14 @@ func sameDir(a, b string) bool {
 func TestArgsNameTheEnterpriseInstance(t *testing.T) {
 	spec := &Spec{RepositoryPath: "/repo"}
 	ci := lane(".github/workflows/ci.yml", "push")
-	for _, arg := range Args(spec, ci, "e1", "/scratch") {
-		if strings.HasPrefix(arg, "--github-instance") {
+	for _, arg := range Args(spec, ci, "e1", "/scratch", "/cache") {
+		if strings.HasPrefix(arg, "--api-url") {
 			t.Fatalf("a github.com run has %q", arg)
 		}
 	}
 	spec.GitHubInstance = "github.company.com"
-	args := Args(spec, ci, "e1", "/scratch")
-	at := slices.Index(args, "--github-instance=github.company.com")
+	args := Args(spec, ci, "e1", "/scratch", "/cache")
+	at := slices.Index(args, "--api-url=https://github.company.com/api/v3")
 	if at < 0 {
 		t.Fatalf("args = %v", args)
 	}
@@ -381,13 +421,13 @@ func TestArgsNameTheEnterpriseInstance(t *testing.T) {
 	}
 }
 
-func TestValuesReachActThroughPipesOnly(t *testing.T) {
+func TestValuesReachIonsThroughPipesOnly(t *testing.T) {
 	if !PassesValues {
 		t.Skip("values are not passed on this platform")
 	}
-	secretLine := `{"level":"info","job":"CI/lint","jobID":"lint","raw_output":true,"msg":"token s3cr3t-value and second-line here\n"}`
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true, "lines": []string{startLine, secretLine, doneLine}})
-	spec := testSpec(t, actPath, dockerPath)
+	secretLine := `{"kind":"log","job":"lint","key":"lint","step":1,"line":"token s3cr3t-value and second-line here"}`
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true, "lines": []string{startLine, secretLine, doneLine}})
+	spec := testSpec(t, ionsPath, dockerPath)
 	spec.Secrets = map[string]string{"NPM_TOKEN": "s3cr3t-value", "CERT": "first-line\nsecond-line"}
 	spec.Variables = map[string]string{"REGION": "eu-west-1"}
 	runner, outputs, job := startRun(t, spec)
@@ -395,7 +435,7 @@ func TestValuesReachActThroughPipesOnly(t *testing.T) {
 		t.Fatalf("Run = %v", err)
 	}
 
-	data, err := os.ReadFile(filepath.Join(dir, "act.files"))
+	data, err := os.ReadFile(filepath.Join(dir, "ions.files"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,24 +444,24 @@ func TestValuesReachActThroughPipesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	var secrets, variables map[string]string
-	if err := json.Unmarshal([]byte(files["--secret-file="]), &secrets); err != nil {
-		t.Fatalf("secret file %q: %v", files["--secret-file="], err)
+	if err := json.Unmarshal([]byte(files["--secrets-file="]), &secrets); err != nil {
+		t.Fatalf("secrets file %q: %v", files["--secrets-file="], err)
 	}
-	if err := json.Unmarshal([]byte(files["--var-file="]), &variables); err != nil {
-		t.Fatalf("var file %q: %v", files["--var-file="], err)
+	if err := json.Unmarshal([]byte(files["--vars-file="]), &variables); err != nil {
+		t.Fatalf("vars file %q: %v", files["--vars-file="], err)
 	}
-	if secrets["NPM_TOKEN"] != "s3cr3t-value" || secrets["CERT"] != "first-line\nsecond-line" || secrets["GITHUB_TOKEN"] != "" || len(secrets) != 3 {
+	if secrets["NPM_TOKEN"] != "s3cr3t-value" || secrets["CERT"] != "first-line\nsecond-line" || len(secrets) != 2 {
 		t.Fatalf("secrets = %v", secrets)
 	}
 	if variables["REGION"] != "eu-west-1" || len(variables) != 1 {
 		t.Fatalf("variables = %v", variables)
 	}
 
-	call := invocations(t, dir, "act")[0]
+	call := invocations(t, dir, "ions")[0]
 	recorded := strings.Join(append(call.Args, call.Env...), "\n")
 	for _, value := range []string{"s3cr3t-value", "first-line", "eu-west-1"} {
 		if strings.Contains(recorded, value) {
-			t.Fatalf("%q in act's arguments or environment", value)
+			t.Fatalf("%q in ions's arguments or environment", value)
 		}
 	}
 	snap, _ := outputs.Since(job.ExecutionID, 0)
@@ -435,32 +475,32 @@ func TestValuesReachActThroughPipesOnly(t *testing.T) {
 	}
 }
 
-func TestRunWithoutValuesStillPassesGitHubToken(t *testing.T) {
+func TestRunWithoutValuesPassesEmptyObjects(t *testing.T) {
 	if !PassesValues {
 		t.Skip("values are not passed on this platform")
 	}
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true})
-	spec := testSpec(t, actPath, dockerPath)
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true})
+	spec := testSpec(t, ionsPath, dockerPath)
 	runner, _, job := startRun(t, spec)
 	if err := runner.Run(context.Background(), job); err != nil {
 		t.Fatalf("Run = %v", err)
 	}
-	data, _ := os.ReadFile(filepath.Join(dir, "act.files"))
+	data, _ := os.ReadFile(filepath.Join(dir, "ions.files"))
 	var files map[string]string
 	_ = json.Unmarshal(data, &files)
-	if files["--secret-file="] != `{"GITHUB_TOKEN":""}` || files["--var-file="] != `{}` {
+	if files["--secrets-file="] != `{}` || files["--vars-file="] != `{}` {
 		t.Fatalf("files = %v", files)
 	}
 }
 
 func TestLanesRunOneAfterAnotherAndAChainNeedsItsSource(t *testing.T) {
 	if !PassesValues {
-		t.Skip("act's files are recorded on macOS and Linux")
+		t.Skip("ions's files are recorded on macOS and Linux")
 	}
 	// ci.yml succeeds, core.yml fails, so notify.yml after it does not run
 	// while docs.yml, independent, still does.
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true, "exits": []int{0, 1, 0}})
-	spec := testSpec(t, actPath, dockerPath)
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true, "exits": []int{0, 1, 0}})
+	spec := testSpec(t, ionsPath, dockerPath)
 	notify := lane(".github/workflows/notify.yml", "workflow_run", JobPlan{ID: "tell", Support: Supported})
 	notify.Kind, notify.After = Chained, ".github/workflows/core.yml"
 	skipped := lane(".github/workflows/release.yml", "push", JobPlan{ID: "publish", Support: Supported})
@@ -474,22 +514,22 @@ func TestLanesRunOneAfterAnotherAndAChainNeedsItsSource(t *testing.T) {
 	if err == nil || err.Error() != "1 of 4 workflows failed" {
 		t.Fatalf("Run = %v", err)
 	}
-	calls := invocations(t, dir, "act")
+	calls := invocations(t, dir, "ions")
 	if len(calls) != 3 {
-		t.Fatalf("act ran %d times", len(calls))
+		t.Fatalf("ions ran %d times", len(calls))
 	}
 	for i, want := range []string{"push", "pull_request", "push"} {
-		if args := calls[i].Args; args[len(args)-1] != want {
+		if args := calls[i].Args; !slices.Contains(args, "--event="+want) {
 			t.Fatalf("run %d event = %v", i, args)
 		}
 	}
-	data, _ := os.ReadFile(filepath.Join(dir, "act.files"))
+	data, _ := os.ReadFile(filepath.Join(dir, "ions.files"))
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 	var core map[string]string
 	if len(lines) != 3 || json.Unmarshal([]byte(lines[1]), &core) != nil {
 		t.Fatalf("files = %s", data)
 	}
-	if core["--eventpath="] != `{"event":"pull_request"}` || !strings.Contains(core["--workflows="], "lint:") {
+	if core["--event-file="] != `{"event":"pull_request"}` || !strings.Contains(core["workflow"], "lint:") {
 		t.Fatalf("core.yml got %v", core)
 	}
 	snap, _ := outputs.Since(job.ExecutionID, 0)
@@ -510,11 +550,11 @@ func TestMacJobsRunInTheSandboxWithTheShims(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the macOS sandbox is a Mac's")
 	}
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true})
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true})
 	saved := SandboxExec
 	SandboxExec = filepath.Join(dir, "sandbox-exec")
 	defer func() { SandboxExec = saved }()
-	spec := testSpec(t, actPath, dockerPath)
+	spec := testSpec(t, ionsPath, dockerPath)
 	spec.HostNode = "/opt/homebrew/bin/node"
 	mac := lane(".github/workflows/app.yml", "push", JobPlan{ID: "build", Support: Host, RunsOn: []string{"macos-26"}})
 	mac.HostLabels = []string{"macos-26"}
@@ -524,30 +564,35 @@ func TestMacJobsRunInTheSandboxWithTheShims(t *testing.T) {
 		t.Fatalf("Run = %v", err)
 	}
 	sandboxed := invocations(t, dir, "sandbox-exec")
-	calls := invocations(t, dir, "act")
+	calls := invocations(t, dir, "ions")
 	if len(calls) != 2 || len(sandboxed) != 1 {
-		t.Fatalf("act ran %d times, %d in the sandbox", len(calls), len(sandboxed))
+		t.Fatalf("ions ran %d times, %d in the sandbox", len(calls), len(sandboxed))
 	}
-	// The Linux lane runs act as before; the Mac lane runs it in the sandbox.
-	if slices.Contains(calls[0].Args, "--platform=macos-26=-self-hosted") || !slices.Contains(calls[1].Args, "--platform=macos-26=-self-hosted") {
-		t.Fatalf("platforms = %v / %v", calls[0].Args, calls[1].Args)
+	// The Linux lane runs ions as before; the Mac lane runs it in the sandbox,
+	// with the Mac's labels the only ones this Mac answers to.
+	if slices.Contains(calls[0].Args, "--host-labels=macos-26") || !slices.Contains(calls[1].Args, "--host-labels=macos-26") || !slices.Contains(calls[1].Args, "--no-host") {
+		t.Fatalf("host labels = %v / %v", calls[0].Args, calls[1].Args)
 	}
-	if args := sandboxed[0].Args; args[0] != "-f" || filepath.Base(args[1]) != "sandbox.sb" || args[2] != actPath {
+	if args := sandboxed[0].Args; args[0] != "-f" || filepath.Base(args[1]) != "sandbox.sb" || args[2] != ionsPath {
 		t.Fatalf("sandbox-exec args = %v", args)
 	}
 	env := strings.Join(calls[1].Env, "\n")
-	for _, want := range []string{"CFFIXED_USER_HOME=", "PATH=" + filepath.Join(filepath.Dir(sandboxed[0].Args[1]), "bin") + ":/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:",
-		"XDG_CACHE_HOME=" + filepath.Join(spec.CacheDir, "sandboxed") + string(filepath.Separator)} {
+	for _, want := range []string{"CFFIXED_USER_HOME=", "PATH=" + filepath.Join(filepath.Dir(sandboxed[0].Args[1]), "bin") + ":/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:"} {
 		if !strings.Contains(env, want) {
-			t.Fatalf("act's environment lacks %q: %s", want, env)
+			t.Fatalf("ions's environment lacks %q: %s", want, env)
 		}
 	}
-	// act in the sandbox runs no container, and its jobs learn of no engine.
+	if !slices.ContainsFunc(calls[1].Args, func(arg string) bool {
+		return strings.HasPrefix(arg, "--cache="+filepath.Join(spec.CacheDir, "sandboxed")+string(filepath.Separator))
+	}) {
+		t.Fatalf("the sandboxed lane does not use its workspace's cache: %v", calls[1].Args)
+	}
+	// ions in the sandbox runs no container, and its jobs learn of no engine.
 	if strings.Contains(env, "DOCKER_HOST=") || !strings.Contains(strings.Join(calls[0].Env, "\n"), "DOCKER_HOST=unix:///tmp/engine.sock") {
 		t.Fatalf("DOCKER_HOST: sandboxed %v / container lane %v", calls[1].Env, calls[0].Env)
 	}
 	profile, _ := os.ReadFile(filepath.Join(dir, "sandbox.profile"))
-	for _, want := range []string{"(deny file-write*)", "(deny file-read* (subpath ", "com.apple.securityd.xpc", realPath(spec.RepositoryPath), realPath(filepath.Dir(actPath))} {
+	for _, want := range []string{"(deny file-write*)", "(deny file-read* (subpath ", "com.apple.securityd.xpc", realPath(spec.RepositoryPath), realPath(filepath.Dir(ionsPath))} {
 		if !strings.Contains(string(profile), want) {
 			t.Fatalf("profile lacks %q:\n%s", want, profile)
 		}
@@ -559,9 +604,9 @@ func TestTheSandboxProfileClosesTheHomeButForWhatTheRunNeeds(t *testing.T) {
 		t.Skip("macOS jobs run on a Mac")
 	}
 	profile := sandboxProfile(sandboxRoots{Home: "/Users/me", Readable: []string{"/Users/me/code/app", `/Users/me/odd "name"`},
-		Writable: []string{"/private/var/folders/x/T/runnir-act-1/0"}, Sockets: []string{"/private/var/folders/x/T/podman/podman.sock"}})
+		Writable: []string{"/private/var/folders/x/T/runnir-ions-1/0"}, Sockets: []string{"/private/var/folders/x/T/podman/podman.sock"}})
 	for _, want := range []string{
-		"(deny file-write*)\n(allow file-write*\n  (subpath \"/private/var/folders/x/T/runnir-act-1/0\")",
+		"(deny file-write*)\n(allow file-write*\n  (subpath \"/private/var/folders/x/T/runnir-ions-1/0\")",
 		"(deny file-read* (subpath \"/Users/me\"))",
 		"(subpath \"/Users/me/code/app\")",
 		`(subpath "/Users/me/odd \"name\"")`,
@@ -578,15 +623,15 @@ func TestTheSandboxProfileClosesTheHomeButForWhatTheRunNeeds(t *testing.T) {
 	}
 }
 
-func TestMacJobsAskedToRunWithoutTheSandboxRunAsActAlone(t *testing.T) {
+func TestMacJobsAskedToRunWithoutTheSandboxRunAsIonsAlone(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("macOS jobs run on a Mac")
 	}
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{})
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{})
 	saved := SandboxExec
 	SandboxExec = filepath.Join(dir, "sandbox-exec")
 	defer func() { SandboxExec = saved }()
-	spec := testSpec(t, actPath, dockerPath)
+	spec := testSpec(t, ionsPath, dockerPath)
 	mac := lane(".github/workflows/app.yml", "push", JobPlan{ID: "build", Support: Host, RunsOn: []string{"macos-26"}})
 	mac.HostLabels = []string{"macos-26"}
 	spec.Plan.Lanes = []Lane{mac}
@@ -595,9 +640,9 @@ func TestMacJobsAskedToRunWithoutTheSandboxRunAsActAlone(t *testing.T) {
 	if err := runner.Run(context.Background(), job); err != nil {
 		t.Fatalf("Run = %v", err)
 	}
-	calls := invocations(t, dir, "act")
-	if len(invocations(t, dir, "sandbox-exec")) != 0 || len(calls) != 1 || !slices.Contains(calls[0].Args, "--platform=macos-26=-self-hosted") {
-		t.Fatalf("act calls = %+v", calls)
+	calls := invocations(t, dir, "ions")
+	if len(invocations(t, dir, "sandbox-exec")) != 0 || len(calls) != 1 {
+		t.Fatalf("ions calls = %+v", calls)
 	}
 	path := ""
 	for _, entry := range calls[0].Env {
@@ -606,40 +651,36 @@ func TestMacJobsAskedToRunWithoutTheSandboxRunAsActAlone(t *testing.T) {
 		}
 	}
 	shims := strings.SplitN(path, ":", 2)[0]
-	if filepath.Base(shims) != "bin" || !strings.Contains(path, "/opt/homebrew/bin") {
+	// Without the sandbox the jobs may start containers too.
+	if filepath.Base(shims) != "bin" || !strings.Contains(path, "/opt/homebrew/bin") || !strings.HasSuffix(path, ":"+filepath.Dir(dockerPath)) {
 		t.Fatalf("PATH = %s", path)
 	}
 }
 
-// act runs a step on this Mac from a script in its cache folder and splits
-// the script's path at spaces, so a lane with Mac jobs keeps act's cache off
-// a path with one ("Runnir Local") and on the run's own folder. A lane in
-// the macOS sandbox gets its workspace's own cache: what a job there writes
-// into the tool cache reaches no run outside the sandbox and no other
-// workspace.
+// A lane in the macOS sandbox gets its workspace's own cache: what a job
+// there writes into the tool cache reaches no run outside the sandbox and
+// no other workspace.
 func TestLaneCachesKeepTheSandboxApart(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("macOS jobs run on a Mac")
 	}
-	scratch := "/tmp/runnir-act-1"
-	spec := &Spec{CacheDir: "/Users/me/Library/Caches/Runnir Local/act", RepositoryPath: "/Users/me/code/app", DockerHost: "unix:///tmp/engine.sock"}
-	if got := laneCache(spec, scratch, true, true); got != "/tmp/runnir-act-1/cache" {
-		t.Fatalf("a host lane's act cache has a space: %s", got)
-	}
+	scratch := "/tmp/runnir-ions-1"
+	spec := &Spec{CacheDir: "/Users/me/Library/Caches/Runnir Local/ions", RepositoryPath: "/Users/me/code/app", DockerHost: "unix:///tmp/engine.sock"}
 	if got := laneCache(spec, scratch, false, false); got != spec.CacheDir {
 		t.Fatalf("a container lane lost the shared cache: %s", got)
 	}
-	spec.CacheDir = "/Users/me/Library/Caches/Runnir/act"
 	shared, sandboxed := laneCache(spec, scratch, true, false), laneCache(spec, scratch, true, true)
 	other := laneCache(&Spec{CacheDir: spec.CacheDir, RepositoryPath: "/Users/me/code/other"}, scratch, true, true)
 	if shared != spec.CacheDir || !strings.HasPrefix(sandboxed, spec.CacheDir+"/sandboxed/") || other == sandboxed || laneCache(spec, scratch, true, true) != sandboxed {
 		t.Fatalf("shared %s, sandboxed %s, another workspace's %s", shared, sandboxed, other)
 	}
-	env := strings.Join(hostEnv(actEnv(spec, scratch, sandboxed), scratch, "", true), "\n")
-	if !strings.Contains(env, "XDG_CACHE_HOME="+sandboxed+"\n") || strings.Contains(env, "DOCKER_HOST") {
+	if got := laneCache(&Spec{}, scratch, false, false); got != "/tmp/runnir-ions-1/cache" {
+		t.Fatalf("a spec without a cache folder got %s", got)
+	}
+	if env := strings.Join(hostEnv(spec, ionsEnv(spec, scratch), scratch, true), "\n"); strings.Contains(env, "DOCKER_HOST") {
 		t.Fatalf("sandboxed env = %s", env)
 	}
-	if env := strings.Join(hostEnv(actEnv(spec, scratch, shared), scratch, "", false), "\n"); !strings.Contains(env, "DOCKER_HOST=unix:///tmp/engine.sock") {
+	if env := strings.Join(hostEnv(spec, ionsEnv(spec, scratch), scratch, false), "\n"); !strings.Contains(env, "DOCKER_HOST=unix:///tmp/engine.sock") {
 		t.Fatalf("a lane without the sandbox lost its engine: %s", env)
 	}
 }
@@ -684,9 +725,9 @@ func TestTheSandboxNeverOpensTheHomeFolder(t *testing.T) {
 		if err := os.Mkdir(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		spec := &Spec{UserHome: home, RepositoryPath: repository, ActPath: "/opt/act/act", HostNode: node, DockerHost: "unix://" + filepath.Join(home, ".orbstack", "run", "docker.sock"),
+		spec := &Spec{UserHome: home, RepositoryPath: repository, IonsPath: "/opt/ions/ions", HostNode: node, DockerHost: "unix://" + filepath.Join(home, ".orbstack", "run", "docker.sock"),
 			AllowExternalGitDir: len(allowExternal) > 0 && allowExternal[0]}
-		path, err := prepareHost(spec, dir, filepath.Join(home, "Library", "Caches", "Runnir", "act", "sandboxed", "x"), true)
+		path, err := prepareHost(spec, dir, filepath.Join(home, "Library", "Caches", "Runnir", "ions", "sandboxed", "x"), true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -747,27 +788,27 @@ func TestTheSandboxNeverOpensTheHomeFolder(t *testing.T) {
 		t.Fatalf("an unrelated folder opened without the user's permission: %v", got)
 	}
 	// The home folder itself is no repository to run in the sandbox.
-	if _, err := prepareHost(&Spec{UserHome: home, RepositoryPath: home, ActPath: "/opt/act/act"}, t.TempDir(), t.TempDir(), true); err == nil {
+	if _, err := prepareHost(&Spec{UserHome: home, RepositoryPath: home, IonsPath: "/opt/ions/ions"}, t.TempDir(), t.TempDir(), true); err == nil {
 		t.Fatal("a repository that is the home folder ran in the sandbox")
 	}
 }
 
-// In the macOS sandbox, jobs on this Mac run in acts of their own, without
+// In the macOS sandbox, jobs on this Mac run in parts of their own, without
 // the container engine; a job that needs one on the other side runs in a
-// later act, with its copy no longer naming what ran before.
-func TestSandboxedLaneRunsMacJobsInActsOfTheirOwn(t *testing.T) {
+// later part, with its copy no longer naming what ran before.
+func TestSandboxedLaneRunsMacJobsInPartsOfTheirOwn(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("macOS jobs run on a Mac")
 	}
 	result := func(id, outcome string) string {
-		return `{"level":"info","job":"CI/` + id + `","jobID":"` + id + `","jobResult":"` + outcome + `","msg":"done"}`
+		return `{"kind":"job.finished","job":"` + id + `","key":"` + id + `","name":"` + id + `","conclusion":"` + outcome + `"}`
 	}
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true, "runLines": [][]string{
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"copyValueFiles": true, "runLines": [][]string{
 		{result("lint", "success")}, {result("solo", "success")}, {result("build", "success")}, {result("publish", "success")}}})
 	saved := SandboxExec
 	SandboxExec = filepath.Join(dir, "sandbox-exec")
 	defer func() { SandboxExec = saved }()
-	spec := testSpec(t, actPath, dockerPath)
+	spec := testSpec(t, ionsPath, dockerPath)
 	ci := lane(".github/workflows/ci.yml", "push",
 		JobPlan{ID: "lint", Support: Supported},
 		JobPlan{ID: "build", Support: Host, RunsOn: []string{"macos-26"}, Needs: []string{"lint"}},
@@ -783,11 +824,11 @@ func TestSandboxedLaneRunsMacJobsInActsOfTheirOwn(t *testing.T) {
 	if err := runner.Run(context.Background(), job); err != nil {
 		t.Fatalf("Run = %v", err)
 	}
-	calls := invocations(t, dir, "act")
+	calls := invocations(t, dir, "ions")
 	if len(calls) != 4 || len(invocations(t, dir, "sandbox-exec")) != 2 {
-		t.Fatalf("act ran %d times, %d in the sandbox", len(calls), len(invocations(t, dir, "sandbox-exec")))
+		t.Fatalf("ions ran %d times, %d in the sandbox", len(calls), len(invocations(t, dir, "sandbox-exec")))
 	}
-	data, _ := os.ReadFile(filepath.Join(dir, "act.files"))
+	data, _ := os.ReadFile(filepath.Join(dir, "ions.files"))
 	copies := strings.Split(strings.TrimSpace(string(data)), "\n")
 	for i, want := range []struct {
 		job     string
@@ -798,15 +839,15 @@ func TestSandboxedLaneRunsMacJobsInActsOfTheirOwn(t *testing.T) {
 		if err := json.Unmarshal([]byte(copies[i]), &files); err != nil {
 			t.Fatal(err)
 		}
-		copied := files["--workflows="]
+		copied := files["workflow"]
 		env := strings.Join(calls[i].Env, "\n")
-		if !strings.Contains(copied, want.job+":") || slices.Contains(calls[i].Args, "--platform=macos-26=-self-hosted") != want.onMac ||
+		if !strings.Contains(copied, want.job+":") || slices.Contains(calls[i].Args, "--host-labels=macos-26") != want.onMac ||
 			strings.Contains(env, "DOCKER_HOST=") == want.onMac {
-			t.Fatalf("act %d: args %v\n%s", i, calls[i].Args, copied)
+			t.Fatalf("ions %d: args %v\n%s", i, calls[i].Args, copied)
 		}
 		for _, other := range want.without {
 			if strings.Contains(copied, other) {
-				t.Fatalf("act %d's copy has %s:\n%s", i, other, copied)
+				t.Fatalf("ions %d's copy has %s:\n%s", i, other, copied)
 			}
 		}
 	}
@@ -818,19 +859,19 @@ func TestSandboxedLaneRunsMacJobsInActsOfTheirOwn(t *testing.T) {
 	}
 }
 
-// A job whose needs in an earlier act failed does not run, nor do the jobs
-// that need it; the other acts still run.
-func TestLaterActsRunOnlyWhatTheirNeedsLetThrough(t *testing.T) {
+// A job whose needs in an earlier part failed does not run, nor do the jobs
+// that need it; the other parts still run.
+func TestLaterPartsRunOnlyWhatTheirNeedsLetThrough(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("macOS jobs run on a Mac")
 	}
-	actPath, dockerPath, dir := fakeTools(t, map[string]any{"exits": []int{1, 0}, "runLines": [][]string{
-		{`{"level":"info","job":"CI/lint","jobID":"lint","jobResult":"failure","msg":"done"}`},
-		{`{"level":"info","job":"CI/solo","jobID":"solo","jobResult":"success","msg":"done"}`}}})
+	ionsPath, dockerPath, dir := fakeTools(t, map[string]any{"exits": []int{1, 0}, "runLines": [][]string{
+		{`{"kind":"job.finished","job":"lint","key":"lint","name":"lint","conclusion":"failure"}`},
+		{`{"kind":"job.finished","job":"solo","key":"solo","name":"solo","conclusion":"success"}`}}})
 	saved := SandboxExec
 	SandboxExec = filepath.Join(dir, "sandbox-exec")
 	defer func() { SandboxExec = saved }()
-	spec := testSpec(t, actPath, dockerPath)
+	spec := testSpec(t, ionsPath, dockerPath)
 	ci := lane(".github/workflows/ci.yml", "push",
 		JobPlan{ID: "lint", Support: Supported},
 		JobPlan{ID: "build", Support: Host, RunsOn: []string{"macos-26"}, Needs: []string{"lint"}},
@@ -839,11 +880,11 @@ func TestLaterActsRunOnlyWhatTheirNeedsLetThrough(t *testing.T) {
 	ci.HostLabels = []string{"macos-26"}
 	spec.Plan.Lanes = []Lane{ci}
 	runner, outputs, job := startRun(t, spec)
-	if err := runner.Run(context.Background(), job); err == nil || err.Error() != "act exited with code 1" {
+	if err := runner.Run(context.Background(), job); err == nil || err.Error() != "a job failed" {
 		t.Fatalf("Run = %v", err)
 	}
-	if calls := invocations(t, dir, "act"); len(calls) != 2 {
-		t.Fatalf("act ran %d times", len(calls))
+	if calls := invocations(t, dir, "ions"); len(calls) != 2 {
+		t.Fatalf("ions ran %d times", len(calls))
 	}
 	snap, _ := outputs.Since(job.ExecutionID, 0)
 	states := map[string]JobStatus{}
@@ -871,7 +912,7 @@ func TestTheSandboxWritesOnlyInTheRunsOwnTemporarySpace(t *testing.T) {
 	if err := exec.Command(SandboxExec, "-f", probe, "/usr/bin/true").Run(); err != nil {
 		t.Skipf("sandbox-exec does not run here: %v", err)
 	}
-	root, err := os.MkdirTemp("", "runnir-act-")
+	root, err := os.MkdirTemp("", "runnir-ions-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -892,7 +933,7 @@ func TestTheSandboxWritesOnlyInTheRunsOwnTemporarySpace(t *testing.T) {
 	if err := os.Mkdir(cache, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	spec := &Spec{UserHome: realPath(t.TempDir()), RepositoryPath: repo, ActPath: "/bin/sh"}
+	spec := &Spec{UserHome: realPath(t.TempDir()), RepositoryPath: repo, IonsPath: "/bin/sh"}
 	profile, err := prepareHost(spec, dir, cache, true)
 	if err != nil {
 		t.Fatal(err)
@@ -972,16 +1013,16 @@ func TestReadLinesKeepsTheFinalLineAfterALongOne(t *testing.T) {
 	}
 }
 
-// A line over the 1 MiB limit is left out with a note; what act writes after
+// A line over the 1 MiB limit is left out with a note; what ions writes after
 // it, on either stream, still reaches the run's output, the final diagnostic
 // included.
 func TestARunKeepsReadingAfterAnOverlongLine(t *testing.T) {
 	long := strings.Repeat("x", maxScanLine+100)
-	actPath, dockerPath, _ := fakeTools(t, map[string]any{
+	ionsPath, dockerPath, _ := fakeTools(t, map[string]any{
 		"lines":  []string{startLine, long, outputLine, doneLine},
 		"stderr": []string{"warning before", long, "Error: final diagnostic after the long line"},
 	})
-	spec := testSpec(t, actPath, dockerPath)
+	spec := testSpec(t, ionsPath, dockerPath)
 	runner, outputs, job := startRun(t, spec)
 	if err := runner.Run(context.Background(), job); err != nil {
 		t.Fatalf("Run = %v", err)
@@ -992,7 +1033,7 @@ func TestARunKeepsReadingAfterAnOverlongLine(t *testing.T) {
 		texts = append(texts, line.Text)
 	}
 	joined := strings.Join(texts, "\n")
-	for _, want := range []string{"[CI/lint]   | ok", "warning before", "Error: final diagnostic after the long line", "was left out"} {
+	for _, want := range []string{"[lint]   | ok", "warning before", "Error: final diagnostic after the long line", "was left out"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("output lacks %q:\n%.2000s", want, joined)
 		}

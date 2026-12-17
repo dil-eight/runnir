@@ -25,7 +25,7 @@ if [ -d "$app/Contents/Frameworks" ]; then
             codesign --force "$@" "$library"
         done
 fi
-for helper in runnir-core:com.runnir.core act:com.runnir.act; do
+for helper in runnir-core:com.runnir.core ions:com.runnir.ions; do
     file=$app/Contents/Helpers/${helper%%:*}
     if [ -f "$file" ]; then
         codesign --force "$@" --identifier "${helper#*:}" "$file"

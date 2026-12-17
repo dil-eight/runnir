@@ -4,6 +4,7 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,7 +130,7 @@ func TestAMigrationIsPrecededByACopyAndRolledBackOnFailure(t *testing.T) {
 		t.Fatalf("report = %+v", r)
 	}
 	_ = failed.Close()
-	if _, err := os.Stat(filepath.Join(dir, "backups", "before-v1.sqlite")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "backups", fmt.Sprintf("before-v%d.sqlite", len(saved)))); err != nil {
 		t.Fatal("no copy before the migration")
 	}
 

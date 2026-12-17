@@ -53,7 +53,7 @@ func TestSelectionRefusals(t *testing.T) {
 	}{
 		{[]Workflow{{Workflow: "deploy.yml"}}, "No workflow matches deploy.yml. The workspace's workflows: " + ci + ", " + release + "."},
 		{[]Workflow{{Workflow: "CI", Jobs: []string{"lint"}}}, ci + " has no job lint. Its jobs: build, test, mac, publish, win."},
-		{[]Workflow{{Workflow: "CI", Jobs: []string{"win"}}}, "The job win cannot run here: act does not support it"},
+		{[]Workflow{{Workflow: "CI", Jobs: []string{"win"}}}, "The job win cannot run here: it cannot run locally"},
 		{[]Workflow{{Workflow: "CI", Jobs: []string{"publish"}}}, "The jobs named need mac, which runs on this Mac. macOS jobs run only when named: name it too."},
 	} {
 		if _, _, err := selection(c.asked, lanes()); err == nil || err.Error() != c.want {

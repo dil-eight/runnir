@@ -60,9 +60,9 @@ Acceptance: edit and validate without commit/push; syntax and supported validati
 
 ## FR-06 Local Execution
 
-Priority: P1, required for a complete v0.1. Detect Docker CLI, selected engine/context and act. Support Docker Desktop and OrbStack on macOS through a Docker-compatible adapter. Offer explicit setup when needed; never silently install tools or switch context.
+Priority: P1, required for a complete v0.1. Detect Docker CLI, selected engine/context and ions. Support Docker Desktop and OrbStack on macOS through a Docker-compatible adapter. Offer explicit setup when needed; never silently install tools or switch context.
 
-List supported workflows/jobs and run through act with live bounded output, cancellation, exit code and compatibility reporting. Runnir bundles the act version it verified local runs with; an installed act is an experimental opt-in ([ADR 0006](../decisions/0006-bundled-act-for-local-runs.md)). Use a fixed executable and validated argument arrays; no general shell API. Disclose images/actions/other network downloads and any data that the workflow itself may transmit. Do not inject the app's GitHub token or host environment secrets.
+List supported workflows/jobs and run through ions with live bounded output, cancellation, exit code and compatibility reporting. Runnir bundles the ions version it verified local runs with ([ADR 0010](../decisions/0010-ions-for-local-runs.md)). Use a fixed executable and validated argument arrays; no general shell API. Disclose images/actions/other network downloads and any data that the workflow itself may transmit. Do not inject the app's GitHub token or host environment secrets.
 
 Acceptance: a simple compatible Linux workflow executes without commit/push; output stays responsive; cancellation stops associated processes/containers; result distinguishes success, failure and user cancellation. Unsupported macOS/iOS, hosted tools, permissions, services, environments or secrets are reported honestly.
 
@@ -112,7 +112,7 @@ DigitalOcean/doctl, landing deployment, referral catalog and repository-based of
 
 FR-01 through FR-06 must pass their usability acceptance checks on macOS. FR-08/FR-09 add window restoration, workspace identity, read-only portable config, shared cache-first storage/sync and recovery gates. FR-07 remains independently optional feedback/analytics. No backend/account/subscription is needed, and no unimplemented lifecycle/storage feature is considered shipped by this update.
 
-Provide deterministic tests for API errors/rate limits, validation diagnostics, scope enforcement, execution state and cleanup. Add end-to-end evidence for real GitHub and Docker/act flows with a controlled fixture repository; mocked tests alone do not establish completion.
+Provide deterministic tests for API errors/rate limits, validation diagnostics, scope enforcement, execution state and cleanup. Add end-to-end evidence for real GitHub and Docker/ions flows with a controlled fixture repository; mocked tests alone do not establish completion.
 
 See [implementation checklist](mvp-implementation-checklist.md), [gaps](../architecture/gap-analysis.md) and [first slice](first-implementation-slice.md).
 

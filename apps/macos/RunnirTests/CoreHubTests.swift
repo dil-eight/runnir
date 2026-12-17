@@ -602,18 +602,17 @@ final class FakeCore: CoreServicing, @unchecked Sendable {
     // MARK: Local runs
 
     static let readyTools = CoreToolReadiness(
-        bundledAct: CoreToolStatus(state: .found, version: "0.2.89", path: "/App/Contents/Helpers/act"),
-        installedAct: CoreToolStatus(state: .missing, detail: "No act is installed on this Mac."),
+        ions: CoreToolStatus(state: .found, version: "v0.1.0", path: "/App/Contents/Helpers/ions"),
         dockerCLI: CoreToolStatus(state: .found, version: "29.0.1", path: "/usr/local/bin/docker"),
         engine: CoreContainerEngine(state: .found, name: "OrbStack", context: "orbstack", local: true, cpus: 8, memoryBytes: 16 << 30),
-        checkedAt: Date(), testedActVersion: "0.2.89", minimumActVersion: "0.2.78")
+        checkedAt: Date())
     var readiness = FakeCore.readyTools
     private var _readinessRefreshes = 0
     var readinessRefreshes: Int { lock.withLock { _readinessRefreshes } }
     /// What PrepareLocalRun answers; nil throws `.unavailable`.
     var preparedLocalRun: CorePreparedLocalRun?
-    private var _localRunRequests: [(scenario: CoreScenario?, selection: CoreLocalRunSelection?, installed: Bool, unsandboxed: Bool)] = []
-    var localRunRequests: [(scenario: CoreScenario?, selection: CoreLocalRunSelection?, installed: Bool, unsandboxed: Bool)] { lock.withLock { _localRunRequests } }
+    private var _localRunRequests: [(scenario: CoreScenario?, selection: CoreLocalRunSelection?, unsandboxed: Bool)] = []
+    var localRunRequests: [(scenario: CoreScenario?, selection: CoreLocalRunSelection?, unsandboxed: Bool)] { lock.withLock { _localRunRequests } }
     var confirmLocalRunError: CoreServiceError?
     private var _confirmedLocalRuns: [String] = []
     var confirmedLocalRuns: [String] { lock.withLock { _confirmedLocalRuns } }
@@ -642,9 +641,9 @@ final class FakeCore: CoreServicing, @unchecked Sendable {
     /// The limits each review asked for.
     var localRunLimits: [(limits: CoreLocalRunLimits?, reset: Bool)] { lock.withLock { _localRunLimits } }
     func prepareLocalRun(repositoryID: String, scenario: CoreScenario?, selection: CoreLocalRunSelection?, hostUnsandboxed: Bool,
-                         useInstalledAct: Bool, limits: CoreLocalRunLimits?, resetLimits: Bool) async throws -> CorePreparedLocalRun {
+                         limits: CoreLocalRunLimits?, resetLimits: Bool) async throws -> CorePreparedLocalRun {
         try lock.withLock {
-            _localRunRequests.append((scenario, selection, useInstalledAct, hostUnsandboxed))
+            _localRunRequests.append((scenario, selection, hostUnsandboxed))
             _localRunLimits.append((limits, resetLimits))
             guard let preparedLocalRun else { throw CoreServiceError.unavailable }
             return preparedLocalRun

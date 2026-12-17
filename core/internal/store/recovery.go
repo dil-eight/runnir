@@ -217,7 +217,7 @@ func (s *Store) restoreLocal(ctx context.Context, salvaged localData) (int, erro
 	}
 	for _, r := range byID {
 		if _, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO local_runs ("+localColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-			r.ExecutionID, r.Scenario, joinWorkflows(r.Workflows), millis(r.StartedAt), millis(r.FinishedAt), r.State, r.Message, r.ActVersion, r.Engine); err != nil {
+			r.ExecutionID, r.Scenario, joinWorkflows(r.Workflows), millis(r.StartedAt), millis(r.FinishedAt), r.State, r.Message, r.IonsVersion, r.Engine); err != nil {
 			_ = tx.Rollback()
 			return 0, err
 		}

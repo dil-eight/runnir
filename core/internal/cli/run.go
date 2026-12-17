@@ -31,7 +31,7 @@ func Usage() string {
 		}
 		fmt.Fprintf(&b, "  %-28s %s\n", words, command.Summary)
 	}
-	fmt.Fprintf(&b, "  %-28s %s\n", "doctor", "What this command found: the Core, the token's source, act and the container engine")
+	fmt.Fprintf(&b, "  %-28s %s\n", "doctor", "What this command found: the Core, the token's source, ions and the container engine")
 	fmt.Fprintf(&b, "  %-28s %s\n", "mcp", "Serve the same tools to an MCP client over stdin and stdout")
 	b.WriteString("\nWith the Runnir app running, commands go through it; otherwise they work on the repository of the current folder.\n")
 	b.WriteString("\nlocal start also takes --workflow NAME[:JOB,JOB], --secret-file FILE, --var-file FILE, --secret NAME (read from the\n" +

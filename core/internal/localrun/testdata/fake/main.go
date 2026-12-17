@@ -1,4 +1,4 @@
-// Command fake stands in for act and docker in the runner tests. It reads
+// Command fake stands in for ions and docker in the runner tests. It reads
 // what to do from files next to its executable and records how it was
 // started there.
 package main
@@ -17,15 +17,16 @@ type script struct {
 	Lines  []string `json:"lines"`
 	Stderr []string `json:"stderr"`
 	Exit   int      `json:"exit"`
-	// Exits, when set, is the exit code of each run of act in turn.
+	// Exits, when set, is the exit code of each run of ions in turn.
 	Exits []int `json:"exits"`
-	// RunLines, when set, are the lines of each run of act in turn, in
+	// RunLines, when set, are the lines of each run of ions in turn, in
 	// place of Lines.
 	RunLines        [][]string `json:"runLines"`
 	WaitForSignal   bool       `json:"waitForSignal"`
 	IgnoreInterrupt bool       `json:"ignoreInterrupt"`
-	// CopyValueFiles records what the --secret-file, --var-file,
-	// --workflows and --eventpath paths hold, in act.files, a line per run.
+	// CopyValueFiles records what the --secrets-file, --vars-file and
+	// --event-file paths and the workflow file after "--" hold, in
+	// ions.files, a line per run.
 	CopyValueFiles bool `json:"copyValueFiles"`
 }
 
@@ -58,24 +59,30 @@ func main() {
 		os.Exit(71)
 	}
 	var s script
-	if data, err := os.ReadFile(filepath.Join(dir, "act.json")); err == nil {
+	if data, err := os.ReadFile(filepath.Join(dir, "ions.json")); err == nil {
 		_ = json.Unmarshal(data, &s)
 	}
 	if s.CopyValueFiles {
 		files := map[string]string{}
-		for _, arg := range os.Args[1:] {
-			for _, flag := range []string{"--secret-file=", "--var-file=", "--workflows=", "--eventpath="} {
+		read := func(path string) string {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return "error: " + err.Error()
+			}
+			return string(data)
+		}
+		for i, arg := range os.Args[1:] {
+			for _, flag := range []string{"--secrets-file=", "--vars-file=", "--event-file="} {
 				if path, ok := strings.CutPrefix(arg, flag); ok {
-					data, err := os.ReadFile(path)
-					if err != nil {
-						data = []byte("error: " + err.Error())
-					}
-					files[flag] = string(data)
+					files[flag] = read(path)
 				}
+			}
+			if arg == "--" && i+2 < len(os.Args) {
+				files["workflow"] = read(os.Args[i+2])
 			}
 		}
 		encoded, _ := json.Marshal(files)
-		appendFile(filepath.Join(dir, "act.files"), string(encoded)+"\n")
+		appendFile(filepath.Join(dir, "ions.files"), string(encoded)+"\n")
 	}
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt)

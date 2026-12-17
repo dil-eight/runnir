@@ -24,7 +24,6 @@ type Request struct {
 	Environment         string
 	AllowMissingValues  bool
 	MacosWithoutSandbox bool
-	UseInstalledAct     bool
 	// Values for this run only, by name in any case; they win over saved ones.
 	Secrets, Variables map[string]string
 }
@@ -63,7 +62,7 @@ type starter struct {
 
 func (s *starter) prepare() (*corev1.PrepareLocalRunResponse, error) {
 	asked := &corev1.PrepareLocalRunRequest{RepositoryId: s.request.RepositoryID, Scenario: s.request.Scenario,
-		UseInstalledAct: s.request.UseInstalledAct, HostUnsandboxed: s.unsandboxed}
+		HostUnsandboxed: s.unsandboxed}
 	workflows := slices.Sorted(maps.Keys(s.ticks))
 	for _, workflow := range workflows {
 		asked.Selection = append(asked.Selection, &corev1.LocalRunSelection{WorkflowId: workflow, JobIds: s.ticks[workflow]})

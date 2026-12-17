@@ -16,7 +16,7 @@ import (
 
 type target struct{ goos, goarch string }
 
-// releaseTargets are the platforms the release builds the Core and act for:
+// releaseTargets are the platforms the release builds the Core and ions for:
 // the app's on macOS and the CLI archives' on every one of them.
 var releaseTargets = []target{
 	{"darwin", "arm64"}, {"darwin", "amd64"},

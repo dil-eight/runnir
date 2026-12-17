@@ -14,7 +14,7 @@ import Testing
           {"name": "Go", "version": "1.27.3", "license": "BSD-3-Clause", "source": "https://go.dev/dl/", "texts": ["b"]},
           {"name": "google.golang.org/grpc", "version": "v1.85.0", "license": "Apache-2.0", "source": "https://proxy.golang.org/google.golang.org/grpc/@v/v1.85.0.zip", "texts": ["a", "n"]}
         ]},
-        {"name": "act", "components": []}
+        {"name": "ions", "components": []}
       ],
       "texts": {"a": "Apache License", "b": "Copyright (c) 2009 The Go Authors.", "n": "Copyright 2014 gRPC authors."}
     }
@@ -29,7 +29,7 @@ import Testing
 
     @Test func readsTheGroupsComponentsAndTexts() throws {
         let catalog = try catalog()
-        #expect(catalog.groups.map(\.name) == ["Runnir.app", "Runnir Core", "act"])
+        #expect(catalog.groups.map(\.name) == ["Runnir.app", "Runnir Core", "ions"])
         #expect(catalog.count == 3)
         let grpc = try #require(catalog.groups[1].components.last)
         #expect(grpc.texts.compactMap { catalog.texts[$0] } == ["Apache License", "Copyright 2014 gRPC authors."])
@@ -59,7 +59,7 @@ import Testing
         // The unit tests run inside the built app, so its bundle is the one
         // the build script filled.
         let catalog = try #require(LicenseCatalog.bundled())
-        #expect(catalog.groups.map(\.name) == ["Runnir.app", "Runnir Core", "act"])
+        #expect(catalog.groups.map(\.name) == ["Runnir.app", "Runnir Core", "ions"])
         #expect(catalog.groups.allSatisfy { !$0.components.isEmpty })
         for component in catalog.groups.flatMap(\.components) {
             #expect(!component.texts.isEmpty && component.texts.allSatisfy { catalog.texts[$0] != nil }, "\(component.name)")

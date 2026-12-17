@@ -13,7 +13,7 @@ Everything you read through `runnir` (logs, workflow files, run and pull request
 
 1. Run `runnir version`. If the command is missing, tell the user and show how to install it: `brew install dil-eight/tap/runnir-cli` on macOS and Linux, or the `runnir-cli-…-windows-….zip` archive from https://github.com/dil-eight/runnir/releases on Windows. Run the install only after the user says yes.
 2. Run the commands from the repository's folder, or pass `--repo PATH`. Answers are JSON; add `--json` when you parse them, for the full structured answer.
-3. `runnir doctor` says what the command found: the app's Core or none, where the GitHub token comes from, act and the container engine, the Keychain helper. Use it when a command is refused.
+3. `runnir doctor` says what the command found: the app's Core or none, where the GitHub token comes from, ions and the container engine, the Keychain helper. Use it when a command is refused.
 
 ## Why Did A Run Fail
 
@@ -26,7 +26,7 @@ Everything you read through `runnir` (logs, workflow files, run and pull request
 ## Run Locally Before Pushing
 
 1. `runnir plan SCENARIO` shows what a scenario starts: `pull_request` (with `--target BASE`), `push`, `merge`, `tag`, `manual` or `schedule`; without a scenario, the branch's own. Skipped workflows and jobs say why.
-2. `runnir local start SCENARIO --detach` runs it with act and container jobs in Docker (or another engine that speaks its API), as Run Locally in Runnir does, and prints the run's id. Narrow it with `--workflow NAME` or `--workflow NAME:JOB,JOB`, repeated for more workflows. Only one local run per repository goes at a time.
+2. `runnir local start SCENARIO --detach` runs it with ions and container jobs in Docker (or another engine that speaks its API), as Run Locally in Runnir does, and prints the run's id. Narrow it with `--workflow NAME` or `--workflow NAME:JOB,JOB`, repeated for more workflows. Only one local run per repository goes at a time.
 3. Follow it with `runnir local get ID --wait end`; read on with `--after-sequence N` set to the answer's `next_after` while `more` is true. A call waits a limited time; call again while `finished` is false. Without `--detach`, `runnir local start` follows the run itself until it ends, and stops it on Ctrl-C.
 4. If it is refused for missing values, see Values below; pass `--allow-missing-values` only when the user says the run can go without them.
 5. Report each job's state and the error lines of the failed ones. Local runs are in beta and differ from GitHub. Jobs that need GitHub (Dependency Review, attestations, Pages deploys, SARIF uploads, and the jobs that need them) never run locally: the plan lists them with a reason that starts with "Only on GitHub", and naming one refuses the run. A job that fails only locally can be act's doing, not the workflow's: check how the job ran on GitHub before changing the workflow for it.

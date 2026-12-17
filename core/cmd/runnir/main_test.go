@@ -177,10 +177,10 @@ func TestServeTakesACacheFolder(t *testing.T) {
 
 func TestActKeepsItsCacheInTheCacheFolder(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "Runnir Dev")
-	if got := actCache(dir); filepath.Dir(got) != dir || filepath.Base(got) != "act" {
-		t.Fatalf("act cache = %q, want the act folder of %q", got, dir)
+	if got := ionsCache(dir); filepath.Dir(got) != dir || filepath.Base(got) != "ions" {
+		t.Fatalf("ions cache = %q, want the ions folder of %q", got, dir)
 	}
-	if got := actCache(""); got != "" {
+	if got := ionsCache(""); got != "" {
 		t.Fatalf("without --cache-dir the server's default is kept, got %q", got)
 	}
 }

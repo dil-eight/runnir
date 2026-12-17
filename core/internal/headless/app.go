@@ -31,9 +31,6 @@ type Core interface {
 type Options struct {
 	// Folder is a folder of the working tree the app answers for.
 	Folder string
-	// UseInstalledAct: local runs use the act installed on this computer;
-	// set when no bundled act lies next to the command.
-	UseInstalledAct bool
 	// Unsandboxed answers before macOS jobs run without the macOS sandbox:
 	// nil for a yes. Without it the answer is NoUnsandboxed.
 	Unsandboxed   func(ctx context.Context, jobs []string) error
@@ -146,8 +143,7 @@ func (a *App) Open(ctx context.Context, _ string, repository string, _ bool) (*c
 		return nil, err
 	}
 	own.WorkspaceId = id
-	return &corev1.McpOpenedWorkspace{Workspace: own, RepositoryId: opened.GetId(), Branch: opened.GetBranch(),
-		UseInstalledAct: a.options.UseInstalledAct}, nil
+	return &corev1.McpOpenedWorkspace{Workspace: own, RepositoryId: opened.GetId(), Branch: opened.GetBranch()}, nil
 }
 
 // ConfirmUnsandboxed asks whoever runs the command: its terminal, or

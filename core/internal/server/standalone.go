@@ -79,7 +79,7 @@ func (s *Standalone) SetGitHubServerToken(token string, server *corev1.GithubSer
 // HasGitHubToken reports github.com's token.
 func (s *Standalone) HasGitHubToken() bool { return s.parts.core.hasCredential() }
 
-// ToolReadiness checks act and the container engine anew.
+// ToolReadiness checks ions and the container engine anew.
 func (s *Standalone) ToolReadiness(ctx context.Context) *corev1.ToolReadiness {
 	response, err := s.parts.core.GetToolReadiness(ctx, &corev1.GetToolReadinessRequest{Refresh: true})
 	if err != nil {

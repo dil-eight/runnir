@@ -1149,13 +1149,13 @@ nonisolated enum Runnir_Core_V1_LocalJobSupport: SwiftProtobuf.Enum, Swift.CaseI
   case unspecified // = 0
   case supported // = 1
 
-  /// act skips the job or it cannot work locally, for example a macOS runner.
+  /// It cannot work locally, for example a Windows runner.
   case unsupported // = 2
 
-  /// act decides when the job starts, for example runs-on set by an expression.
+  /// Decided when the job starts, for example runs-on set by an expression.
   case unknown // = 3
 
-  /// A macOS runner on a Mac: act runs the job on this Mac itself, without a
+  /// A macOS runner on a Mac: the job runs on this Mac itself, without a
   /// container and so without isolation. Never ticked by default.
   case host // = 4
   case UNRECOGNIZED(Int)
@@ -2392,10 +2392,6 @@ nonisolated struct Runnir_Core_V1_McpOpenedWorkspace: Sendable {
   var repositoryID: String = String()
 
   var branch: String = String()
-
-  /// The user's choice in Settings: local runs use the act installed on
-  /// this computer instead of the bundled one.
-  var useInstalledAct: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5170,9 +5166,6 @@ nonisolated struct Runnir_Core_V1_ToolStatus: Sendable {
 
   var detail: String = String()
 
-  /// Newer than the version local runs were verified with.
-  var untested: Bool = false
-
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -5218,23 +5211,15 @@ nonisolated struct Runnir_Core_V1_ToolReadiness: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var bundledAct: Runnir_Core_V1_ToolStatus {
-    get {_storage._bundledAct ?? Runnir_Core_V1_ToolStatus()}
-    set {_uniqueStorage()._bundledAct = newValue}
+  /// The ions bundled with Runnir, which runs the workflows.
+  var ions: Runnir_Core_V1_ToolStatus {
+    get {_storage._ions ?? Runnir_Core_V1_ToolStatus()}
+    set {_uniqueStorage()._ions = newValue}
   }
-  /// Returns true if `bundledAct` has been explicitly set.
-  var hasBundledAct: Bool {_storage._bundledAct != nil}
-  /// Clears the value of `bundledAct`. Subsequent reads from it will return its default value.
-  mutating func clearBundledAct() {_uniqueStorage()._bundledAct = nil}
-
-  var installedAct: Runnir_Core_V1_ToolStatus {
-    get {_storage._installedAct ?? Runnir_Core_V1_ToolStatus()}
-    set {_uniqueStorage()._installedAct = newValue}
-  }
-  /// Returns true if `installedAct` has been explicitly set.
-  var hasInstalledAct: Bool {_storage._installedAct != nil}
-  /// Clears the value of `installedAct`. Subsequent reads from it will return its default value.
-  mutating func clearInstalledAct() {_uniqueStorage()._installedAct = nil}
+  /// Returns true if `ions` has been explicitly set.
+  var hasIons: Bool {_storage._ions != nil}
+  /// Clears the value of `ions`. Subsequent reads from it will return its default value.
+  mutating func clearIons() {_uniqueStorage()._ions = nil}
 
   var dockerCli: Runnir_Core_V1_ToolStatus {
     get {_storage._dockerCli ?? Runnir_Core_V1_ToolStatus()}
@@ -5262,17 +5247,6 @@ nonisolated struct Runnir_Core_V1_ToolReadiness: @unchecked Sendable {
   var hasCheckedAt: Bool {_storage._checkedAt != nil}
   /// Clears the value of `checkedAt`. Subsequent reads from it will return its default value.
   mutating func clearCheckedAt() {_uniqueStorage()._checkedAt = nil}
-
-  /// The act version Runnir bundles and verified local runs with.
-  var testedActVersion: String {
-    get {_storage._testedActVersion}
-    set {_uniqueStorage()._testedActVersion = newValue}
-  }
-
-  var minimumActVersion: String {
-    get {_storage._minimumActVersion}
-    set {_uniqueStorage()._minimumActVersion = newValue}
-  }
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5355,7 +5329,7 @@ nonisolated struct Runnir_Core_V1_LocalRunImage: Sendable {
 
   var reference: String = String()
 
-  /// Already in the engine; otherwise act downloads it.
+  /// Already in the engine; otherwise the run downloads it.
   var present: Bool = false
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5363,7 +5337,7 @@ nonisolated struct Runnir_Core_V1_LocalRunImage: Sendable {
   init() {}
 }
 
-/// One workflow of a local run: act runs it on its own, after the lanes
+/// One workflow of a local run: ions runs it on its own, after the lanes
 /// before it, with only its ticked jobs and the jobs they need.
 nonisolated struct Runnir_Core_V1_LocalRunLane: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -5377,7 +5351,7 @@ nonisolated struct Runnir_Core_V1_LocalRunLane: Sendable {
 
   var kind: Runnir_Core_V1_LocalRunLaneKind = .unspecified
 
-  /// The event act gets for it.
+  /// The event ions gets for it.
   var event: String = String()
 
   /// What starts it in the scenario: "pull_request · paths ✓".
@@ -5482,15 +5456,10 @@ nonisolated struct Runnir_Core_V1_LocalRunPlan: @unchecked Sendable {
     set {_uniqueStorage()._timeoutSeconds = newValue}
   }
 
-  /// The act that runs it.
-  var actVersion: String {
-    get {_storage._actVersion}
-    set {_uniqueStorage()._actVersion = newValue}
-  }
-
-  var installedAct: Bool {
-    get {_storage._installedAct}
-    set {_uniqueStorage()._installedAct = newValue}
+  /// The version of ions that runs it.
+  var ionsVersion: String {
+    get {_storage._ionsVersion}
+    set {_uniqueStorage()._ionsVersion = newValue}
   }
 
   var engineName: String {
@@ -5548,7 +5517,7 @@ nonisolated struct Runnir_Core_V1_LocalRunPlan: @unchecked Sendable {
   }
 
   /// Why the user chooses whose values the run takes, when the jobs do not
-  /// settle it: act gives every job the same values, so a run of jobs in
+  /// settle it: a local run gives every job the same values, so a run of jobs in
   /// several environments, or in one an expression picks, could take any of
   /// them. Empty otherwise.
   var environmentChoice: String {
@@ -5621,10 +5590,6 @@ nonisolated struct Runnir_Core_V1_PrepareLocalRunRequest: Sendable {
   /// The ticked jobs by workflow; a job brings the jobs it needs. Empty: what
   /// the scenario starts that can run here.
   var selection: [Runnir_Core_V1_LocalRunSelection] = []
-
-  /// Experimental: run with the act installed on this computer when one is
-  /// usable, instead of the bundled act.
-  var useInstalledAct: Bool = false
 
   /// Limits asked for; unset: the workspace's, else the defaults. The Core
   /// caps them at the engine and rounds them to their steps.
@@ -5722,7 +5687,7 @@ nonisolated struct Runnir_Core_V1_ConfirmLocalRunRequest: Sendable {
 
   /// Values for the plan's secrets and variables, by name (any case). Only
   /// names in the plan are accepted: at most 100 of each, each value at most
-  /// 48 KiB. They reach act through pipes, never a file, its command line or
+  /// 48 KiB. They reach ions through pipes, never a file, its command line or
   /// its environment, and are not logged or stored. The largest request, 200
   /// values of 48 KiB, is about 9.6 MiB: the Core's socket accepts messages of
   /// up to 16 MiB, and the app sends with the same limit (gRPC's default is 4
@@ -5809,10 +5774,10 @@ nonisolated struct Runnir_Core_V1_LocalRunLine: Sendable {
 
   var sequence: UInt64 = 0
 
-  /// Empty for act's own messages.
+  /// Empty for ions's own messages.
   var jobID: String = String()
 
-  /// The workflow of the job; empty for act's own messages.
+  /// The workflow of the job; empty for ions's own messages.
   var workflowID: String = String()
 
   var text: String = String()
@@ -5832,7 +5797,7 @@ nonisolated struct Runnir_Core_V1_LocalRunLineSource: Sendable {
 
   var workflowID: String = String()
 
-  /// Empty for act's own messages of the workflow.
+  /// Empty for ions's own messages of the workflow.
   var jobID: String = String()
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -5944,7 +5909,7 @@ nonisolated struct Runnir_Core_V1_GetLocalRunOutputResponse: @unchecked Sendable
   /// Clears the value of `finishedAt`. Subsequent reads from it will return its default value.
   mutating func clearFinishedAt() {_uniqueStorage()._finishedAt = nil}
 
-  /// act's exit code; -1 until it exits, or when it was killed.
+  /// ions's exit code; -1 until it exits, or when it was killed.
   var exitCode: Int32 {
     get {_storage._exitCode}
     set {_uniqueStorage()._exitCode = newValue}
@@ -7823,7 +7788,7 @@ nonisolated extension Runnir_Core_V1_McpWorkspaces: SwiftProtobuf.Message, Swift
 
 nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".McpOpenedWorkspace"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{3}repository_id\0\u{1}branch\0\u{3}use_installed_act\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{3}repository_id\0\u{1}branch\0\u{c}\u{4}\u{1}")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7834,7 +7799,6 @@ nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, 
       case 1: try { try decoder.decodeSingularMessageField(value: &self._workspace) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.repositoryID) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.branch) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.useInstalledAct) }()
       default: break
       }
     }
@@ -7854,9 +7818,6 @@ nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, 
     if !self.branch.isEmpty {
       try visitor.visitSingularStringField(value: self.branch, fieldNumber: 3)
     }
-    if self.useInstalledAct != false {
-      try visitor.visitSingularBoolField(value: self.useInstalledAct, fieldNumber: 4)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7864,7 +7825,6 @@ nonisolated extension Runnir_Core_V1_McpOpenedWorkspace: SwiftProtobuf.Message, 
     if lhs._workspace != rhs._workspace {return false}
     if lhs.repositoryID != rhs.repositoryID {return false}
     if lhs.branch != rhs.branch {return false}
-    if lhs.useInstalledAct != rhs.useInstalledAct {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -13021,7 +12981,7 @@ nonisolated extension Runnir_Core_V1_ConfirmRunActionResponse: SwiftProtobuf.Mes
 
 nonisolated extension Runnir_Core_V1_ToolStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ToolStatus"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}version\0\u{1}path\0\u{1}detail\0\u{1}untested\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}version\0\u{1}path\0\u{1}detail\0\u{c}\u{5}\u{1}")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -13033,7 +12993,6 @@ nonisolated extension Runnir_Core_V1_ToolStatus: SwiftProtobuf.Message, SwiftPro
       case 2: try { try decoder.decodeSingularStringField(value: &self.version) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.path) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.detail) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.untested) }()
       default: break
       }
     }
@@ -13052,9 +13011,6 @@ nonisolated extension Runnir_Core_V1_ToolStatus: SwiftProtobuf.Message, SwiftPro
     if !self.detail.isEmpty {
       try visitor.visitSingularStringField(value: self.detail, fieldNumber: 4)
     }
-    if self.untested != false {
-      try visitor.visitSingularBoolField(value: self.untested, fieldNumber: 5)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -13063,7 +13019,6 @@ nonisolated extension Runnir_Core_V1_ToolStatus: SwiftProtobuf.Message, SwiftPro
     if lhs.version != rhs.version {return false}
     if lhs.path != rhs.path {return false}
     if lhs.detail != rhs.detail {return false}
-    if lhs.untested != rhs.untested {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -13151,16 +13106,13 @@ nonisolated extension Runnir_Core_V1_ContainerEngine: SwiftProtobuf.Message, Swi
 
 nonisolated extension Runnir_Core_V1_ToolReadiness: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ToolReadiness"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}bundled_act\0\u{3}installed_act\0\u{3}docker_cli\0\u{1}engine\0\u{3}checked_at\0\u{3}tested_act_version\0\u{3}minimum_act_version\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ions\0\u{4}\u{2}docker_cli\0\u{1}engine\0\u{3}checked_at\0\u{c}\u{2}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
-    var _bundledAct: Runnir_Core_V1_ToolStatus? = nil
-    var _installedAct: Runnir_Core_V1_ToolStatus? = nil
+    var _ions: Runnir_Core_V1_ToolStatus? = nil
     var _dockerCli: Runnir_Core_V1_ToolStatus? = nil
     var _engine: Runnir_Core_V1_ContainerEngine? = nil
     var _checkedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
-    var _testedActVersion: String = String()
-    var _minimumActVersion: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -13171,13 +13123,10 @@ nonisolated extension Runnir_Core_V1_ToolReadiness: SwiftProtobuf.Message, Swift
     private init() {}
 
     init(copying source: _StorageClass) {
-      _bundledAct = source._bundledAct
-      _installedAct = source._installedAct
+      _ions = source._ions
       _dockerCli = source._dockerCli
       _engine = source._engine
       _checkedAt = source._checkedAt
-      _testedActVersion = source._testedActVersion
-      _minimumActVersion = source._minimumActVersion
     }
   }
 
@@ -13196,13 +13145,10 @@ nonisolated extension Runnir_Core_V1_ToolReadiness: SwiftProtobuf.Message, Swift
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._bundledAct) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._installedAct) }()
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._ions) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._dockerCli) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._engine) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._checkedAt) }()
-        case 6: try { try decoder.decodeSingularStringField(value: &_storage._testedActVersion) }()
-        case 7: try { try decoder.decodeSingularStringField(value: &_storage._minimumActVersion) }()
         default: break
         }
       }
@@ -13215,11 +13161,8 @@ nonisolated extension Runnir_Core_V1_ToolReadiness: SwiftProtobuf.Message, Swift
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      try { if let v = _storage._bundledAct {
+      try { if let v = _storage._ions {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      } }()
-      try { if let v = _storage._installedAct {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
       } }()
       try { if let v = _storage._dockerCli {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
@@ -13230,12 +13173,6 @@ nonisolated extension Runnir_Core_V1_ToolReadiness: SwiftProtobuf.Message, Swift
       try { if let v = _storage._checkedAt {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
-      if !_storage._testedActVersion.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._testedActVersion, fieldNumber: 6)
-      }
-      if !_storage._minimumActVersion.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._minimumActVersion, fieldNumber: 7)
-      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -13245,13 +13182,10 @@ nonisolated extension Runnir_Core_V1_ToolReadiness: SwiftProtobuf.Message, Swift
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._bundledAct != rhs_storage._bundledAct {return false}
-        if _storage._installedAct != rhs_storage._installedAct {return false}
+        if _storage._ions != rhs_storage._ions {return false}
         if _storage._dockerCli != rhs_storage._dockerCli {return false}
         if _storage._engine != rhs_storage._engine {return false}
         if _storage._checkedAt != rhs_storage._checkedAt {return false}
-        if _storage._testedActVersion != rhs_storage._testedActVersion {return false}
-        if _storage._minimumActVersion != rhs_storage._minimumActVersion {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -13507,7 +13441,7 @@ nonisolated extension Runnir_Core_V1_LocalRunLane: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Runnir_Core_V1_LocalRunPlan: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".LocalRunPlan"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scenarios\0\u{1}scenario\0\u{1}lanes\0\u{1}images\0\u{1}secrets\0\u{1}variables\0\u{3}unnamed_secrets\0\u{1}notes\0\u{1}blockers\0\u{1}cpus\0\u{3}memory_bytes\0\u{3}timeout_seconds\0\u{3}act_version\0\u{3}installed_act\0\u{3}engine_name\0\u{3}engine_context\0\u{3}max_cpus\0\u{3}max_memory_bytes\0\u{3}max_timeout_seconds\0\u{3}own_limits\0\u{3}limit_warnings\0\u{3}limit_note\0\u{1}environment\0\u{3}environment_choice\0\u{1}environments\0\u{3}host_jobs\0\u{3}host_unsandboxed\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scenarios\0\u{1}scenario\0\u{1}lanes\0\u{1}images\0\u{1}secrets\0\u{1}variables\0\u{3}unnamed_secrets\0\u{1}notes\0\u{1}blockers\0\u{1}cpus\0\u{3}memory_bytes\0\u{3}timeout_seconds\0\u{3}ions_version\0\u{4}\u{2}engine_name\0\u{3}engine_context\0\u{3}max_cpus\0\u{3}max_memory_bytes\0\u{3}max_timeout_seconds\0\u{3}own_limits\0\u{3}limit_warnings\0\u{3}limit_note\0\u{1}environment\0\u{3}environment_choice\0\u{1}environments\0\u{3}host_jobs\0\u{3}host_unsandboxed\0\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _scenarios: [Runnir_Core_V1_Scenario] = []
@@ -13522,8 +13456,7 @@ nonisolated extension Runnir_Core_V1_LocalRunPlan: SwiftProtobuf.Message, SwiftP
     var _cpus: UInt32 = 0
     var _memoryBytes: UInt64 = 0
     var _timeoutSeconds: UInt32 = 0
-    var _actVersion: String = String()
-    var _installedAct: Bool = false
+    var _ionsVersion: String = String()
     var _engineName: String = String()
     var _engineContext: String = String()
     var _maxCpus: UInt32 = 0
@@ -13559,8 +13492,7 @@ nonisolated extension Runnir_Core_V1_LocalRunPlan: SwiftProtobuf.Message, SwiftP
       _cpus = source._cpus
       _memoryBytes = source._memoryBytes
       _timeoutSeconds = source._timeoutSeconds
-      _actVersion = source._actVersion
-      _installedAct = source._installedAct
+      _ionsVersion = source._ionsVersion
       _engineName = source._engineName
       _engineContext = source._engineContext
       _maxCpus = source._maxCpus
@@ -13604,8 +13536,7 @@ nonisolated extension Runnir_Core_V1_LocalRunPlan: SwiftProtobuf.Message, SwiftP
         case 10: try { try decoder.decodeSingularUInt32Field(value: &_storage._cpus) }()
         case 11: try { try decoder.decodeSingularUInt64Field(value: &_storage._memoryBytes) }()
         case 12: try { try decoder.decodeSingularUInt32Field(value: &_storage._timeoutSeconds) }()
-        case 13: try { try decoder.decodeSingularStringField(value: &_storage._actVersion) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._installedAct) }()
+        case 13: try { try decoder.decodeSingularStringField(value: &_storage._ionsVersion) }()
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._engineName) }()
         case 16: try { try decoder.decodeSingularStringField(value: &_storage._engineContext) }()
         case 17: try { try decoder.decodeSingularUInt32Field(value: &_storage._maxCpus) }()
@@ -13667,11 +13598,8 @@ nonisolated extension Runnir_Core_V1_LocalRunPlan: SwiftProtobuf.Message, SwiftP
       if _storage._timeoutSeconds != 0 {
         try visitor.visitSingularUInt32Field(value: _storage._timeoutSeconds, fieldNumber: 12)
       }
-      if !_storage._actVersion.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._actVersion, fieldNumber: 13)
-      }
-      if _storage._installedAct != false {
-        try visitor.visitSingularBoolField(value: _storage._installedAct, fieldNumber: 14)
+      if !_storage._ionsVersion.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._ionsVersion, fieldNumber: 13)
       }
       if !_storage._engineName.isEmpty {
         try visitor.visitSingularStringField(value: _storage._engineName, fieldNumber: 15)
@@ -13733,8 +13661,7 @@ nonisolated extension Runnir_Core_V1_LocalRunPlan: SwiftProtobuf.Message, SwiftP
         if _storage._cpus != rhs_storage._cpus {return false}
         if _storage._memoryBytes != rhs_storage._memoryBytes {return false}
         if _storage._timeoutSeconds != rhs_storage._timeoutSeconds {return false}
-        if _storage._actVersion != rhs_storage._actVersion {return false}
-        if _storage._installedAct != rhs_storage._installedAct {return false}
+        if _storage._ionsVersion != rhs_storage._ionsVersion {return false}
         if _storage._engineName != rhs_storage._engineName {return false}
         if _storage._engineContext != rhs_storage._engineContext {return false}
         if _storage._maxCpus != rhs_storage._maxCpus {return false}
@@ -13794,7 +13721,7 @@ nonisolated extension Runnir_Core_V1_LocalRunSelection: SwiftProtobuf.Message, S
 
 nonisolated extension Runnir_Core_V1_PrepareLocalRunRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".PrepareLocalRunRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}repository_id\0\u{1}scenario\0\u{1}selection\0\u{3}use_installed_act\0\u{1}limits\0\u{3}reset_limits\0\u{3}host_unsandboxed\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}repository_id\0\u{1}scenario\0\u{1}selection\0\u{2}\u{2}limits\0\u{3}reset_limits\0\u{3}host_unsandboxed\0\u{c}\u{4}\u{1}")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -13805,7 +13732,6 @@ nonisolated extension Runnir_Core_V1_PrepareLocalRunRequest: SwiftProtobuf.Messa
       case 1: try { try decoder.decodeSingularStringField(value: &self.repositoryID) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._scenario) }()
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.selection) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.useInstalledAct) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._limits) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.resetLimits) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.hostUnsandboxed) }()
@@ -13828,9 +13754,6 @@ nonisolated extension Runnir_Core_V1_PrepareLocalRunRequest: SwiftProtobuf.Messa
     if !self.selection.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.selection, fieldNumber: 3)
     }
-    if self.useInstalledAct != false {
-      try visitor.visitSingularBoolField(value: self.useInstalledAct, fieldNumber: 4)
-    }
     try { if let v = self._limits {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     } }()
@@ -13847,7 +13770,6 @@ nonisolated extension Runnir_Core_V1_PrepareLocalRunRequest: SwiftProtobuf.Messa
     if lhs.repositoryID != rhs.repositoryID {return false}
     if lhs._scenario != rhs._scenario {return false}
     if lhs.selection != rhs.selection {return false}
-    if lhs.useInstalledAct != rhs.useInstalledAct {return false}
     if lhs._limits != rhs._limits {return false}
     if lhs.resetLimits != rhs.resetLimits {return false}
     if lhs.hostUnsandboxed != rhs.hostUnsandboxed {return false}

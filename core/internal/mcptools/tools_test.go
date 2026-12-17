@@ -487,7 +487,7 @@ func TestPullRequestsCanBeOfOneRepository(t *testing.T) {
 func localOutput(phase corev1.LocalRunPhase, last uint64, lines ...*corev1.LocalRunLine) *corev1.GetLocalRunOutputResponse {
 	return &corev1.GetLocalRunOutputResponse{ExecutionId: "exec_1", RepositoryId: "repo_1", Phase: phase, LastSequence: last, Lines: lines,
 		State: corev1.ExecutionState_EXECUTION_STATE_RUNNING, ExitCode: -1, StartedBy: "claude-code",
-		Plan: &corev1.LocalRunPlan{Scenario: &corev1.Scenario{Title: "Pull request → main"}, Notes: []string{"act differs"},
+		Plan: &corev1.LocalRunPlan{Scenario: &corev1.Scenario{Title: "Pull request → main"}, Notes: []string{"ions differs"},
 			Lanes: []*corev1.LocalRunLane{{WorkflowId: ".github/workflows/ci.yml", Jobs: []*corev1.LocalRunJob{{Id: "test", Selected: true}, {Id: "mac"}}}}},
 		Jobs: []*corev1.LocalRunJobStatus{{WorkflowId: ".github/workflows/ci.yml", Id: "test", State: corev1.LocalJobState_LOCAL_JOB_STATE_RUNNING}}}
 }
@@ -582,7 +582,7 @@ func TestALocalRunIsPlannedAndStartedInTheCore(t *testing.T) {
 	if fmt.Sprint(out["values_passed"]) != "[secrets.API_KEY vars.REGION]" || fmt.Sprint(out["values_empty"]) != "[]" || fmt.Sprint(out["values_unused"]) != "[vars.OTHER]" {
 		t.Fatalf("out = %v", out)
 	}
-	if out["scenario"] != "Pull request → main" || out["notes"].([]any)[0] != "act differs" {
+	if out["scenario"] != "Pull request → main" || out["notes"].([]any)[0] != "ions differs" {
 		t.Fatalf("out = %v", out)
 	}
 	// The scenario's plan, then the named ticks; the app opened it as an action.

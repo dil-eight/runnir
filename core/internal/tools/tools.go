@@ -1,4 +1,4 @@
-// Package tools finds the programs local runs need: act, the Docker CLI and a
+// Package tools finds the programs local runs need: ions, the Docker CLI and a
 // Docker-compatible container engine. It only looks: it never installs a
 // tool, starts an engine or switches the Docker context.
 package tools
@@ -21,19 +21,11 @@ import (
 	"time"
 )
 
-// Version policy. Runnir drives act through its command line and its JSON
-// log format, which are not a stable API, so the app bundles the act version
-// local runs were verified with and uses it by default. An installed act is
-// an experimental opt-in: it must be at least MinActVersion (the first with
-// --concurrent-jobs, which every run passes), and newer versions are
-// labelled untested. Docker is used through long-stable CLI
-// commands; act negotiates the engine API itself, so the engine only needs
-// API 1.41 (Docker 20.10).
-var (
-	MinActVersion    = Version{0, 2, 78}
-	TestedActVersion = Version{0, 2, 97}
-	MinEngineAPI     = Version{1, 41, 0}
-)
+// Version policy. Runnir drives ions through its command line and its
+// versioned JSON event stream, and the app bundles the ions local runs were
+// verified with: there is no other. Docker is used through long-stable CLI
+// commands, so the engine only needs API 1.41 (Docker 20.10).
+var MinEngineAPI = Version{1, 41, 0}
 
 const (
 	versionTimeout = 5 * time.Second
@@ -63,8 +55,6 @@ type Tool struct {
 	// Path is the executable that was checked and that runs use.
 	Path   string
 	Detail string
-	// Untested: newer than the version local runs were verified with.
-	Untested bool
 }
 
 type Engine struct {
@@ -85,35 +75,16 @@ type Engine struct {
 }
 
 type Report struct {
-	// BundledAct ships inside Runnir; InstalledAct is one found on this
-	// computer, used only when the user opts in.
-	BundledAct   Tool
-	InstalledAct Tool
-	DockerCLI    Tool
-	Engine       Engine
-	CheckedAt    time.Time
-}
-
-type ActSource int
-
-const (
-	ActBundled ActSource = iota + 1
-	ActInstalled
-)
-
-// Act returns the act a run uses: the installed one when the user opted in
-// and it is usable, the bundled one otherwise.
-func (r Report) Act(useInstalled bool) (Tool, ActSource) {
-	if useInstalled && r.InstalledAct.State == Found {
-		return r.InstalledAct, ActInstalled
-	}
-	return r.BundledAct, ActBundled
+	// Ions ships inside Runnir and runs the workflows.
+	Ions      Tool
+	DockerCLI Tool
+	Engine    Engine
+	CheckedAt time.Time
 }
 
 // Ready reports whether a local run can start.
-func (r Report) Ready(useInstalled bool) bool {
-	act, _ := r.Act(useInstalled)
-	return act.State == Found && r.DockerCLI.State == Found && r.Engine.State == Found && r.Engine.Local
+func (r Report) Ready() bool {
+	return r.Ions.State == Found && r.DockerCLI.State == Found && r.Engine.State == Found && r.Engine.Local
 }
 
 // Exec runs a program with exactly the given environment and returns its
@@ -123,12 +94,12 @@ type Exec func(ctx context.Context, path string, args []string, env []string) ([
 // Detector caches the last report; Check with refresh runs the checks again.
 // Safe for concurrent use; concurrent checks share one run.
 type Detector struct {
-	home       string
-	bundledAct string
-	dirs       []string
-	exec       Exec
-	stat       func(string) (os.FileInfo, error)
-	now        func() time.Time
+	home string
+	ions string
+	dirs []string
+	exec Exec
+	stat func(string) (os.FileInfo, error)
+	now  func() time.Time
 
 	mu      sync.Mutex
 	last    *Report
@@ -141,15 +112,15 @@ type Detector struct {
 	lastStarted uint64
 }
 
-// NewDetector checks the act bundled at bundledAct (empty when the build has
-// none) and looks for installed tools in pathEnv first, then the usual
-// install locations on macOS, because an app opened from the Finder does not
-// get the shell's PATH.
-func NewDetector(home, bundledAct, pathEnv string) *Detector {
-	return &Detector{home: home, bundledAct: bundledAct, dirs: SearchDirs(home, pathEnv), exec: runProgram, stat: os.Stat, now: time.Now}
+// NewDetector checks the ions bundled at ions (empty when the build has
+// none) and looks for docker in pathEnv first, then the usual install
+// locations on macOS, because an app opened from the Finder does not get the
+// shell's PATH.
+func NewDetector(home, ions, pathEnv string) *Detector {
+	return &Detector{home: home, ions: ions, dirs: SearchDirs(home, pathEnv), exec: runProgram, stat: os.Stat, now: time.Now}
 }
 
-// SearchDirs lists the directories searched for act and docker, in order.
+// SearchDirs lists the directories searched for docker, in order.
 func SearchDirs(home, pathEnv string) []string {
 	candidates := filepath.SplitList(pathEnv)
 	candidates = append(candidates,
@@ -204,7 +175,7 @@ func (d *Detector) Check(ctx context.Context, refresh bool) Report {
 			case <-wait:
 				continue
 			case <-ctx.Done():
-				return Report{BundledAct: failed(ctx.Err()), InstalledAct: failed(ctx.Err()), DockerCLI: failed(ctx.Err()),
+				return Report{Ions: failed(ctx.Err()), DockerCLI: failed(ctx.Err()),
 					Engine: Engine{State: Failed, Detail: ctx.Err().Error()}, CheckedAt: d.now()}
 			}
 		}
@@ -230,7 +201,7 @@ func (d *Detector) Check(ctx context.Context, refresh bool) Report {
 
 func failed(err error) Tool { return Tool{State: Failed, Detail: err.Error()} }
 
-// Env is the environment for docker and act: the user's home, so the Docker
+// Env is the environment for docker and ions: the user's home, so the Docker
 // CLI finds its contexts and credential helpers, and a short PATH. Nothing
 // else from the Core's environment is passed on.
 func (d *Detector) Env(dockerPath string) []string {
@@ -238,9 +209,7 @@ func (d *Detector) Env(dockerPath string) []string {
 	if dockerPath != "" {
 		path = append([]string{filepath.Dir(dockerPath)}, path...)
 	}
-	// act otherwise asks api.nektosact.com for notices on every start,
-	// sending its version, OS and architecture.
-	env := []string{"HOME=" + d.home, "PATH=" + strings.Join(path, string(os.PathListSeparator)), "LANG=C", "ACT_DISABLE_VERSION_CHECK=1"}
+	env := []string{"HOME=" + d.home, "PATH=" + strings.Join(path, string(os.PathListSeparator)), "LANG=C"}
 	if tmp := os.Getenv("TMPDIR"); tmp != "" {
 		env = append(env, "TMPDIR="+tmp)
 	}
@@ -256,8 +225,7 @@ func (d *Detector) Env(dockerPath string) []string {
 
 func (d *Detector) check(ctx context.Context) Report {
 	report := Report{CheckedAt: d.now()}
-	report.BundledAct = d.checkBundledAct(ctx)
-	report.InstalledAct = d.checkInstalledAct(ctx)
+	report.Ions = d.checkIons(ctx)
 	report.DockerCLI = d.checkDockerCLI(ctx)
 	if report.DockerCLI.State != Found {
 		report.Engine = Engine{State: Missing, Detail: "The Docker CLI is needed to reach a container engine."}
@@ -291,47 +259,22 @@ func (d *Detector) run(ctx context.Context, timeout time.Duration, path string, 
 	return d.exec(ctx, path, args, d.Env(path))
 }
 
-func (d *Detector) checkBundledAct(ctx context.Context) Tool {
-	if d.bundledAct == "" {
-		return Tool{State: Missing, Detail: "This build of Runnir has no bundled act."}
+func (d *Detector) checkIons(ctx context.Context) Tool {
+	if d.ions == "" {
+		return Tool{State: Missing, Detail: "This build of Runnir has no bundled ions."}
 	}
-	if info, err := d.stat(d.bundledAct); err != nil || info.IsDir() {
-		return Tool{State: Missing, Path: d.bundledAct, Detail: "The act bundled with Runnir is missing. Reinstall Runnir."}
+	if info, err := d.stat(d.ions); err != nil || info.IsDir() {
+		return Tool{State: Missing, Path: d.ions, Detail: "The ions bundled with Runnir is missing. Reinstall Runnir."}
 	}
-	tool, _ := d.actVersion(ctx, d.bundledAct)
-	return tool
-}
-
-func (d *Detector) checkInstalledAct(ctx context.Context) Tool {
-	path := d.find("act")
-	if path == "" {
-		return Tool{State: Missing, Detail: "No act is installed on this Mac."}
-	}
-	tool, version := d.actVersion(ctx, path)
-	if tool.State != Found {
-		return tool
-	}
-	switch {
-	case version.Less(MinActVersion):
-		tool.State = Unsupported
-		tool.Detail = fmt.Sprintf("act %s is older than %s, the oldest version Runnir runs. Update act.", version, MinActVersion)
-	case TestedActVersion.Less(version):
-		tool.Untested = true
-		tool.Detail = fmt.Sprintf("Newer than %s, the version local runs were verified with.", TestedActVersion)
-	}
-	return tool
-}
-
-func (d *Detector) actVersion(ctx context.Context, path string) (Tool, Version) {
-	out, err := d.run(ctx, versionTimeout, path, "--version")
+	out, err := d.run(ctx, versionTimeout, d.ions, "version")
 	if err != nil {
-		return Tool{State: Failed, Path: path, Detail: "act did not report its version."}, Version{}
+		return Tool{State: Failed, Path: d.ions, Detail: "ions did not report its version."}
 	}
-	version, ok := ParseVersion(string(out))
-	if !ok {
-		return Tool{State: Failed, Path: path, Detail: "act reported a version Runnir cannot read."}, Version{}
+	version, ok := strings.CutPrefix(strings.TrimSpace(string(out)), "ions ")
+	if !ok || version == "" || strings.ContainsAny(version, " \n") {
+		return Tool{State: Failed, Path: d.ions, Detail: "ions reported a version Runnir cannot read."}
 	}
-	return Tool{State: Found, Version: version.String(), Path: path}, version
+	return Tool{State: Found, Version: version, Path: d.ions}
 }
 
 func (d *Detector) checkDockerCLI(ctx context.Context) Tool {
@@ -447,7 +390,7 @@ func (d *Detector) checkEngine(ctx context.Context, docker string) Engine {
 var imageReference = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,254}$`)
 
 // ImagePresent reports whether the engine at dockerHost already has the
-// image, so a plan can say what act will download. Any error means "no".
+// image, so a plan can say what a run will download. Any error means "no".
 func (d *Detector) ImagePresent(ctx context.Context, dockerPath, dockerHost, reference string) bool {
 	if dockerPath == "" || !imageReference.MatchString(reference) {
 		return false
@@ -524,7 +467,7 @@ type Version [3]int
 var versionPattern = regexp.MustCompile(`(\d+)\.(\d+)(?:\.(\d+))?`)
 
 // ParseVersion reads the first version number in text, such as
-// "act version 0.2.89" or "Docker version 27.3.1, build ce12230".
+// "Docker version 27.3.1, build ce12230".
 func ParseVersion(text string) (Version, bool) {
 	match := versionPattern.FindStringSubmatch(text)
 	if match == nil {

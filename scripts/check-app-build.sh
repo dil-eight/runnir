@@ -31,7 +31,7 @@ for file in notices.json Runnir-LICENSE.txt; do
         exit 1
     fi
 done
-for group in "Runnir.app" "Runnir Core" "act"; do
+for group in "Runnir.app" "Runnir Core" "ions"; do
     if ! plutil -extract groups json -o - "$licenses/notices.json" | grep -q "\"name\":\"$group\""; then
         echo "Licenses/notices.json has no group $group" >&2
         exit 1

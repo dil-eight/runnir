@@ -68,10 +68,10 @@ type service struct {
 	// mcp holds the calls of MCP clients until the app answers them; nil
 	// only in tests that build a service by hand.
 	mcp *mcpbridge.Broker
-	// home is the user's home directory and actCache act's cache of
-	// actions, kept between runs.
-	home     string
-	actCache string
+	// home is the user's home directory and ionsCache ions's cache of
+	// actions, Node.js and tools, kept between runs.
+	home      string
+	ionsCache string
 	// saveMu serializes workflow file saves.
 	saveMu sync.Mutex
 	// workflowFiles keeps the workflow files read at a run's commit, and

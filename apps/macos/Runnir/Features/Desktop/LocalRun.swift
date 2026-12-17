@@ -135,14 +135,6 @@ struct LocalRunStopPrompt: Equatable {
     static func stops(_ answer: Int) -> Bool { answer == 1 }
 }
 
-/// The user's choice in Settings: run with the act installed on this Mac
-/// instead of the bundled one. Experimental and off by default.
-enum LocalRunSettings {
-    static let useInstalledActKey = "localRuns.useInstalledAct"
-
-    static var useInstalledAct: Bool { UserDefaults.standard.bool(forKey: useInstalledActKey) }
-}
-
 /// One local run as the app follows it: the reviewed plan, job states and
 /// the newest output lines, read from the Core until the run finishes.
 @MainActor
@@ -343,7 +335,7 @@ final class LocalRunModel {
         followTask = nil
     }
 
-    /// Asks the Core to stop the run. Act gets a moment to stop, then the
+    /// Asks the Core to stop the run. ions gets a moment to stop, then the
     /// run's containers are removed.
     func stop(hub: CoreHub) async {
         guard !isFinished, !stopRequested else { return }
@@ -397,7 +389,6 @@ final class LocalRunReviewModel {
     private(set) var isPreparing = false
     private(set) var isStarting = false
     @ObservationIgnored private let hub: CoreHub
-    @ObservationIgnored private let useInstalledAct: () -> Bool
     @ObservationIgnored private let values: any LocalRunValueStoring
     /// Saved values read for this review, each once, by where they are
     /// kept; dropped with the sheet.
@@ -408,14 +399,12 @@ final class LocalRunReviewModel {
     @ObservationIgnored private var generation = 0
 
     init(workspaceID: UUID, scenario: CoreScenario? = nil, selection: CoreLocalRunSelection? = nil, hub: CoreHub,
-         values: any LocalRunValueStoring = InMemoryLocalRunValueStore(),
-         useInstalledAct: @escaping () -> Bool = { LocalRunSettings.useInstalledAct }) {
+         values: any LocalRunValueStoring = InMemoryLocalRunValueStore()) {
         self.workspaceID = workspaceID
         self.scenario = scenario
         self.selection = selection
         self.hub = hub
         self.values = values
-        self.useInstalledAct = useInstalledAct
     }
 
     /// The environment whose values the run takes before the Repository's:
@@ -568,7 +557,7 @@ final class LocalRunReviewModel {
         let current = generation
         isPreparing = true
         let result = await hub.prepareLocalRun(workspaceID: workspaceID, scenario: scenario, selection: selection,
-                                               hostUnsandboxed: hostUnsandboxed, useInstalledAct: useInstalledAct(),
+                                               hostUnsandboxed: hostUnsandboxed,
                                                limits: askedLimits, resetLimits: resettingLimits)
         guard current == generation else { return }
         switch result {
