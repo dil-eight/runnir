@@ -50,10 +50,11 @@ type Settings struct {
 	DataDir    string
 	Folder     string
 	Standalone bool
-	BundledAct string
-	Env        func(string) string
-	Gh         func(ctx context.Context, args ...string) (string, error)
-	Log        io.Writer
+	// Ions is the ions shipped next to the command.
+	Ions string
+	Env  func(string) string
+	Gh   func(ctx context.Context, args ...string) (string, error)
+	Log  io.Writer
 	// Yes answers yes to what the command would ask (--yes).
 	Yes bool
 	// Terminal is where the command asks; nil when there is none.
@@ -122,17 +123,6 @@ func unsandboxed(settings Settings) (func(context.Context, []string) error, stri
 	}, ""
 }
 
-// NoBundledAct reports that no act lies at the path the app ships it at:
-// a command installed without the app uses the act installed on this
-// computer.
-func NoBundledAct(path string) bool {
-	if path == "" {
-		return true
-	}
-	_, err := os.Stat(path)
-	return err != nil
-}
-
 // appListens reports a Core of the app accepting connections on mcp.sock.
 func appListens(dataDir string) bool { return listens(dataDir, server.McpSocketName) }
 
@@ -180,7 +170,7 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	if gh == nil {
 		gh = github.RunGh
 	}
-	core, err := server.NewStandalone(server.Options{DataDir: settings.DataDir, BundledAct: settings.BundledAct})
+	core, err := server.NewStandalone(server.Options{DataDir: settings.DataDir, Ions: settings.Ions})
 	if err != nil {
 		return nil, err
 	}
@@ -190,13 +180,13 @@ func Connect(ctx context.Context, settings Settings) (*Connection, error) {
 	store, noStore := storeFor(ctx, settings)
 	connection.NoStore = noStore
 	save, noSave := saveValues(settings)
-	app := headless.New(core, headless.Options{Folder: settings.Folder, UseInstalledAct: NoBundledAct(settings.BundledAct),
+	app := headless.New(core, headless.Options{Folder: settings.Folder,
 		Unsandboxed: ask, NoUnsandboxed: refusal, Store: store, NoStore: noStore, SaveValues: save, NoSave: noSave})
 	connection.Bridge = inProcess{tools: core.Tools(app, settings.Log)}
 	// The run this command starts and follows can be seen and stopped from
 	// other terminals, and keeps its workspace to one run, while it goes.
 	if settings.Tool == mcptools.StartLocalRun {
-		others := headless.New(core, headless.Options{UseInstalledAct: NoBundledAct(settings.BundledAct),
+		others := headless.New(core, headless.Options{
 			NoUnsandboxed: "macOS jobs without the sandbox start only from the terminal that runs `runnir local start`.",
 			Store:         store, NoStore: noStore, NoSave: "Values are saved only from a terminal, with `runnir values set`."})
 		stop, ok := core.ServeLocalRuns(settings.DataDir, others, io.Discard)

@@ -30,7 +30,7 @@ type EventContext struct {
 	DefaultBranch       string
 }
 
-// Payload is the JSON act reads with --eventpath.
+// Payload is the JSON ions reads with --event-file.
 func Payload(c EventContext) ([]byte, error) {
 	event := map[string]any{"repository": map[string]any{"default_branch": c.DefaultBranch}}
 	switch c.Event {

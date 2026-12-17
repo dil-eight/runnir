@@ -62,14 +62,14 @@ struct CoreProcessIntegrationTests {
     }
 
     @Test
-    func theRealCoreFindsTheBundledActAndReviewsALocalRun() async throws {
+    func theRealCoreFindsTheBundledIonsAndReviewsALocalRun() async throws {
         let (supervisor, _) = Self.makeSupervisor()
         try await supervisor.start()
         let service = try await supervisor.service()
         let readiness = try await service.toolReadiness(refresh: true)
-        #expect(readiness.bundledAct.state == .found)
-        #expect(readiness.bundledAct.version == readiness.testedActVersion)
-        #expect(readiness.bundledAct.path.hasSuffix("Contents/Helpers/act"))
+        #expect(readiness.ions.state == .found)
+        #expect(readiness.ions.version.hasPrefix("v"))
+        #expect(readiness.ions.path.hasSuffix("Contents/Helpers/ions"))
         // With Docker installed, its context shows the Core got the user's home.
         if ["/usr/local/bin/docker", "/opt/homebrew/bin/docker"].contains(where: FileManager.default.isExecutableFile(atPath:)) {
             #expect(readiness.dockerCLI.state == .found)
@@ -81,11 +81,11 @@ struct CoreProcessIntegrationTests {
         // blocked and has no confirmation.
         let repository = try await service.openRepository(path: try Self.tempRepository())
         let prepared = try await service.prepareLocalRun(repositoryID: repository.id, scenario: nil, selection: nil, hostUnsandboxed: false,
-                                                         useInstalledAct: false, limits: nil, resetLimits: false)
+                                                         limits: nil, resetLimits: false)
         #expect(prepared.confirmationID == nil)
         #expect(prepared.plan.blockers.contains("Tick at least one job to run."))
         #expect(prepared.plan.lanes.first?.parseError.contains("syntax error") == true)
-        #expect(prepared.plan.actVersion == readiness.bundledAct.version)
+        #expect(prepared.plan.ionsVersion == readiness.ions.version)
         await supervisor.stop()
     }
 

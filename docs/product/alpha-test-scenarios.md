@@ -98,7 +98,7 @@ Runnir Local has its own data, logs, caches and Keychain items, so it runs besid
 
 | ID | Scenario | Expected |
 | --- | --- | --- |
-| L01 Gate | Settings › Tools with OrbStack running, then stopped | act and Docker found; a stopped engine said plainly; nothing installed or started by Runnir |
+| L01 Gate | Settings › Tools with OrbStack running, then stopped | ions and Docker found; a stopped engine said plainly; nothing installed or started by Runnir |
 | L02 Gate | Run `local.yml` locally: review, secrets and variables entered for one run | Live output; the secret masked; job states; success counted under Saved |
 | L03 | Save the values, run again | No re-entry; showing a saved secret asks Touch ID or the password |
 | L04 | Fill values from a `.env` file | Names matched; dotenvx-encrypted values flagged |
@@ -138,7 +138,7 @@ Runnir Local has its own data, logs, caches and Keychain items, so it runs besid
 | --- | --- | --- |
 | T01 Gate | Push `v0.1.0-alpha.1` | Release Build passes; a draft pre-release with `Runnir-v0.1.0-alpha.1.zip`, `Runnir-v0.1.0-alpha.1.dmg`, the six `runnir-cli-0.1.0-alpha.1-<os>-<arch>` archives and `runnir-cli-0.1.0-alpha.1-checksums.txt` |
 | T02 Gate | The downloaded app | `com.runnir.app`, named Runnir, ALPHA pill on the icon and the menu bar capsule, no DEV or LOCAL mark; A01-A04 again |
-| T03 Gate | The CLI archives | `runnir version` from an archive prints the tag's version; in the macOS ones `runnir`, act and `RunnirKeychain.app` are notarized and the helper's ticket is stapled (`scripts/check-cli-archive.sh --signed`) |
+| T03 Gate | The CLI archives | `runnir version` from an archive prints the tag's version; in the macOS ones `runnir`, ions and `RunnirKeychain.app` are notarized and the helper's ticket is stapled (`scripts/check-cli-archive.sh --signed`) |
 | T04 | Analytics, the day after first use | `first_launch` and the daily batch in the Runnir PostHog project; nothing more than the chosen level allows |
 | T05 | Settings › About › Check for Updates | "Up to date" with alpha.1 the only release |
 | T06 | Publish `v0.1.0-alpha.2`, wait or Check for Updates | Card above the GitHub account: Download, progress, checking the signature, Update; Update quits as usual, the app is replaced and opens again as alpha.2 with its sign-in, workspaces and windows |

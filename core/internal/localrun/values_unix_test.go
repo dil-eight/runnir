@@ -14,7 +14,7 @@ func TestFinishEndsAWriteBlockedOnAFullPipe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Another holder of the read end that never reads, as a process act
+	// Another holder of the read end that never reads, as a process ions
 	// left behind would be.
 	held, err := syscall.Dup(int(read.Fd()))
 	if err != nil {

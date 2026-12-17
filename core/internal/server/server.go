@@ -35,7 +35,7 @@ const MaxSocketPathBytes = 103
 
 const shutdownGrace = 5 * time.Second
 
-// executionShutdownGrace lets a local run stop act and remove its
+// executionShutdownGrace lets a local run stop ions and remove its
 // containers before the Core exits.
 const executionShutdownGrace = 20 * time.Second
 
@@ -48,18 +48,18 @@ type Options struct {
 	// EventBuffer is the per-subscriber event queue length.
 	EventBuffer int
 	// MaxExecutions is the number of concurrent workflow executions. The
-	// default is 1: act names containers after the workflow and job, so two
-	// local runs at once could replace each other's containers.
+	// default is 1: local runs share the container engine and the cache of
+	// actions, and one at a time keeps each run's limits its own.
 	MaxExecutions int
-	// Runner executes workflows; nil uses act for approved local runs.
+	// Runner executes workflows; nil uses ions for approved local runs.
 	Runner execution.Runner
-	// BundledAct is the act shipped with the app; empty when there is none.
-	BundledAct string
+	// Ions is the ions shipped with the app; empty when there is none.
+	Ions string
 	// Home is the user's home directory; empty uses os.UserHomeDir.
 	Home string
-	// ActCache keeps act's clones of actions; empty uses the user cache
-	// directory.
-	ActCache string
+	// Cache keeps the actions ions downloads, Node.js and the tool cache;
+	// empty uses the user cache directory.
+	Cache string
 	// Tools overrides the tool detector, for tests.
 	Tools toolChecker
 	// DataDir is the app's support folder; each workspace keeps its database
@@ -153,15 +153,15 @@ func build(options Options) (*parts, error) {
 	if home == "" {
 		home, _ = os.UserHomeDir()
 	}
-	actCache := options.ActCache
-	if actCache == "" {
+	ionsCache := options.Cache
+	if ionsCache == "" {
 		if cache, err := os.UserCacheDir(); err == nil {
-			actCache = filepath.Join(cache, "Runnir", "act")
+			ionsCache = filepath.Join(cache, "Runnir", "ions")
 		}
 	}
 	checker := options.Tools
 	if checker == nil {
-		checker = tools.NewDetector(home, options.BundledAct, os.Getenv("PATH"))
+		checker = tools.NewDetector(home, options.Ions, os.Getenv("PATH"))
 	}
 	repositories := repository.New(scanner.New(), func(e repository.Event) {
 		if e.Type == repository.RepositoryClosed {
@@ -186,7 +186,7 @@ func build(options Options) (*parts, error) {
 		localRuns:        approval.NewStore[localRunApproval]("local_", 0, nil),
 		localOutputs:     outputs,
 		home:             home,
-		actCache:         actCache,
+		ionsCache:        ionsCache,
 		analytics:        ledger,
 		analyticsSending: sending,
 		mcp:              mcpRequests,

@@ -1977,9 +1977,9 @@ extension Runnir_Core_V1_RunnirCore {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > The programs local runs need, as found on this computer: the act bundled
-        /// > with Runnir, an installed act, the Docker CLI and the container engine
-        /// > of the current Docker context. Read-only: nothing is installed, started
+        /// > The programs local runs need, as found on this computer: the ions
+        /// > bundled with Runnir, the Docker CLI and the container engine of the
+        /// > current Docker context. Read-only: nothing is installed, started
         /// > or switched. The last result is reused unless refresh is set.
         ///
         /// - Parameters:
@@ -2000,7 +2000,7 @@ extension Runnir_Core_V1_RunnirCore {
         /// >
         /// > Running a workflow locally takes two calls, like a dispatch: Prepare
         /// > checks the tools and the workflow file and returns the plan, with a
-        /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+        /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
         ///
         /// - Parameters:
         ///   - request: A streaming request of `Runnir_Core_V1_PrepareLocalRunRequest` messages.
@@ -3214,9 +3214,9 @@ extension Runnir_Core_V1_RunnirCore {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > The programs local runs need, as found on this computer: the act bundled
-        /// > with Runnir, an installed act, the Docker CLI and the container engine
-        /// > of the current Docker context. Read-only: nothing is installed, started
+        /// > The programs local runs need, as found on this computer: the ions
+        /// > bundled with Runnir, the Docker CLI and the container engine of the
+        /// > current Docker context. Read-only: nothing is installed, started
         /// > or switched. The last result is reused unless refresh is set.
         ///
         /// - Parameters:
@@ -3237,7 +3237,7 @@ extension Runnir_Core_V1_RunnirCore {
         /// >
         /// > Running a workflow locally takes two calls, like a dispatch: Prepare
         /// > checks the tools and the workflow file and returns the plan, with a
-        /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+        /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Runnir_Core_V1_PrepareLocalRunRequest` message.
@@ -4450,9 +4450,9 @@ extension Runnir_Core_V1_RunnirCore {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > The programs local runs need, as found on this computer: the act bundled
-        /// > with Runnir, an installed act, the Docker CLI and the container engine
-        /// > of the current Docker context. Read-only: nothing is installed, started
+        /// > The programs local runs need, as found on this computer: the ions
+        /// > bundled with Runnir, the Docker CLI and the container engine of the
+        /// > current Docker context. Read-only: nothing is installed, started
         /// > or switched. The last result is reused unless refresh is set.
         ///
         /// - Parameters:
@@ -4473,7 +4473,7 @@ extension Runnir_Core_V1_RunnirCore {
         /// >
         /// > Running a workflow locally takes two calls, like a dispatch: Prepare
         /// > checks the tools and the workflow file and returns the plan, with a
-        /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+        /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
         ///
         /// - Parameters:
         ///   - request: A `Runnir_Core_V1_PrepareLocalRunRequest` message.
@@ -8258,9 +8258,9 @@ extension Runnir_Core_V1_RunnirCore {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > The programs local runs need, as found on this computer: the act bundled
-        /// > with Runnir, an installed act, the Docker CLI and the container engine
-        /// > of the current Docker context. Read-only: nothing is installed, started
+        /// > The programs local runs need, as found on this computer: the ions
+        /// > bundled with Runnir, the Docker CLI and the container engine of the
+        /// > current Docker context. Read-only: nothing is installed, started
         /// > or switched. The last result is reused unless refresh is set.
         ///
         /// - Parameters:
@@ -8286,7 +8286,7 @@ extension Runnir_Core_V1_RunnirCore {
         /// >
         /// > Running a workflow locally takes two calls, like a dispatch: Prepare
         /// > checks the tools and the workflow file and returns the plan, with a
-        /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+        /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Runnir_Core_V1_PrepareLocalRunRequest` message.
@@ -10420,9 +10420,9 @@ extension Runnir_Core_V1_RunnirCore {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > The programs local runs need, as found on this computer: the act bundled
-        /// > with Runnir, an installed act, the Docker CLI and the container engine
-        /// > of the current Docker context. Read-only: nothing is installed, started
+        /// > The programs local runs need, as found on this computer: the ions
+        /// > bundled with Runnir, the Docker CLI and the container engine of the
+        /// > current Docker context. Read-only: nothing is installed, started
         /// > or switched. The last result is reused unless refresh is set.
         ///
         /// - Parameters:
@@ -10459,7 +10459,7 @@ extension Runnir_Core_V1_RunnirCore {
         /// >
         /// > Running a workflow locally takes two calls, like a dispatch: Prepare
         /// > checks the tools and the workflow file and returns the plan, with a
-        /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+        /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Runnir_Core_V1_PrepareLocalRunRequest` message.
@@ -12419,9 +12419,9 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > The programs local runs need, as found on this computer: the act bundled
-    /// > with Runnir, an installed act, the Docker CLI and the container engine
-    /// > of the current Docker context. Read-only: nothing is installed, started
+    /// > The programs local runs need, as found on this computer: the ions
+    /// > bundled with Runnir, the Docker CLI and the container engine of the
+    /// > current Docker context. Read-only: nothing is installed, started
     /// > or switched. The last result is reused unless refresh is set.
     ///
     /// - Parameters:
@@ -12453,7 +12453,7 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
     /// >
     /// > Running a workflow locally takes two calls, like a dispatch: Prepare
     /// > checks the tools and the workflow file and returns the plan, with a
-    /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+    /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Runnir_Core_V1_PrepareLocalRunRequest` message.
@@ -14578,9 +14578,9 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > The programs local runs need, as found on this computer: the act bundled
-    /// > with Runnir, an installed act, the Docker CLI and the container engine
-    /// > of the current Docker context. Read-only: nothing is installed, started
+    /// > The programs local runs need, as found on this computer: the ions
+    /// > bundled with Runnir, the Docker CLI and the container engine of the
+    /// > current Docker context. Read-only: nothing is installed, started
     /// > or switched. The last result is reused unless refresh is set.
     ///
     /// - Parameters:
@@ -14616,7 +14616,7 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
     /// >
     /// > Running a workflow locally takes two calls, like a dispatch: Prepare
     /// > checks the tools and the workflow file and returns the plan, with a
-    /// > single-use confirmation when nothing blocks it; only Confirm starts act.
+    /// > single-use confirmation when nothing blocks it; only Confirm starts ions.
     ///
     /// - Parameters:
     ///   - message: request message to send.

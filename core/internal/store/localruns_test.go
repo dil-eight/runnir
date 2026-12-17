@@ -18,7 +18,7 @@ func TestLocalRunsAreRecordedInAnyOrderAndBounded(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := s.RecordLocalRun(ctx, LocalRun{ExecutionID: "exec_1", Scenario: "Pull request → main",
-		Workflows: []string{".github/workflows/ci.yml", ".github/workflows/core.yml"}, StartedAt: at, State: LocalQueued, ActVersion: "0.2.89", Engine: "OrbStack"}); err != nil {
+		Workflows: []string{".github/workflows/ci.yml", ".github/workflows/core.yml"}, StartedAt: at, State: LocalQueued, IonsVersion: "v0.0.0-20261217020056-ef3c42babe25", Engine: "OrbStack"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.UpdateLocalRun(ctx, "exec_1", LocalSucceeded, at.Add(time.Minute), ""); err != nil {

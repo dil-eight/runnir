@@ -271,14 +271,14 @@ type RunnirCoreClient interface {
 	// only Confirm sends the request to GitHub, once.
 	PrepareRunAction(ctx context.Context, in *PrepareRunActionRequest, opts ...grpc.CallOption) (*PrepareRunActionResponse, error)
 	ConfirmRunAction(ctx context.Context, in *ConfirmRunActionRequest, opts ...grpc.CallOption) (*ConfirmRunActionResponse, error)
-	// The programs local runs need, as found on this computer: the act bundled
-	// with Runnir, an installed act, the Docker CLI and the container engine
-	// of the current Docker context. Read-only: nothing is installed, started
+	// The programs local runs need, as found on this computer: the ions
+	// bundled with Runnir, the Docker CLI and the container engine of the
+	// current Docker context. Read-only: nothing is installed, started
 	// or switched. The last result is reused unless refresh is set.
 	GetToolReadiness(ctx context.Context, in *GetToolReadinessRequest, opts ...grpc.CallOption) (*GetToolReadinessResponse, error)
 	// Running a workflow locally takes two calls, like a dispatch: Prepare
 	// checks the tools and the workflow file and returns the plan, with a
-	// single-use confirmation when nothing blocks it; only Confirm starts act.
+	// single-use confirmation when nothing blocks it; only Confirm starts ions.
 	PrepareLocalRun(ctx context.Context, in *PrepareLocalRunRequest, opts ...grpc.CallOption) (*PrepareLocalRunResponse, error)
 	ConfirmLocalRun(ctx context.Context, in *ConfirmLocalRunRequest, opts ...grpc.CallOption) (*ConfirmLocalRunResponse, error)
 	// A local run's state, job states and the output lines after a sequence
@@ -1174,14 +1174,14 @@ type RunnirCoreServer interface {
 	// only Confirm sends the request to GitHub, once.
 	PrepareRunAction(context.Context, *PrepareRunActionRequest) (*PrepareRunActionResponse, error)
 	ConfirmRunAction(context.Context, *ConfirmRunActionRequest) (*ConfirmRunActionResponse, error)
-	// The programs local runs need, as found on this computer: the act bundled
-	// with Runnir, an installed act, the Docker CLI and the container engine
-	// of the current Docker context. Read-only: nothing is installed, started
+	// The programs local runs need, as found on this computer: the ions
+	// bundled with Runnir, the Docker CLI and the container engine of the
+	// current Docker context. Read-only: nothing is installed, started
 	// or switched. The last result is reused unless refresh is set.
 	GetToolReadiness(context.Context, *GetToolReadinessRequest) (*GetToolReadinessResponse, error)
 	// Running a workflow locally takes two calls, like a dispatch: Prepare
 	// checks the tools and the workflow file and returns the plan, with a
-	// single-use confirmation when nothing blocks it; only Confirm starts act.
+	// single-use confirmation when nothing blocks it; only Confirm starts ions.
 	PrepareLocalRun(context.Context, *PrepareLocalRunRequest) (*PrepareLocalRunResponse, error)
 	ConfirmLocalRun(context.Context, *ConfirmLocalRunRequest) (*ConfirmLocalRunResponse, error)
 	// A local run's state, job states and the output lines after a sequence

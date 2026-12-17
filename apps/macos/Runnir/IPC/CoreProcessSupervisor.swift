@@ -142,7 +142,7 @@ actor CoreProcessSupervisor {
             .appendingPathComponent("Logs/\(build.folderName)/core.log")
     }
 
-    /// The Core's cache folder, where act keeps its clones of actions:
+    /// The Core's cache folder, where ions keeps the actions it downloads:
     /// ~/Library/Caches/Runnir, or Runnir Dev for a dev build.
     static func cacheURL(for build: RunnirBuild) -> URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?

@@ -62,18 +62,18 @@ for arch in $ARCHS; do
         -o "${DERIVED_FILE_DIR}/core/runnir-${arch}" ./cmd/runnir
 done
 
-# act for local runs, built from the version pinned in third_party/act
+# ions for local runs, built from the version pinned in third_party/ions
 # (ADR 0006); go.sum checks every module it is built from.
-cd "${SRCROOT}/../../third_party/act"
+cd "${SRCROOT}/../../third_party/ions"
 for arch in $ARCHS; do
     case "$arch" in
         arm64) export GOARCH=arm64 ;;
         x86_64) export GOARCH=amd64 ;;
     esac
-    go build -trimpath -ldflags "-s -w" -o "${DERIVED_FILE_DIR}/core/act-${arch}" github.com/nektos/act
+    go build -trimpath -ldflags "-s -w" -o "${DERIVED_FILE_DIR}/core/ions-${arch}" github.com/dil-eight/ions/cmd/ions
 done
 
-# Runnir's license and the notices of everything the app ships, act's
+# Runnir's license and the notices of everything the app ships, ions's
 # included (B49): generated and committed by scripts/update-notices.sh.
 for file in notices.json Runnir-LICENSE.txt; do
     cp "${SRCROOT}/../../licenses/${file}" "${licenses}/${file}"
@@ -81,7 +81,7 @@ for file in notices.json Runnir-LICENSE.txt; do
 done
 
 # Xcode's ARCHS is a trusted, whitespace-separated build setting.
-for helper in runnir act; do
+for helper in runnir ions; do
     set --
     for arch in $ARCHS; do
         set -- "$@" "${DERIVED_FILE_DIR}/core/${helper}-${arch}"
@@ -94,7 +94,7 @@ done
 # The helpers run with the hardened runtime and no entitlements: no App
 # Sandbox to inherit (ADR 0005).
 if [ "${CODE_SIGNING_ALLOWED:-NO}" = YES ]; then
-    for name in runnir-core act; do
+    for name in runnir-core ions; do
         /usr/bin/codesign --force --options runtime \
             --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" \
             "${destination}/${name}"

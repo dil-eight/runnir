@@ -3,7 +3,7 @@
 Runnir is a macOS app for GitHub Actions. This plugin lets Claude Code or Codex drive it for the repositories you opened in Runnir:
 
 - Read: workspaces, workflows with actionlint's problems, what a pull request, push, merge or tag starts (`runnir_plan_scenario`), runs on GitHub with their jobs and logs, pull requests, and local runs with their output.
-- Run locally: `runnir_start_local_run` runs a scenario's workflows on your Mac with act, as Run Locally does, and `runnir_get_local_run` follows it.
+- Run locally: `runnir_start_local_run` runs a scenario's workflows on your Mac with ions, as Run Locally does, and `runnir_get_local_run` follows it.
 - Act on GitHub: start a workflow (`runnir_dispatch_workflow`), cancel or re-run a run.
 - Values: `runnir_list_value_sets` and `runnir_set_values` fill in the secrets and variables local runs read. Secret values never come back.
 

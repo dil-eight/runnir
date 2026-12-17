@@ -19,19 +19,19 @@ const (
 
 const maxLocalRuns = 200
 
-// LocalRun is the summary of one local act run; its output is never stored.
+// LocalRun is the summary of one local run; its output is never stored.
 type LocalRun struct {
 	ExecutionID string
 	// Scenario is the scenario's title: "Pull request → main".
 	Scenario string
 	// Workflows are the paths of the workflows it ran, in run order.
-	Workflows  []string
-	StartedAt  time.Time
-	FinishedAt time.Time
-	State      string
-	Message    string
-	ActVersion string
-	Engine     string
+	Workflows   []string
+	StartedAt   time.Time
+	FinishedAt  time.Time
+	State       string
+	Message     string
+	IonsVersion string
+	Engine      string
 }
 
 // LocalTerminal reports a local run state that ends the run.
@@ -45,7 +45,7 @@ func terminal(state string) bool {
 	return false
 }
 
-const localColumns = "execution_id, scenario, workflows, started_at, finished_at, state, message, act_version, engine"
+const localColumns = "execution_id, scenario, workflows, started_at, finished_at, state, message, ions_version, engine"
 
 // RecordLocalRun adds a run. When an event already created its row, only
 // the details are filled in: the state and times events set are kept.
@@ -56,8 +56,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (execution_id) DO UPDATE SET
 	scenario = excluded.scenario, workflows = excluded.workflows,
 	started_at = CASE WHEN local_runs.started_at = 0 THEN excluded.started_at ELSE local_runs.started_at END,
-	act_version = excluded.act_version, engine = excluded.engine`,
-		r.ExecutionID, r.Scenario, joinWorkflows(r.Workflows), millis(r.StartedAt), millis(r.FinishedAt), r.State, r.Message, r.ActVersion, r.Engine)
+	ions_version = excluded.ions_version, engine = excluded.engine`,
+		r.ExecutionID, r.Scenario, joinWorkflows(r.Workflows), millis(r.StartedAt), millis(r.FinishedAt), r.State, r.Message, r.IonsVersion, r.Engine)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func readLocalRuns(rows *sql.Rows) ([]LocalRun, error) {
 		var r LocalRun
 		var started, finished int64
 		var workflows string
-		if err := rows.Scan(&r.ExecutionID, &r.Scenario, &workflows, &started, &finished, &r.State, &r.Message, &r.ActVersion, &r.Engine); err != nil {
+		if err := rows.Scan(&r.ExecutionID, &r.Scenario, &workflows, &started, &finished, &r.State, &r.Message, &r.IonsVersion, &r.Engine); err != nil {
 			return out, err
 		}
 		r.Workflows = splitWorkflows(workflows)

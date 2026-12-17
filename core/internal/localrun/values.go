@@ -10,15 +10,15 @@ import (
 	"strings"
 )
 
-// The names act's --secret-file and --var-file get in the run's scratch
-// folder: symbolic links to the pipes act inherits as fd 3 and 4. act reads
-// a file whose name ends in .yaml once, as YAML, and JSON is YAML.
+// The names ions's --secrets-file and --vars-file get in the run's scratch
+// folder: symbolic links to the pipes ions inherits as fd 3 and 4, from
+// which it reads one JSON object each.
 const (
-	SecretsFile = "secrets.yaml"
-	VarsFile    = "vars.yaml"
+	SecretsFile = "secrets.json"
+	VarsFile    = "vars.json"
 )
 
-// valueFeed writes one JSON object into a pipe that act reads as a file.
+// valueFeed writes one JSON object into a pipe that ions reads as a file.
 type valueFeed struct {
 	read, write *os.File
 	data        []byte
@@ -26,10 +26,8 @@ type valueFeed struct {
 }
 
 // attachValues creates the pipes and links and adds the read ends to cmd.
-// GITHUB_TOKEN is always among the secrets, so act never asks the gh CLI
-// for one.
 func attachValues(cmd *exec.Cmd, scratch string, spec *Spec) ([]*valueFeed, error) {
-	secrets := map[string]string{"GITHUB_TOKEN": ""}
+	secrets := map[string]string{}
 	for name, value := range spec.Secrets {
 		secrets[name] = value
 	}
@@ -62,8 +60,8 @@ func attachValues(cmd *exec.Cmd, scratch string, spec *Spec) ([]*valueFeed, erro
 	return feeds, nil
 }
 
-// send runs once act has started: the parent's copy of the read end closes
-// and the values are written. A write error means act exited without
+// send runs once ions has started: the parent's copy of the read end closes
+// and the values are written. A write error means ions exited without
 // reading them; its own failure is what the user sees.
 func (f *valueFeed) send() {
 	_ = f.read.Close()
@@ -75,8 +73,8 @@ func (f *valueFeed) send() {
 	}()
 }
 
-// finish runs once act has exited: closing the write end ends a write still
-// blocked on a full pipe, whose read end a process act left behind may hold.
+// finish runs once ions has exited: closing the write end ends a write still
+// blocked on a full pipe, whose read end a process ions left behind may hold.
 func (f *valueFeed) finish() {
 	_ = f.write.Close()
 	<-f.done

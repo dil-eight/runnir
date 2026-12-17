@@ -9,7 +9,7 @@ struct ProcessCoreLauncher: CoreProcessLaunching {
     var logURL: URL? = nil
     /// The app's support folder, where the Core keeps workspace databases.
     var dataDirectory: URL? = nil
-    /// The app's cache folder, where the Core keeps act's clones of actions.
+    /// The app's cache folder, where the Core keeps the actions ions downloads.
     var cacheDirectory: URL? = nil
 
     /// The Core's command line.

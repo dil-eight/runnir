@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong>Launch GitHub Actions workflows, test them on your Mac and watch every pipeline.</strong><br />
-  <sub>Typed run inputs &bull; Local runs with act &bull; Offline validation &bull; Menu bar &bull; MCP for AI agents</sub>
+  <sub>Typed run inputs &bull; Local runs with ions &bull; Offline validation &bull; Menu bar &bull; MCP for AI agents</sub>
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ The Overview shows what a pull request, push, merge or tag of your branch starts
 
 ### 🧪 Run jobs locally <sub>(Beta)</sub>
 
-Try a workflow on your Mac with [act](https://github.com/nektos/act) and the container engine you already use: OrbStack, Docker Desktop or Colima. Live output, secrets masked, containers removed afterwards. Jobs that only make sense on GitHub are marked, never run.
+Try a workflow on your Mac with [ions](https://github.com/dil-eight/ions) and the container engine you already use: OrbStack, Docker Desktop or Colima. Live output, secrets masked, containers removed afterwards. Jobs that only make sense on GitHub are marked, never run.
 
 </td>
 <td width="50%">

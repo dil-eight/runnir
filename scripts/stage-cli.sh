@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Builds one platform's folder of the CLI archive (ADR 0009): runnir, act,
+# Builds one platform's folder of the CLI archive (ADR 0009): runnir, ions,
 # Runnir's license, the notices of both, and on macOS the Keychain helper
 # when given. Nothing here signs: a release signs the folder before
 # pack-cli.sh archives it. BUILD is the app build whose data folder and
@@ -41,15 +41,15 @@ buildinfo=runnir/core/internal/buildinfo
         -ldflags "-X $buildinfo.Version=$version -X $buildinfo.Build=$build" \
         -o "$folder/runnir$exe" ./cmd/runnir
 )
-# act, built from the version pinned in third_party/act (ADR 0006).
+# ions, built from the version pinned in third_party/ions (ADR 0006).
 (
-    cd "$root/third_party/act"
+    cd "$root/third_party/ions"
     CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch go build -trimpath -ldflags "-s -w" \
-        -o "$folder/act$exe" github.com/nektos/act
+        -o "$folder/ions$exe" github.com/dil-eight/ions/cmd/ions
 )
 cp "$root/licenses/Runnir-LICENSE.txt" "$folder/LICENSE.txt"
 cp "$root/core/internal/licenses/NOTICES.txt" "$folder/NOTICES.txt"
-cp "$root/licenses/act-NOTICES.txt" "$folder/act-NOTICES.txt"
+cp "$root/licenses/ions-NOTICES.txt" "$folder/ions-NOTICES.txt"
 if [ -n "$helper" ]; then
     ditto "$helper" "$folder/RunnirKeychain.app"
 fi

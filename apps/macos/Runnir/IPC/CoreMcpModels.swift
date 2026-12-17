@@ -75,8 +75,6 @@ struct CoreMcpOpenedWorkspace: Equatable, Sendable {
     /// The Core's id of its repository.
     let repositoryID: String
     let branch: String
-    /// Settings: local runs use the act installed on this Mac.
-    var useInstalledAct = false
 }
 
 enum CoreMcpValueState: Equatable, Sendable {

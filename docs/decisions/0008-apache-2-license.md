@@ -10,7 +10,7 @@ The repository started with GPLv3 in `LICENSE`, while the product brief proposed
 
 - Runnir is licensed under the Apache License 2.0. `LICENSE` holds its text, unchanged from apache.org.
 - Contributions are accepted under the same license, as the license's section 5 says; there is no separate contributor agreement.
-- The bundled and linked third-party code keeps its own licenses: act and the Core's Go modules (MIT, BSD, Apache-2.0) and the app's Swift packages (Apache-2.0). Their license texts and NOTICE files ship with each release.
+- The bundled and linked third-party code keeps its own licenses: ions (Apache-2.0 since 2026-12-16; act, MIT, before) and the Core's Go modules (MIT, BSD, Apache-2.0) and the app's Swift packages (Apache-2.0). Their license texts and NOTICE files ship with each release.
 
 ## Consequences
 

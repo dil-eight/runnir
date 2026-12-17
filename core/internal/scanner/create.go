@@ -33,7 +33,7 @@ func ValidNewFileName(name string) bool {
 }
 
 // StarterWorkflow is the file CreateWorkflowFile writes when it is given no
-// content: one job that runs by hand, on GitHub or locally with act, and
+// content: one job that runs by hand, on GitHub or locally with ions, and
 // passes actionlint.
 func StarterWorkflow(fileName string) []byte {
 	stem := strings.TrimSuffix(fileName, path.Ext(fileName))

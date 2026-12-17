@@ -1127,7 +1127,7 @@ final class CoreHub {
         return data
     }
 
-    /// act, the Docker CLI and the container engine as the Core finds them;
+    /// ions, the Docker CLI and the container engine as the Core finds them;
     /// nil when the Core is not ready.
     func toolReadiness(refresh: Bool) async -> CoreToolReadiness? {
         guard isReady, let service = try? await provider.service() else { return nil }
@@ -1141,13 +1141,13 @@ final class CoreHub {
 
     /// Reviews a local run of a scenario in the Core. Nothing starts.
     func prepareLocalRun(workspaceID: UUID, scenario: CoreScenario?, selection: CoreLocalRunSelection?, hostUnsandboxed: Bool = false,
-                         useInstalledAct: Bool, limits: CoreLocalRunLimits? = nil, resetLimits: Bool = false) async -> LocalRunPreparation {
+                         limits: CoreLocalRunLimits? = nil, resetLimits: Bool = false) async -> LocalRunPreparation {
         guard let (service, coreID) = await serviceAndCoreID(workspaceID) else {
             return .failed("Runnir Core is not ready. Local runs are reviewed and started by the Core.")
         }
         do {
             return .prepared(try await service.prepareLocalRun(repositoryID: coreID, scenario: scenario, selection: selection,
-                                                               hostUnsandboxed: hostUnsandboxed, useInstalledAct: useInstalledAct,
+                                                               hostUnsandboxed: hostUnsandboxed,
                                                                limits: limits, resetLimits: resetLimits))
         } catch {
             return .failed(Self.refusal(error, notFound: "A ticked workflow or job is no longer in the working tree. Review the run again."))

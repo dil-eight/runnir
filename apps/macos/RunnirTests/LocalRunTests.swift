@@ -17,7 +17,7 @@ struct LocalRunTests {
         plan.cpus = 4
         plan.memoryBytes = 8 << 30
         plan.timeoutSeconds = 1800
-        plan.actVersion = "0.2.89"
+        plan.ionsVersion = "v0.1.0"
         plan.engineName = "OrbStack"
         plan.engineContext = "orbstack"
         return plan
@@ -164,14 +164,6 @@ struct LocalRunTests {
         #expect(run.lanes.map(\.lane.workflowID) == [Self.ci] && run.lanes.first?.jobs.count == 2)
     }
 
-    @Test func installedActIsUsedOnlyWhenOptedInAndFound() {
-        var readiness = FakeCore.readyTools
-        #expect(readiness.act(useInstalled: true).installed == false)
-        readiness.installedAct = CoreToolStatus(state: .found, version: "0.2.91", path: "/opt/homebrew/bin/act", untested: true)
-        #expect(readiness.act(useInstalled: true).installed)
-        #expect(readiness.act(useInstalled: false).status.version == "0.2.89")
-    }
-
     @Test func sentencesAreCapitalizedAndClosed() {
         #expect(CoreHub.sentence("the workflow file changed after the review; review the run again")
                 == "The workflow file changed after the review; review the run again.")
@@ -204,11 +196,10 @@ struct LocalRunTests {
 
     @Test func reviewNeedsTrustAndStartsOnce() async throws {
         let (hub, workspace, fake) = await hub { $0.preparedLocalRun = prepared() }
-        let review = LocalRunReviewModel(workspaceID: workspace, hub: hub, useInstalledAct: { true })
+        let review = LocalRunReviewModel(workspaceID: workspace, hub: hub)
         await review.prepare()
         #expect(review.prepared?.confirmationID == "local_1")
         #expect(review.scenario?.title == "Merge into main", "the Core's default scenario is kept")
-        #expect(fake.localRunRequests.first?.installed == true)
         #expect(fake.localRunRequests.first?.scenario == nil && fake.localRunRequests.first?.selection == nil)
         #expect(!review.canRun)
 

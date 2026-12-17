@@ -2,7 +2,7 @@
   "works": [
     "running workflows with typed inputs and saved launches",
     "offline actionlint validation",
-    "local runs with act",
+    "local runs with ions",
     "runs with their jobs and logs, which can be selected and copied",
     "cancel and re-run",
     "the Overview of what a pull request starts",

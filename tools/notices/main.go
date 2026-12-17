@@ -5,7 +5,7 @@
 //	licenses/Runnir-LICENSE.txt          View License in the app
 //	core/internal/licenses/LICENSE       `runnir licenses`
 //	core/internal/licenses/NOTICES.txt   `runnir licenses`, the CLI archives
-//	licenses/act-NOTICES.txt             act in the CLI archives
+//	licenses/ions-NOTICES.txt            ions in the CLI archives
 //
 // Run it from the repository root, as scripts/update-notices.sh does. -check
 // writes nothing and fails when a file would change.
@@ -106,11 +106,11 @@ func collect(root, checkouts string, overrides map[string]override) ([]group, er
 	}
 	core, e := goComponents(coreModules, overrides)
 	errs = append(errs, e...)
-	actModules, err := linkedModules(filepath.Join(root, "third_party/act"), "github.com/nektos/act", releaseTargets)
+	ionsModules, err := linkedModules(filepath.Join(root, "third_party/ions"), "github.com/dil-eight/ions/cmd/ions", releaseTargets)
 	if err != nil {
 		return nil, err
 	}
-	act, e := goComponents(actModules, overrides)
+	ions, e := goComponents(ionsModules, overrides)
 	errs = append(errs, e...)
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
@@ -118,7 +118,7 @@ func collect(root, checkouts string, overrides map[string]override) ([]group, er
 	return []group{
 		{Name: "Runnir.app", Components: app},
 		{Name: "Runnir Core", Components: append([]component{golang}, core...)},
-		{Name: "act", Components: append([]component{golang}, act...)},
+		{Name: "ions", Components: append([]component{golang}, ions...)},
 	}, nil
 }
 
@@ -135,13 +135,13 @@ func outputs(root string, c catalog) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	act, err := renderText(c, "act", "act")
+	ions, err := renderText(c, "ions", "ions")
 	if err != nil {
 		return nil, err
 	}
 	return map[string][]byte{
 		"licenses/notices.json":              notices,
-		"licenses/act-NOTICES.txt":           act,
+		"licenses/ions-NOTICES.txt":          ions,
 		"licenses/Runnir-LICENSE.txt":        license,
 		"core/internal/licenses/LICENSE":     license,
 		"core/internal/licenses/NOTICES.txt": core,

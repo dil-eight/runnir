@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -12,7 +13,7 @@ import (
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
 )
 
-// Output bounds: the newest lines of each job of a run are kept (act's own
+// Output bounds: the newest lines of each job of a run are kept (ions's own
 // messages count as a job of their workflow), each cut to a length, and only
 // the most recent runs are remembered.
 const (
@@ -47,7 +48,7 @@ type JobStatus struct {
 
 type Line struct {
 	Sequence uint64
-	// Workflow is the lane that was running; JobID is empty for act's own
+	// Workflow is the lane that was running; JobID is empty for ions's own
 	// messages.
 	Workflow string
 	JobID    string
@@ -76,12 +77,11 @@ type Snapshot struct {
 	DiscardedJobs  []LineSource // the jobs those lines were from, sorted
 	Jobs           []JobStatus
 	Plan           Plan
-	ActVersion     string
-	ActInstalled   bool
+	IonsVersion    string
 	EngineName     string
 	StartedAt      time.Time
 	FinishedAt     time.Time
-	ExitCode       int // -1 until act exits, or when it was killed
+	ExitCode       int // -1 until ions exits, or when it was killed
 	Message        string
 	CleanupProblem string
 	LastSequence   uint64
@@ -89,7 +89,7 @@ type Snapshot struct {
 	StartedBy string
 }
 
-// laneTimes is when a lane's act started and ended.
+// laneTimes is when a lane's ions started and ended.
 type laneTimes struct {
 	started, finished time.Time
 }
@@ -105,6 +105,18 @@ type run struct {
 	next    uint64
 	// masks are the secret values hidden in kept lines while the run goes.
 	masks []string
+	// names are the names of the running lane's jobs by key, and tally
+	// what its jobs' instances (a matrix has several) came to, by
+	// lower-cased id.
+	names map[string]string
+	tally map[string]*tally
+}
+
+// tally is what the instances of one job came to so far.
+type tally struct {
+	planned, finished int
+	worst             JobState
+	reason            string
 }
 
 // Outputs keeps the output of recent local runs. Safe for concurrent use.
@@ -120,12 +132,12 @@ func NewOutputs() *Outputs {
 }
 
 // Create records a confirmed run before it starts.
-func (o *Outputs) Create(executionID, repositoryID string, plan Plan, actVersion string, actInstalled bool, engineName string) {
+func (o *Outputs) Create(executionID, repositoryID string, plan Plan, ionsVersion string, engineName string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	r := &run{snap: Snapshot{ExecutionID: executionID, RepositoryID: repositoryID, Plan: plan,
 		State: corev1.ExecutionState_EXECUTION_STATE_QUEUED, Phase: PhaseQueued, ExitCode: -1,
-		ActVersion: actVersion, ActInstalled: actInstalled, EngineName: engineName}}
+		IonsVersion: ionsVersion, EngineName: engineName}}
 	r.lanes = map[string]laneTimes{}
 	for _, lane := range plan.Selected() {
 		for _, job := range lane.Jobs {
@@ -202,7 +214,7 @@ func (o *Outputs) Observe(e events.Event) {
 					job.State = JobCancelled
 				} else {
 					job.State = JobNotRun
-					job.Reason = "act ended before the job reported a result"
+					job.Reason = "ions ended before the job reported a result"
 				}
 			case JobWaiting:
 				job.State = JobNotRun
@@ -274,12 +286,13 @@ func (o *Outputs) Summary(executionID string) (Summary, bool) {
 	return summary, true
 }
 
-// startLane records that act started on a lane: its output and jobs are
+// startLane records that ions started on a lane: its output and jobs are
 // the lane's from now on.
-// A lane that runs as several acts (Parts) keeps its first start.
+// A lane that runs as several parts (Parts) keeps its first start.
 func (o *Outputs) startLane(executionID, workflow string, now time.Time) {
 	o.update(executionID, func(r *run) {
 		r.lane = workflow
+		r.names, r.tally = map[string]string{}, map[string]*tally{}
 		if _, ok := r.lanes[workflow]; !ok {
 			r.lanes[workflow] = laneTimes{started: now}
 		}
@@ -315,7 +328,7 @@ func (o *Outputs) skipJobs(executionID, workflow string, reasons map[string]stri
 	})
 }
 
-// finishLane records that a lane's act exited. Jobs that never reported a
+// finishLane records that a lane's ions exited. Jobs that never reported a
 // result did not run.
 func (o *Outputs) finishLane(executionID, workflow string, now time.Time) {
 	o.update(executionID, func(r *run) {
@@ -334,7 +347,7 @@ func (o *Outputs) finishLane(executionID, workflow string, now time.Time) {
 				if r.snap.Phase == PhaseStopping {
 					job.State = JobCancelled
 				} else {
-					job.State, job.Reason = JobNotRun, "act ended before the job reported a result"
+					job.State, job.Reason = JobNotRun, "ions ended before the job reported a result"
 				}
 			case JobWaiting:
 				job.State = JobNotRun
@@ -422,7 +435,7 @@ func (o *Outputs) Since(executionID string, after uint64) (Snapshot, bool) {
 }
 
 // LineSource is the job a line is from: its workflow and its id, empty for
-// act's own messages of that workflow.
+// ions's own messages of that workflow.
 type LineSource struct {
 	Workflow string
 	JobID    string
@@ -492,7 +505,7 @@ func (r *run) append(jobID, text string, isError bool) {
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
-// job is the running lane's job with this id, added when act reports one
+// job is the running lane's job with this id, added when ions reports one
 // the plan did not list.
 func (r *run) job(id string) *JobStatus {
 	for i := range r.snap.Jobs {
@@ -506,66 +519,176 @@ func (r *run) job(id string) *JobStatus {
 
 var ansi = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07`)
 
-// actEntry is the part of act's --json log entries Runnir reads. Unknown
-// fields are ignored and lines that are not JSON are shown as they are, so
-// a change in act's format degrades job states, not the run.
-type actEntry struct {
-	Message   string `json:"msg"`
-	Level     string `json:"level"`
-	Job       string `json:"job"`
-	JobID     string `json:"jobID"`
-	RawOutput bool   `json:"raw_output"`
-	JobResult string `json:"jobResult"`
+// ionsEvent is the part of an event of ions's JSON stream (its
+// docs/events.md, schema 1) Runnir reads. Unknown fields and kinds are
+// ignored, and lines that are not JSON are shown as they are.
+type ionsEvent struct {
+	Kind           string `json:"kind"`
+	Workflow       string `json:"workflow"`
+	Event          string `json:"event"`
+	Job            string `json:"job"`
+	Key            string `json:"key"`
+	Name           string `json:"name"`
+	Step           int    `json:"step"`
+	Line           string `json:"line"`
+	Debug          bool   `json:"debug"`
+	Level          string `json:"level"`
+	Message        string `json:"message"`
+	Skipped        bool   `json:"skipped"`
+	Reason         string `json:"reason"`
+	Detail         string `json:"detail"`
+	Conclusion     string `json:"conclusion"`
+	AllowedFailure bool   `json:"allowed_failure"`
+	ExitCode       *int   `json:"exit_code"`
+	Image          string `json:"image"`
 }
 
-// consume records one line act wrote.
+// consume records one line ions wrote.
 func (r *run) consume(raw string, now time.Time, stderr bool) {
 	raw = strings.TrimRight(raw, "\r\n")
 	if raw == "" {
 		return
 	}
-	var entry actEntry
-	if !strings.HasPrefix(raw, "{") || json.Unmarshal([]byte(raw), &entry) != nil {
-		// act writes notices to standard error too ("Using docker host
-		// ..."); only lines that say so are errors.
-		text := ansi.ReplaceAllString(raw, "")
-		isError := stderr && (strings.HasPrefix(text, "Error") || strings.Contains(text, "level=error") || strings.Contains(text, "level=fatal"))
-		r.append("", text, isError)
+	var e ionsEvent
+	if !strings.HasPrefix(raw, "{") || json.Unmarshal([]byte(raw), &e) != nil || e.Kind == "" {
+		// ions writes to standard error only when it cannot run at all.
+		r.append("", ansi.ReplaceAllString(raw, ""), stderr)
 		return
 	}
-	message := strings.TrimRight(ansi.ReplaceAllString(entry.Message, ""), "\r\n")
-	isError := entry.Level == "error" || entry.Level == "fatal"
-	if entry.JobID == "" {
-		for _, text := range strings.Split(message, "\n") {
-			r.append("", text, isError)
+	// A job of a workflow that a job calls ("deploy/build") is part of the
+	// job that calls it.
+	id, _, called := strings.Cut(e.Job, "/")
+	prefix := "[" + r.nameOf(e) + "] "
+	switch e.Kind {
+	case "run.started":
+		r.append("", "Run "+e.Workflow+" on "+e.Event, false)
+	case "run.not_started":
+		r.append("", "Not started: "+e.Detail, true)
+	case "job.planned":
+		if e.Name != "" {
+			r.names[e.Key] = e.Name
 		}
-		return
+		if called {
+			return
+		}
+		t := r.tallyOf(id)
+		t.planned++
+		if e.Skipped {
+			line := "not run: " + e.Detail
+			if e.Detail == "" {
+				line = "not run: " + e.Reason
+			}
+			r.append(r.job(id).ID, prefix+line, false)
+		} else if e.Image != "" {
+			r.append(r.job(id).ID, prefix+"runs in "+e.Image, false)
+		}
+	case "job.started":
+		job := r.job(id)
+		if job.State == JobWaiting {
+			job.State, job.StartedAt = JobRunning, now
+		}
+		if !called {
+			r.append(job.ID, prefix+"started", false)
+		}
+	case "job.finished":
+		job := r.job(id)
+		if called {
+			return
+		}
+		state, reason := finishedState(e, r.snap.Phase == PhaseStopping)
+		t := r.tallyOf(id)
+		t.finished++
+		if worse(state, t.worst) {
+			t.worst, t.reason = state, reason
+		}
+		if t.finished >= t.planned {
+			job.State, job.Reason = t.worst, t.reason
+			if job.StartedAt.IsZero() && (job.State == JobSucceeded || job.State == JobFailed) {
+				job.StartedAt = now
+			}
+			job.FinishedAt = now
+		}
+		if state != JobSkipped && state != JobUnsupported {
+			r.append(job.ID, prefix+e.Conclusion, state == JobFailed)
+		}
+	case "step.started":
+		r.append(r.job(id).ID, prefix+"step "+strconv.Itoa(e.Step)+": "+e.Name, false)
+	case "log":
+		if e.Debug {
+			return
+		}
+		r.append(r.job(id).ID, prefix+"  | "+ansi.ReplaceAllString(e.Line, ""), false)
+	case "annotation":
+		text := e.Level + ": " + e.Message
+		if e.Job == "" {
+			r.append("", text, e.Level == "error")
+			return
+		}
+		r.append(r.job(id).ID, prefix+"  "+text, e.Level == "error")
+	case "step.finished":
+		text := "step " + strconv.Itoa(e.Step) + ": " + e.Conclusion
+		if e.ExitCode != nil && *e.ExitCode != 0 {
+			text += " (exit code " + strconv.Itoa(*e.ExitCode) + ")"
+		}
+		r.append(r.job(id).ID, prefix+text, e.Conclusion == "failure")
+	case "run.finished":
+		r.append("", "Run finished: "+e.Conclusion, e.Conclusion == "failure")
 	}
-	job := r.job(entry.JobID)
-	if job.State == JobWaiting {
-		job.State = JobRunning
-		job.StartedAt = now
+}
+
+// nameOf is the name a line of a job starts with: the job's name as GitHub
+// shows it.
+func (r *run) nameOf(e ionsEvent) string {
+	if e.Name != "" && strings.HasPrefix(e.Kind, "job.") {
+		return e.Name
 	}
-	switch {
-	case entry.JobResult == "success":
-		job.State, job.FinishedAt = JobSucceeded, now
-	case entry.JobResult != "" && r.snap.Phase == PhaseStopping:
-		// act reports a job it was asked to stop as failed.
-		job.State, job.FinishedAt = JobCancelled, now
-	case entry.JobResult != "":
-		job.State, job.FinishedAt = JobFailed, now
-	case strings.Contains(message, "Skipping unsupported platform"):
-		job.State, job.FinishedAt = JobSkipped, now
-		job.Reason = "No local image for this runner"
+	if name := r.names[e.Key]; name != "" {
+		return name
 	}
-	prefix := "[" + entry.Job + "] "
-	if entry.Job == "" {
-		prefix = "[" + entry.JobID + "] "
+	if e.Key != "" {
+		return e.Key
 	}
-	if entry.RawOutput {
-		prefix += "  | "
+	return e.Job
+}
+
+func (r *run) tallyOf(id string) *tally {
+	key := strings.ToLower(id)
+	if r.tally == nil {
+		r.tally = map[string]*tally{}
 	}
-	for _, text := range strings.Split(message, "\n") {
-		r.append(job.ID, prefix+strings.TrimRight(text, "\r"), isError)
+	if r.tally[key] == nil {
+		r.tally[key] = &tally{}
 	}
+	return r.tally[key]
+}
+
+// finishedState is the state of a job instance that ions finished.
+func finishedState(e ionsEvent, stopping bool) (JobState, string) {
+	switch e.Conclusion {
+	case "success":
+		return JobSucceeded, ""
+	case "failure":
+		if e.AllowedFailure {
+			return JobFailed, "Failed with continue-on-error, so the run went on"
+		}
+		return JobFailed, ""
+	case "cancelled":
+		return JobCancelled, ""
+	case "skipped":
+		return JobSkipped, e.Detail
+	case "not_supported":
+		return JobUnsupported, e.Detail
+	}
+	if stopping {
+		return JobCancelled, ""
+	}
+	return JobFailed, ""
+}
+
+// worse reports whether a state of an instance outweighs the instances
+// before it: a failure counts most, then a cancel, then a job that could not
+// run, then a success.
+func worse(state, than JobState) bool {
+	rank := map[JobState]int{JobSkipped: 1, JobSucceeded: 2, JobUnsupported: 3, JobCancelled: 4, JobFailed: 5}
+	return rank[state] > rank[than]
 }

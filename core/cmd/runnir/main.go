@@ -90,7 +90,7 @@ func userCommand(args []string, output, diagnostics io.Writer) int {
 			}
 		}
 	}()
-	return cli.Run(ctx, args, output, diagnostics, cli.Settings{DataDir: dataDir, Folder: folder, BundledAct: bundledAct(),
+	return cli.Run(ctx, args, output, diagnostics, cli.Settings{DataDir: dataDir, Folder: folder, Ions: bundledIons(),
 		Terminal: terminal(), Interrupt: interrupt})
 }
 
@@ -131,7 +131,7 @@ func serveMcp(args []string, input io.Reader, output, diagnostics io.Writer) int
 	// A server has no terminal to ask in: without the app, macOS jobs run
 	// without the sandbox, and values are saved, only when the server was
 	// started to allow each.
-	settings := cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, BundledAct: bundledAct(), Log: diagnostics,
+	settings := cli.Settings{DataDir: dataDir, Folder: folder, Standalone: *standalone, Ions: bundledIons(), Log: diagnostics,
 		Yes: *unsandboxed || *allowValues}
 	if !*unsandboxed {
 		settings.NoUnsandboxed = "Running macOS jobs without the sandbox is off for this MCP server. " +
@@ -189,7 +189,7 @@ func handle(method string, params json.RawMessage) (any, *ipc.Error) {
 // every call except HealthCheck must present; it never appears in argv or env.
 // --data-dir is the app's support folder, where workspace databases live;
 // without it nothing is written to disk. --cache-dir is the app's cache
-// folder, where act keeps its clones of actions (B47: Runnir Dev has its own).
+// folder, where ions keeps the actions it downloads (B47: Runnir Dev has its own).
 func serve(args []string, input io.Reader, diagnostics io.Writer) int {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -197,7 +197,7 @@ func serve(args []string, input io.Reader, diagnostics io.Writer) int {
 	exitOnEOF := flags.Bool("exit-on-stdin-eof", false, "stop when stdin closes")
 	secretOnStdin := flags.Bool("client-secret-stdin", false, "read the client secret from the first stdin line")
 	dataDir := flags.String("data-dir", "", "the app's support folder for workspace databases")
-	cacheDir := flags.String("cache-dir", "", "the app's cache folder for act's clones of actions")
+	cacheDir := flags.String("cache-dir", "", "the app's cache folder for the actions ions downloads")
 	background := flags.Bool("headless", false, "serve the CLI's detached local runs on cli.sock, without the app")
 	relative := func(dir string) bool { return dir != "" && !filepath.IsAbs(dir) }
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || (*socket == "") != *background || relative(*dataDir) || relative(*cacheDir) {
@@ -209,7 +209,7 @@ func serve(args []string, input io.Reader, diagnostics io.Writer) int {
 		return serveHeadless(*dataDir, *cacheDir, diagnostics)
 	}
 	reader := bufio.NewReaderSize(input, 512)
-	options := server.Options{BundledAct: bundledAct(), DataDir: *dataDir, ActCache: actCache(*cacheDir)}
+	options := server.Options{Ions: bundledIons(), DataDir: *dataDir, Cache: ionsCache(*cacheDir)}
 	if *secretOnStdin {
 		secret, err := readSecret(reader)
 		if err != nil {
@@ -241,39 +241,40 @@ func serveHeadless(given, cacheDir string, diagnostics io.Writer) int {
 	// Detached runs read the saved values; nobody can be asked to save one.
 	store, noStore := cli.DefaultStore(ctx)
 	app := func(core *server.Standalone) mcptools.App {
-		return headless.New(core, headless.Options{UseInstalledAct: cli.NoBundledAct(bundledAct()), NoUnsandboxed: "macOS jobs without the sandbox " +
+		return headless.New(core, headless.Options{NoUnsandboxed: "macOS jobs without the sandbox " +
 			"cannot start in Runnir's background Core, which holds detached runs and has nobody to ask. Start without --detach " +
 			"once its runs have ended (runnir local list), or use the Runnir app.",
 			Store: store, NoStore: noStore, NoSave: "Runnir's background Core cannot ask before saving values. Run `runnir values set` in a terminal."})
 	}
-	options := server.Options{BundledAct: bundledAct(), DataDir: dataDir, ActCache: actCache(cacheDir)}
+	options := server.Options{Ions: bundledIons(), DataDir: dataDir, Cache: ionsCache(cacheDir)}
 	return finishServe(server.ServeHeadless(ctx, options, app, time.Minute, 10*time.Minute, diagnostics), diagnostics)
 }
 
-// actCache is where act keeps its clones of actions: the act folder of
-// --cache-dir, or empty for the server's default in the user cache folder.
-func actCache(cacheDir string) string {
+// ionsCache is where ions keeps the actions it downloads, Node.js and the
+// tool cache: the ions folder of --cache-dir, or empty for the server's
+// default in the user cache folder.
+func ionsCache(cacheDir string) string {
 	if cacheDir == "" {
 		return ""
 	}
-	return filepath.Join(cacheDir, "act")
+	return filepath.Join(cacheDir, "ions")
 }
 
-// bundledAct is where the app ships act: next to the Core. The tool check
+// bundledIons is where the app ships ions: next to the Core. The tool check
 // reports it missing when it is not there.
-func bundledAct() string {
+func bundledIons() string {
 	executable, err := os.Executable()
 	if err != nil {
 		return ""
 	}
-	// Through a symlink (a formula's bin/runnir), act lies next to the file
+	// Through a symlink (a formula's bin/runnir), ions lies next to the file
 	// the link names, as the Keychain helper does.
 	if resolved, err := filepath.EvalSymlinks(executable); err == nil {
 		executable = resolved
 	}
-	name := "act"
+	name := "ions"
 	if runtime.GOOS == "windows" {
-		name = "act.exe"
+		name = "ions.exe"
 	}
 	return filepath.Join(filepath.Dir(executable), name)
 }

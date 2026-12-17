@@ -158,23 +158,22 @@ func TestRunMakesARelativeRepoAbsolute(t *testing.T) {
 	}
 }
 
-func TestDoctorNamesActAndTheEngine(t *testing.T) {
+func TestDoctorNamesIonsAndTheEngine(t *testing.T) {
 	found := corev1.ToolState_TOOL_STATE_FOUND
 	cases := []struct {
 		readiness *corev1.ToolReadiness
 		want      []string
 	}{
 		{&corev1.ToolReadiness{
-			BundledAct: &corev1.ToolStatus{State: found, Version: "0.2.84", Path: "/opt/runnir/act"},
-			Engine:     &corev1.ContainerEngine{State: found, Name: "OrbStack"},
-		}, []string{"act: bundled 0.2.84 (/opt/runnir/act)", "Container engine: OrbStack, running", "Background Core: none"}},
+			Ions:   &corev1.ToolStatus{State: found, Version: "v0.1.0", Path: "/opt/runnir/ions"},
+			Engine: &corev1.ContainerEngine{State: found, Name: "OrbStack"},
+		}, []string{"ions: bundled v0.1.0 (/opt/runnir/ions)", "Container engine: OrbStack, running", "Background Core: none"}},
 		{&corev1.ToolReadiness{
-			BundledAct:   &corev1.ToolStatus{State: corev1.ToolState_TOOL_STATE_MISSING},
-			InstalledAct: &corev1.ToolStatus{State: found, Version: "0.2.80", Path: "/usr/local/bin/act"},
-			Engine:       &corev1.ContainerEngine{State: corev1.ToolState_TOOL_STATE_STOPPED, Name: "Docker Desktop"},
-		}, []string{"act: installed 0.2.80 (/usr/local/bin/act)", "Container engine: Docker Desktop, not running"}},
-		{&corev1.ToolReadiness{}, []string{"act: not found", "Container engine: none found"}},
-		{nil, []string{"act: not found", "Container engine: none found"}},
+			Ions:   &corev1.ToolStatus{State: corev1.ToolState_TOOL_STATE_FAILED, Detail: "ions did not answer"},
+			Engine: &corev1.ContainerEngine{State: corev1.ToolState_TOOL_STATE_STOPPED, Name: "Docker Desktop"},
+		}, []string{"ions: not usable (ions did not answer)", "Container engine: Docker Desktop, not running"}},
+		{&corev1.ToolReadiness{}, []string{"ions: not found", "Container engine: none found"}},
+		{nil, []string{"ions: not found", "Container engine: none found"}},
 	}
 	for _, c := range cases {
 		old := connect
@@ -195,7 +194,7 @@ func TestDoctorNamesActAndTheEngine(t *testing.T) {
 	with(t, &fakeBridge{}, false, "")
 	var out, diagnostics bytes.Buffer
 	Run(context.Background(), []string{"doctor"}, &out, &diagnostics, Settings{Folder: "/repo", DataDir: "/data"})
-	if strings.Contains(out.String(), "act:") || strings.Contains(out.String(), "Background Core") {
+	if strings.Contains(out.String(), "ions:") || strings.Contains(out.String(), "Background Core") {
 		t.Fatalf("through the app: %s", &out)
 	}
 }

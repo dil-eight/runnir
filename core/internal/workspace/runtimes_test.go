@@ -142,12 +142,12 @@ func TestLocalRunsAreRecordedFromExecutionEvents(t *testing.T) {
 	m.ObserveExecution(events.Event{Type: corev1.CoreEventType_CORE_EVENT_TYPE_WORKFLOW_STARTED, RepositoryID: "repo_1", ExecutionID: "exec_1",
 		ExecutionState: corev1.ExecutionState_EXECUTION_STATE_RUNNING, At: at})
 	m.ObserveExecution(events.Event{Type: corev1.CoreEventType_CORE_EVENT_TYPE_WORKFLOW_FAILED, RepositoryID: "repo_1", ExecutionID: "exec_1",
-		ExecutionState: corev1.ExecutionState_EXECUTION_STATE_FAILED, Message: "act exited with 1", At: at.Add(time.Minute)})
+		ExecutionState: corev1.ExecutionState_EXECUTION_STATE_FAILED, Message: "ions exited with 1", At: at.Add(time.Minute)})
 	// Executions that were not recorded as local runs are ignored.
 	m.ObserveExecution(events.Event{RepositoryID: "repo_1", ExecutionID: "exec_other", ExecutionState: corev1.ExecutionState_EXECUTION_STATE_FAILED})
 	m.recorder.flush()
 	runs, _ := r.Store().LocalRuns(context.Background(), 10)
-	if len(runs) != 1 || runs[0].State != store.LocalFailed || runs[0].Message != "act exited with 1" || !runs[0].FinishedAt.Equal(at.Add(time.Minute)) {
+	if len(runs) != 1 || runs[0].State != store.LocalFailed || runs[0].Message != "ions exited with 1" || !runs[0].FinishedAt.Equal(at.Add(time.Minute)) {
 		t.Fatalf("runs = %+v", runs)
 	}
 }
@@ -173,7 +173,7 @@ func TestFinishedLocalRunsAddTheirBilledMinutes(t *testing.T) {
 		"exec_1": corev1.ExecutionState_EXECUTION_STATE_SUCCEEDED,
 		// A cancelled run would not have run on GitHub to the end either.
 		"exec_2": corev1.ExecutionState_EXECUTION_STATE_CANCELLED,
-		// act failed before any job ran.
+		// ions failed before any job ran.
 		"exec_3": corev1.ExecutionState_EXECUTION_STATE_FAILED,
 		"exec_4": corev1.ExecutionState_EXECUTION_STATE_FAILED,
 	}

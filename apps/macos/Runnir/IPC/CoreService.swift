@@ -280,7 +280,7 @@ protocol CoreServicing: Sendable {
     func prepareRunAction(repositoryID: String, runID: Int64, action: CoreRunAction) async throws -> CorePreparedRunAction
     /// Sends a prepared run action once. Throws when the confirmation expired or was used.
     func confirmRunAction(actionID: String) async throws -> CoreRunActionResult
-    /// act, the Docker CLI and the container engine as found on this Mac.
+    /// ions, the Docker CLI and the container engine as found on this Mac.
     /// Read-only; `refresh` checks again instead of reusing the last result.
     func toolReadiness(refresh: Bool) async throws -> CoreToolReadiness
     /// Plans a local run of a scenario (nil: the branch's default) with the
@@ -292,7 +292,7 @@ protocol CoreServicing: Sendable {
     /// `hostUnsandboxed` runs the ticked macOS jobs without the macOS
     /// sandbox, for this run only.
     func prepareLocalRun(repositoryID: String, scenario: CoreScenario?, selection: CoreLocalRunSelection?, hostUnsandboxed: Bool,
-                         useInstalledAct: Bool, limits: CoreLocalRunLimits?, resetLimits: Bool) async throws -> CorePreparedLocalRun
+                         limits: CoreLocalRunLimits?, resetLimits: Bool) async throws -> CorePreparedLocalRun
     /// Starts a prepared local run once with the values for the plan's
     /// secrets and variables. Throws `.failedPrecondition` when the
     /// confirmation expired or was used, or the file changed after the

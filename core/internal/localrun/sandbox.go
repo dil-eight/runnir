@@ -18,7 +18,7 @@ import (
 )
 
 // SandboxExec runs a command in the macOS sandbox (Seatbelt). A lane with
-// jobs on this Mac runs act under it, so the jobs' steps can neither read
+// jobs on this Mac runs ions under it, so the jobs' steps can neither read
 // the user's home folder outside the repository nor write outside the run's
 // folders, nor reach the Keychain, the pasteboard, the container engine or
 // an SSH agent, nor start anything outside the sandbox.
@@ -28,11 +28,11 @@ var SandboxExec = "/usr/bin/sandbox-exec"
 type sandboxRoots struct {
 	// Home is the user's home folder: closed but for the folders below.
 	Home string
-	// Readable folders inside or outside it: the repository, act, Node.js.
+	// Readable folders inside or outside it: the repository, ions, Node.js.
 	// None is the home folder or holds it (opensHome).
 	Readable []string
 	// Writable folders: the lane's scratch folder (its temporary space: TMPDIR
-	// points into it), act's cache and the Darwin user cache folder. Not
+	// points into it), ions's cache and the Darwin user cache folder. Not
 	// /tmp, /var/tmp nor the folder that holds the other runs' temporary ones.
 	Writable []string
 	// Sockets are unix sockets outside the home folder a lane may not
@@ -236,7 +236,7 @@ func nodeInstallation(prefix string) bool {
 	return true
 }
 
-// sandboxedCache is act's cache folder for a lane in the macOS sandbox: its
+// sandboxedCache is ions's cache folder for a lane in the macOS sandbox: its
 // workspace's own, apart from the one runs outside the sandbox and other
 // workspaces use, so the actions and tools a job there writes into it reach
 // only later runs of the same workspace in the sandbox.
@@ -313,7 +313,7 @@ func hostPath(shims, node string) string {
 
 // prepareHost writes a lane's shims and, in the sandbox, its profile into
 // its scratch folder and returns the profile's path; cache is the lane's
-// act cache folder. Without the sandbox only the sudo shim is written:
+// cache folder. Without the sandbox only the sudo shim is written:
 // Xcode's and SwiftPM's own sandboxes work.
 func prepareHost(spec *Spec, dir, cache string, sandboxed bool) (string, error) {
 	shims := filepath.Join(dir, "bin")
@@ -343,7 +343,7 @@ func prepareHost(spec *Spec, dir, cache string, sandboxed bool) (string, error) 
 	if opensHome(repository, home) {
 		return "", errors.New("the repository is the home folder or holds it, and the macOS sandbox keeps the home folder closed")
 	}
-	readable := []string{repository, realPath(filepath.Dir(spec.ActPath))}
+	readable := []string{repository, realPath(filepath.Dir(spec.IonsPath))}
 	readable = append(readable, gitFolders(spec.RepositoryPath, spec.AllowExternalGitDir)...)
 	if spec.HostNode != "" {
 		readable = append(readable, nodeFolders(spec.HostNode)...)

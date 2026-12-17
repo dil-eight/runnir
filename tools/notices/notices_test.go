@@ -194,14 +194,14 @@ func TestOutputsHoldActsNoticesForTheCLIArchive(t *testing.T) {
 	}
 	catalog := build([]group{
 		{Name: "Runnir Core", Components: []component{{Name: "a.example/core", Version: "v1", License: "MIT", Source: "s1", files: []file{{text: mitText}}}}},
-		{Name: "act", Components: []component{{Name: "b.example/act", Version: "v2", License: "Apache-2.0", Source: "s2", files: []file{{text: apacheText}}}}},
+		{Name: "ions", Components: []component{{Name: "b.example/ions", Version: "v2", License: "Apache-2.0", Source: "s2", files: []file{{text: apacheText}}}}},
 	})
 	files, err := outputs(root, catalog)
 	if err != nil {
 		t.Fatal(err)
 	}
-	act := string(files["licenses/act-NOTICES.txt"])
-	if !strings.Contains(act, "b.example/act v2 (Apache-2.0)") || strings.Contains(act, "a.example/core") {
-		t.Errorf("act-NOTICES.txt:\n%s", act)
+	ions := string(files["licenses/ions-NOTICES.txt"])
+	if !strings.Contains(ions, "b.example/ions v2 (Apache-2.0)") || strings.Contains(ions, "a.example/core") {
+		t.Errorf("ions-NOTICES.txt:\n%s", ions)
 	}
 }

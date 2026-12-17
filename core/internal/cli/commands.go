@@ -53,7 +53,7 @@ var Commands = []Command{
 	{Words: []string{"local", "get"}, Tool: mcptools.GetLocalRun, Positional: []string{"execution_id"}, Summary: "A local run: its jobs and output"},
 	{Words: []string{"local", "list"}, Tool: mcptools.ListLocalRuns, Summary: "The repository's local runs, newest first"},
 	{Words: []string{"local", "start"}, Tool: mcptools.StartLocalRun, Positional: []string{"scenario"}, Own: localStartFlags,
-		Summary: "Run a scenario's workflows here with act and follow them"},
+		Summary: "Run a scenario's workflows here with ions and follow them"},
 	{Words: []string{"local", "stop"}, Tool: mcptools.StopLocalRun, Positional: []string{"execution_id"}, Summary: "Stop a local run"},
 	{Words: []string{"logs"}, Tool: mcptools.GetJobLog, Positional: []string{"job_id"}, Summary: "Read a job's log"},
 	{Words: []string{"plan"}, Tool: mcptools.PlanScenario, Positional: []string{"scenario"}, Summary: "What a pull request, push, merge or tag starts"},

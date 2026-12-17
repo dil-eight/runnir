@@ -124,7 +124,7 @@ func selection(asked []Workflow, lanes []*corev1.LocalRunLane) (ticks map[string
 			if !tickable(job) {
 				reason := job.GetReason()
 				if reason == "" {
-					reason = "act does not support it"
+					reason = "it cannot run locally"
 				}
 				return nil, nil, refuse("The job " + id + " cannot run here: " + reason)
 			}

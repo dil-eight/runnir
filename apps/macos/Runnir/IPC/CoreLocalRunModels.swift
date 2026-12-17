@@ -21,8 +21,6 @@ struct CoreToolStatus: Equatable, Sendable {
     var version = ""
     var path = ""
     var detail = ""
-    /// Newer than the act version local runs were verified with.
-    var untested = false
 }
 
 struct CoreContainerEngine: Equatable, Sendable {
@@ -40,28 +38,18 @@ struct CoreContainerEngine: Equatable, Sendable {
 }
 
 struct CoreToolReadiness: Equatable, Sendable {
-    var bundledAct: CoreToolStatus
-    var installedAct: CoreToolStatus
+    /// ions, which Runnir bundles and runs workflows with.
+    var ions: CoreToolStatus
     var dockerCLI: CoreToolStatus
     var engine: CoreContainerEngine
     var checkedAt: Date?
-    /// The act version Runnir bundles and verified local runs with.
-    var testedActVersion = ""
-    var minimumActVersion = ""
-
-    /// The act a run uses: the installed one when the user opted in and it
-    /// is usable, the bundled one otherwise. Mirrors the Core's choice.
-    func act(useInstalled: Bool) -> (status: CoreToolStatus, installed: Bool) {
-        if useInstalled, installedAct.state == .found { return (installedAct, true) }
-        return (bundledAct, false)
-    }
 }
 
 enum CoreLocalJobSupport: Equatable, Sendable {
     case supported
-    /// act skips the job or it cannot work locally.
+    /// The job cannot run locally.
     case unsupported
-    /// act decides when the job starts.
+    /// ions decides when the job starts.
     case unknown
     /// A macOS runner on a Mac: the job runs on this Mac in the macOS
     /// sandbox, not in a container. Never ticked by default.
@@ -96,14 +84,14 @@ enum CoreLocalRunLaneKind: Equatable, Sendable {
     case outside
 }
 
-/// One workflow of a local run: act runs it on its own, after the lanes
+/// One workflow of a local run: ions runs it on its own, after the lanes
 /// before it, with only its ticked jobs and the jobs they need.
 struct CoreLocalRunLane: Equatable, Identifiable, Sendable {
     /// The workflow's path, as in `Workflow.id`.
     let workflowID: String
     var workflowName = ""
     var kind: CoreLocalRunLaneKind = .direct
-    /// The event act gets for it.
+    /// The event ions gets for it.
     var event = ""
     /// What starts it in the scenario: "pull_request · paths ✓".
     var why = ""
@@ -123,7 +111,7 @@ struct CoreLocalRunLane: Equatable, Identifiable, Sendable {
 
 struct CoreLocalRunImage: Equatable, Sendable {
     let reference: String
-    /// Already in the engine; otherwise act downloads it.
+    /// Already in the engine; otherwise ions downloads it.
     let present: Bool
 }
 
@@ -144,8 +132,7 @@ struct CoreLocalRunPlan: Equatable, Sendable {
     var cpus = 0
     var memoryBytes: UInt64 = 0
     var timeoutSeconds = 0
-    var actVersion = ""
-    var installedAct = false
+    var ionsVersion = ""
     var engineName = ""
     var engineContext = ""
     /// The most a run gets here: the engine's CPUs and memory (0 when it did
@@ -162,7 +149,7 @@ struct CoreLocalRunPlan: Equatable, Sendable {
     /// The environment whose values the run takes before the Repository's;
     /// empty for the Repository's alone or when the user chooses.
     var environment = ""
-    /// Why the user chooses whose values the run takes (act gives every job
+    /// Why the user chooses whose values the run takes (a local run gives every job
     /// of a run the same values); empty when the workflow settles it.
     var environmentChoice = ""
     /// The environments to choose from when `environmentChoice` is set.
@@ -272,7 +259,7 @@ struct CoreLocalRunLine: Equatable, Identifiable, Sendable {
     let sequence: UInt64
     /// The workflow that was running; empty before the first.
     var workflowID = ""
-    /// Empty for act's own messages.
+    /// Empty for ions's own messages.
     let jobID: String
     let text: String
     let isError: Bool
@@ -283,7 +270,7 @@ struct CoreLocalRunLine: Equatable, Identifiable, Sendable {
 /// A job whose newest lines the Core keeps on their own.
 struct CoreLocalRunLineSource: Hashable, Sendable {
     let workflowID: String
-    /// Empty for act's own messages of the workflow.
+    /// Empty for ions's own messages of the workflow.
     let jobID: String
 }
 
@@ -304,7 +291,7 @@ struct CoreLocalRunOutput: Equatable, Sendable {
     let plan: CoreLocalRunPlan
     let startedAt: Date?
     let finishedAt: Date?
-    /// act's exit code; nil until it exits, or when it was killed.
+    /// ions's exit code; nil until it exits, or when it was killed.
     let exitCode: Int?
     let message: String?
     let cleanupProblem: String?

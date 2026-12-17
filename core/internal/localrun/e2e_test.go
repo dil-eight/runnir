@@ -1,8 +1,8 @@
 //go:build e2e
 
-// End-to-end runs with a real act and container engine. Run with
+// End-to-end runs with a real ions and container engine. Run with
 //
-//	RUNNIR_E2E_ACT=/path/to/act go test -tags e2e ./internal/localrun/
+//	RUNNIR_E2E_IONS=/path/to/ions go test -tags e2e ./internal/localrun/
 //
 // It pulls alpine:3.20 (a few megabytes) if the engine does not have it.
 package localrun
@@ -54,13 +54,13 @@ jobs:
 
 func e2eSpec(t *testing.T, jobID string) (*Spec, *Outputs, execution.Job) {
 	t.Helper()
-	act := os.Getenv("RUNNIR_E2E_ACT")
-	if act == "" {
-		t.Skip("RUNNIR_E2E_ACT is not set")
+	ions := os.Getenv("RUNNIR_E2E_IONS")
+	if ions == "" {
+		t.Skip("RUNNIR_E2E_IONS is not set")
 	}
 	home, _ := os.UserHomeDir()
-	report := tools.NewDetector(home, act, "").Check(context.Background(), true)
-	if !report.Ready(false) {
+	report := tools.NewDetector(home, ions, "").Check(context.Background(), true)
+	if !report.Ready() {
 		t.Fatalf("tools not ready: %+v", report)
 	}
 	repo, _ := filepath.EvalSymlinks(t.TempDir())
@@ -69,8 +69,7 @@ func e2eSpec(t *testing.T, jobID string) (*Spec, *Outputs, execution.Job) {
 	_ = os.WriteFile(filepath.Join(repo, "README.md"), []byte("fixture\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(repo, ".env"), []byte("LEAK=from-dotenv\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(repo, ".secrets"), []byte("NPM_TOKEN=from-secrets-file\n"), 0o644)
-	_ = os.WriteFile(filepath.Join(repo, ".actrc"), []byte("--bind\n"), 0o644)
-	_ = os.WriteFile(filepath.Join(repo, ".gitignore"), []byte(".env\n.secrets\n.actrc\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(repo, ".gitignore"), []byte(".env\n.secrets\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(repo, "uncommitted.txt"), []byte("draft\n"), 0o644)
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
@@ -86,19 +85,18 @@ func e2eSpec(t *testing.T, jobID string) (*Spec, *Outputs, execution.Job) {
 
 	request := Request{Chosen: true, Lanes: []LaneInput{{WorkflowID: ".github/workflows/e2e.yml", Source: []byte(e2eWorkflow),
 		Kind: Direct, Event: "push", Selected: []string{jobID}}}}
-	plan, err := NewPlan(request, report, false, nil, Choose(nil, CeilingFor(report.Engine)))
+	plan, err := NewPlan(request, report, nil, Choose(nil, CeilingFor(report.Engine)))
 	if err == nil {
 		plan.Lanes[0].Payload, err = Payload(EventContext{Event: "push", Ref: "refs/heads/main", DefaultBranch: "main"})
 	}
 	if err != nil || !plan.Runnable() {
 		t.Fatalf("plan = %+v, %v", plan, err)
 	}
-	act0, _ := report.Act(false)
-	spec := &Spec{ActPath: act0.Path, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint,
+	spec := &Spec{IonsPath: report.Ions.Path, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint,
 		UserHome: home, RepositoryPath: repo, Plan: plan, CacheDir: filepath.Join(t.TempDir(), "cache")}
 	outputs := NewOutputs()
 	id, _ := execution.NewID()
-	outputs.Create(id, "repo", plan, act0.Version, false, report.Engine.Name)
+	outputs.Create(id, "repo", plan, report.Ions.Version, report.Engine.Name)
 	return spec, outputs, execution.Job{ExecutionID: id, RepositoryID: "repo", RepositoryPath: repo, Spec: spec}
 }
 
@@ -128,7 +126,7 @@ func TestE2ERunReportsOutputWithoutLeaks(t *testing.T) {
 			t.Errorf("output lacks %q", want)
 		}
 	}
-	for _, leak := range []string{"from-dotenv", "from-secrets-file", "| .env", "| .actrc"} {
+	for _, leak := range []string{"from-dotenv", "from-secrets-file", "| .env"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("output contains %q", leak)
 		}
@@ -191,10 +189,10 @@ func TestE2ECancelStopsTheRunAndCleansUp(t *testing.T) {
 	assertNoContainers(t, spec)
 }
 
-// assertNoContainers fails when act left containers of this fixture.
+// assertNoContainers fails when a run left containers behind.
 func assertNoContainers(t *testing.T, spec *Spec) {
 	t.Helper()
-	cmd := exec.Command(spec.DockerPath, "ps", "--all", "--format", "{{.Names}}", "--filter", "name=act-E2E")
+	cmd := exec.Command(spec.DockerPath, "ps", "--all", "--format", "{{.Names}}", "--filter", "label="+Label)
 	cmd.Env = []string{"HOME=" + spec.UserHome, "DOCKER_HOST=" + dockerHost(spec.DockerHost)}
 	out, err := cmd.Output()
 	if err != nil {
@@ -215,7 +213,7 @@ func TestE2EJobContainersCarryTheLabelAndLimits(t *testing.T) {
 
 	spec, outputs, job := e2eSpec(t, "hello")
 	spec.Plan.Limits = Limits{CPUs: 2, MemoryBytes: 512 << 20, Timeout: 5 * time.Minute}
-	// act runs the lane's copy of the workflow, here one plain job.
+	// ions runs the lane's copy of the workflow, here one plain job.
 	spec.Plan.Lanes[0].Copy = []byte("name: E2E\non: push\njobs:\n  plain:\n    runs-on: ubuntu-latest\n    steps:\n      - shell: sh\n        run: echo waiting; sleep 300\n")
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -235,7 +233,7 @@ func TestE2EJobContainersCarryTheLabelAndLimits(t *testing.T) {
 		cancel()
 		t.Fatalf("no container carries the run's label: %v", err)
 	}
-	limits := exec.Command(spec.DockerPath, "inspect", "--format", "{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.NetworkMode}} {{len .Mounts}}", strings.Fields(string(ids))[0])
+	limits := exec.Command(spec.DockerPath, "inspect", "--format", "{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.NetworkMode}}{{range .Mounts}} {{.Source}}:{{.Destination}}{{end}}", strings.Fields(string(ids))[0])
 	limits.Env = inspect.Env
 	out, err := limits.Output()
 	cancel()
@@ -244,8 +242,18 @@ func TestE2EJobContainersCarryTheLabelAndLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("container: %s", out)
-	if fields := strings.Fields(string(out)); len(fields) < 3 || fields[0] != "2000000000" || fields[1] != "536870912" || fields[2] != "bridge" {
+	// ions gives each job a network of its own, as GitHub does.
+	fields := strings.Fields(string(out))
+	if len(fields) < 3 || fields[0] != "2000000000" || fields[1] != "536870912" || !strings.HasPrefix(fields[2], "ions_network_") {
 		t.Fatalf("limits/network = %q", out)
+	}
+	// Only the run's own folders are mounted: never the engine's socket nor
+	// the repository or the home folder.
+	for _, mount := range fields[3:] {
+		source, _, _ := strings.Cut(mount, ":")
+		if strings.Contains(mount, "docker.sock") || source == spec.RepositoryPath || source == spec.UserHome {
+			t.Errorf("mounted %s", mount)
+		}
 	}
 	assertNoContainers(t, spec)
 }
@@ -256,9 +264,9 @@ func TestE2EMacJobRunsInTheSandbox(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("macOS jobs run on a Mac")
 	}
-	act := os.Getenv("RUNNIR_E2E_ACT")
-	if act == "" {
-		t.Skip("RUNNIR_E2E_ACT is not set")
+	ions := os.Getenv("RUNNIR_E2E_IONS")
+	if ions == "" {
+		t.Skip("RUNNIR_E2E_IONS is not set")
 	}
 	defer func(saved string) { hostOS = saved }(hostOS)
 	hostOS = "darwin"
@@ -293,7 +301,7 @@ jobs:
       - name: After
         run: echo "developer=$DEVELOPER_DIR"
 `, "HOME_DIR", home)
-	report := tools.NewDetector(home, act, "").Check(context.Background(), true)
+	report := tools.NewDetector(home, ions, "").Check(context.Background(), true)
 	workflow = strings.ReplaceAll(workflow, "ENGINE_SOCKET", strings.TrimPrefix(report.Engine.Endpoint, "unix://"))
 	repo, _ := filepath.EvalSymlinks(t.TempDir())
 	_ = os.MkdirAll(filepath.Join(repo, ".github", "workflows"), 0o755)
@@ -301,16 +309,16 @@ jobs:
 	_ = os.WriteFile(filepath.Join(repo, "README.md"), []byte("fixture"), 0o644)
 	request := Request{Chosen: true, Lanes: []LaneInput{{WorkflowID: ".github/workflows/mac.yml", Source: []byte(workflow),
 		Kind: Direct, Event: "push", Selected: []string{"mac"}}}}
-	plan, err := NewPlan(request, report, false, nil, Choose(nil, CeilingFor(report.Engine)))
+	plan, err := NewPlan(request, report, nil, Choose(nil, CeilingFor(report.Engine)))
 	if err != nil || len(plan.HostJobs) != 1 {
 		t.Fatalf("plan = %+v, %v", plan, err)
 	}
 	plan.Lanes[0].Payload, _ = Payload(EventContext{Event: "push", Ref: "refs/heads/main", DefaultBranch: "main"})
-	spec := &Spec{ActPath: act, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint, UserHome: home,
+	spec := &Spec{IonsPath: ions, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint, UserHome: home,
 		RepositoryPath: repo, Plan: plan, CacheDir: filepath.Join(t.TempDir(), "Runnir Local", "cache"), HostNode: tools.FindNode(home, os.Getenv("PATH"))}
 	outputs := NewOutputs()
 	id, _ := execution.NewID()
-	outputs.Create(id, "repo", plan, "e2e", false, "none")
+	outputs.Create(id, "repo", plan, "e2e", "none")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	err = NewRunner(outputs).Run(ctx, execution.Job{ExecutionID: id, RepositoryID: "repo", RepositoryPath: repo, Spec: spec})
@@ -328,21 +336,21 @@ jobs:
 }
 
 // A workflow whose macOS job needs a container job and is needed by one
-// runs as three acts: the macOS one gets no engine, and each starts once
+// runs in three parts: the macOS one gets no engine, and each starts once
 // what it needs succeeded.
 func TestE2EMacJobsRunApartFromContainerJobs(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("macOS jobs run on a Mac")
 	}
-	act := os.Getenv("RUNNIR_E2E_ACT")
-	if act == "" {
-		t.Skip("RUNNIR_E2E_ACT is not set")
+	ions := os.Getenv("RUNNIR_E2E_IONS")
+	if ions == "" {
+		t.Skip("RUNNIR_E2E_IONS is not set")
 	}
 	defer func(saved string) { hostOS = saved }(hostOS)
 	hostOS = "darwin"
 	home, _ := os.UserHomeDir()
-	report := tools.NewDetector(home, act, "").Check(context.Background(), true)
-	if !report.Ready(false) {
+	report := tools.NewDetector(home, ions, "").Check(context.Background(), true)
+	if !report.Ready() {
 		t.Fatalf("tools not ready: %+v", report)
 	}
 	workflow := strings.ReplaceAll(`name: Mixed
@@ -374,16 +382,16 @@ jobs:
 	_ = os.WriteFile(filepath.Join(repo, ".github", "workflows", "mixed.yml"), []byte(workflow), 0o644)
 	request := Request{Chosen: true, Lanes: []LaneInput{{WorkflowID: ".github/workflows/mixed.yml", Source: []byte(workflow),
 		Kind: Direct, Event: "push", Selected: []string{"publish"}}}}
-	plan, err := NewPlan(request, report, false, nil, Choose(nil, CeilingFor(report.Engine)))
+	plan, err := NewPlan(request, report, nil, Choose(nil, CeilingFor(report.Engine)))
 	if err != nil || !plan.Runnable() || len(plan.HostJobs) != 1 || len(Parts(plan.Lanes[0])) != 3 {
 		t.Fatalf("plan = %+v, %v", plan, err)
 	}
 	plan.Lanes[0].Payload, _ = Payload(EventContext{Event: "push", Ref: "refs/heads/main", DefaultBranch: "main"})
-	spec := &Spec{ActPath: act, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint, UserHome: home,
+	spec := &Spec{IonsPath: ions, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint, UserHome: home,
 		RepositoryPath: repo, Plan: plan, CacheDir: filepath.Join(t.TempDir(), "cache"), HostNode: tools.FindNode(home, os.Getenv("PATH"))}
 	outputs := NewOutputs()
 	id, _ := execution.NewID()
-	outputs.Create(id, "repo", plan, "e2e", false, "none")
+	outputs.Create(id, "repo", plan, "e2e", "none")
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	err = NewRunner(outputs).Run(ctx, execution.Job{ExecutionID: id, RepositoryID: "repo", RepositoryPath: repo, Spec: spec})
@@ -410,10 +418,10 @@ jobs:
 // the repository) and RUNNIR_E2E_MAC_JOB name it; RUNNIR_E2E_MAC_UNSANDBOXED=1
 // runs it without the sandbox, as the user may ask.
 func TestE2EMacJobOfARepository(t *testing.T) {
-	act, repo := os.Getenv("RUNNIR_E2E_ACT"), os.Getenv("RUNNIR_E2E_MAC_REPO")
+	ions, repo := os.Getenv("RUNNIR_E2E_IONS"), os.Getenv("RUNNIR_E2E_MAC_REPO")
 	workflowID, jobID := os.Getenv("RUNNIR_E2E_MAC_WORKFLOW"), os.Getenv("RUNNIR_E2E_MAC_JOB")
-	if runtime.GOOS != "darwin" || act == "" || repo == "" || workflowID == "" || jobID == "" {
-		t.Skip("RUNNIR_E2E_ACT, RUNNIR_E2E_MAC_REPO, RUNNIR_E2E_MAC_WORKFLOW and RUNNIR_E2E_MAC_JOB are not set")
+	if runtime.GOOS != "darwin" || ions == "" || repo == "" || workflowID == "" || jobID == "" {
+		t.Skip("RUNNIR_E2E_IONS, RUNNIR_E2E_MAC_REPO, RUNNIR_E2E_MAC_WORKFLOW and RUNNIR_E2E_MAC_JOB are not set")
 	}
 	defer func(saved string) { hostOS = saved }(hostOS)
 	hostOS = "darwin"
@@ -424,18 +432,18 @@ func TestE2EMacJobOfARepository(t *testing.T) {
 	}
 	request := Request{Chosen: true, Lanes: []LaneInput{{WorkflowID: workflowID, Source: source, Kind: Direct, Event: "push", Selected: []string{jobID}}},
 		HostUnsandboxed: os.Getenv("RUNNIR_E2E_MAC_UNSANDBOXED") == "1"}
-	report := tools.NewDetector(home, act, "").Check(context.Background(), true)
-	plan, err := NewPlan(request, report, false, nil, Limits{Timeout: 45 * time.Minute})
+	report := tools.NewDetector(home, ions, "").Check(context.Background(), true)
+	plan, err := NewPlan(request, report, nil, Limits{Timeout: 45 * time.Minute})
 	if err != nil || len(plan.HostJobs) == 0 {
 		t.Fatalf("plan = %+v, %v", plan, err)
 	}
 	t.Logf("notes: %v", plan.Notes)
 	plan.Lanes[0].Payload, _ = Payload(EventContext{Event: "push", Ref: "refs/heads/main", DefaultBranch: "main"})
-	spec := &Spec{ActPath: act, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint, UserHome: home,
+	spec := &Spec{IonsPath: ions, DockerPath: report.DockerCLI.Path, DockerHost: report.Engine.Endpoint, UserHome: home,
 		RepositoryPath: repo, Plan: plan, CacheDir: filepath.Join(t.TempDir(), "Runnir Local", "cache"), HostNode: tools.FindNode(home, os.Getenv("PATH"))}
 	outputs := NewOutputs()
 	id, _ := execution.NewID()
-	outputs.Create(id, "repo", plan, "e2e", false, "none")
+	outputs.Create(id, "repo", plan, "e2e", "none")
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
 	defer cancel()
 	err = NewRunner(outputs).Run(ctx, execution.Job{ExecutionID: id, RepositoryID: "repo", RepositoryPath: repo, Spec: spec})

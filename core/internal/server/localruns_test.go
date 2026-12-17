@@ -51,9 +51,8 @@ func (f *fakeTools) ImagePresent(_ context.Context, _, _, reference string) bool
 
 func readyTools() *fakeTools {
 	return &fakeTools{report: tools.Report{
-		BundledAct:   tools.Tool{State: tools.Found, Version: "0.2.89", Path: "/App/Contents/Helpers/act"},
-		InstalledAct: tools.Tool{State: tools.Found, Version: "0.2.91", Path: "/opt/homebrew/bin/act", Untested: true},
-		DockerCLI:    tools.Tool{State: tools.Found, Version: "29.0.1", Path: "/usr/local/bin/docker"},
+		Ions:      tools.Tool{State: tools.Found, Version: "v0.1.0", Path: "/App/Contents/Helpers/ions"},
+		DockerCLI: tools.Tool{State: tools.Found, Version: "29.0.1", Path: "/usr/local/bin/docker"},
 		Engine: tools.Engine{State: tools.Found, Name: "OrbStack", Context: "orbstack", Endpoint: "unix:///Users/me/.orbstack/run/docker.sock",
 			Local: true, Architecture: "x86_64", CPUs: 8, MemoryBytes: 16 << 30},
 		CheckedAt: time.Now(),
@@ -78,7 +77,7 @@ func TestLocalRunIsPreparedConfirmedAndCancelled(t *testing.T) {
 		<-ctx.Done()
 		return ctx.Err()
 	})
-	stop := startWith(t, path, Options{Runner: hold, Tools: fake, Home: "/Users/me", ActCache: "/cache/act"})
+	stop := startWith(t, path, Options{Runner: hold, Tools: fake, Home: "/Users/me", Cache: "/cache/ions"})
 	defer stop()
 	client := connect(t, path)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -98,7 +97,7 @@ func TestLocalRunIsPreparedConfirmedAndCancelled(t *testing.T) {
 	plan := prepared.Plan
 	// Outside git, the default branch's merge is the scenario: a push to main.
 	if prepared.ConfirmationId == "" || len(plan.Blockers) != 0 || plan.Scenario.GetTitle() != "Merge into main" || len(plan.Scenarios) != 2 ||
-		plan.ActVersion != "0.2.89" || plan.InstalledAct {
+		plan.IonsVersion != "v0.1.0" {
 		t.Fatalf("prepared = %v", prepared)
 	}
 	lane := plan.Lanes[0]
@@ -120,8 +119,8 @@ func TestLocalRunIsPreparedConfirmedAndCancelled(t *testing.T) {
 	}
 	id := confirmed.Execution.ExecutionId
 	<-started
-	if spec == nil || spec.ActPath != "/App/Contents/Helpers/act" || spec.RepositoryPath != root || spec.UserHome != "/Users/me" ||
-		spec.CacheDir != "/cache/act" || spec.DockerHost != "unix:///Users/me/.orbstack/run/docker.sock" ||
+	if spec == nil || spec.IonsPath != "/App/Contents/Helpers/ions" || spec.RepositoryPath != root || spec.UserHome != "/Users/me" ||
+		spec.CacheDir != "/cache/ions" || spec.DockerHost != "unix:///Users/me/.orbstack/run/docker.sock" ||
 		!strings.Contains(string(spec.Plan.Lanes[0].Payload), `"ref":"refs/heads/main"`) || strings.Contains(string(spec.Plan.Lanes[0].Copy), "ios:") {
 		t.Fatalf("spec = %+v", spec)
 	}
@@ -135,7 +134,7 @@ func TestLocalRunIsPreparedConfirmedAndCancelled(t *testing.T) {
 	}
 	if output.State != corev1.ExecutionState_EXECUTION_STATE_RUNNING || output.Phase != corev1.LocalRunPhase_LOCAL_RUN_PHASE_RUNNING ||
 		output.ExitCode != -1 || len(output.Jobs) != 1 || output.Jobs[0].WorkflowId != ".github/workflows/ci.yml" ||
-		output.Plan.ActVersion != "0.2.89" || output.StartedAt == nil {
+		output.Plan.IonsVersion != "v0.1.0" || output.StartedAt == nil {
 		t.Fatalf("output = %v", output)
 	}
 
@@ -161,23 +160,6 @@ func TestLocalRunIsPreparedConfirmedAndCancelled(t *testing.T) {
 	}
 	if _, err := client.CancelExecution(ctx, &corev1.CancelExecutionRequest{ExecutionId: "exec_nope"}); status.Code(err) != codes.NotFound {
 		t.Fatalf("unknown cancel = %v", err)
-	}
-}
-
-func TestOptedInInstalledActIsUsed(t *testing.T) {
-	client, ctx := servedWith(t, Options{Runner: execution.RunnerFunc(func(context.Context, execution.Job) error { return nil }), Tools: readyTools()})
-	root := repoWithWorkflows(t, map[string]string{"ci.yml": localWorkflow})
-	opened, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: root})
-	if err != nil {
-		t.Fatal(err)
-	}
-	prepared, err := client.PrepareLocalRun(ctx, &corev1.PrepareLocalRunRequest{RepositoryId: opened.Repository.Id,
-		Selection: pick("ci.yml", "lint"), UseInstalledAct: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !prepared.Plan.InstalledAct || prepared.Plan.ActVersion != "0.2.91" || !prepared.Readiness.InstalledAct.Untested {
-		t.Fatalf("plan = %v", prepared.Plan)
 	}
 }
 
@@ -251,9 +233,8 @@ func TestToolReadinessReportsEveryTool(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := response.Readiness
-	if r.BundledAct.Version != "0.2.89" || r.InstalledAct.Path != "/opt/homebrew/bin/act" || r.DockerCli.State != corev1.ToolState_TOOL_STATE_FOUND ||
-		r.Engine.Name != "OrbStack" || r.Engine.Cpus != 8 || !r.Engine.Local || r.TestedActVersion != tools.TestedActVersion.String() ||
-		r.MinimumActVersion != tools.MinActVersion.String() || r.CheckedAt == nil {
+	if r.Ions.Version != "v0.1.0" || r.Ions.Path != "/App/Contents/Helpers/ions" || r.DockerCli.State != corev1.ToolState_TOOL_STATE_FOUND ||
+		r.Engine.Name != "OrbStack" || r.Engine.Cpus != 8 || !r.Engine.Local || r.CheckedAt == nil {
 		t.Fatalf("readiness = %v", r)
 	}
 	if fake.refreshs != 1 {
@@ -329,7 +310,7 @@ func TestLocalRunLimitsAreAskedCappedAndKeptForTheWorkspace(t *testing.T) {
 	path := socketPath(t)
 	fake := readyTools()
 	done := execution.RunnerFunc(func(context.Context, execution.Job) error { return nil })
-	stop := startWith(t, path, Options{Runner: done, Tools: fake, Home: "/Users/me", ActCache: "/cache/act", DataDir: t.TempDir()})
+	stop := startWith(t, path, Options{Runner: done, Tools: fake, Home: "/Users/me", Cache: "/cache/ions", DataDir: t.TempDir()})
 	defer stop()
 	client := connect(t, path)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)

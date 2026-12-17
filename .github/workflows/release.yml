@@ -3,7 +3,7 @@ name: Release Build
 # The only workflow that keeps build output: the tagged app and the archives
 # of the command-line interface are published as assets of a draft GitHub
 # release. One job builds them all, so no Actions artifacts are needed to
-# pass files between jobs. The app and the macOS archives' runnir, act and
+# pass files between jobs. The app and the macOS archives' runnir, ions and
 # Keychain helper are signed with Developer ID and notarized (B48, ADR
 # 0009); the credentials live in the release environment, which only v*
 # tags reach.
@@ -98,7 +98,7 @@ jobs:
 
       - name: Build the CLI
         # One folder per system and architecture (scripts/stage-cli.sh):
-        # runnir, act, the license and notices, and on macOS the Keychain
+        # runnir, ions, the license and notices, and on macOS the Keychain
         # helper, built here unsigned. Signed below once the signing keychain
         # exists, archived after notarization. The helper of every tag is the
         # release build (com.runnir.cli), as every tag's app is com.runnir.app.
@@ -180,14 +180,14 @@ jobs:
           scripts/signing-identity.sh > /dev/null
 
       - name: Sign the CLI and the app
-        # In each macOS folder: runnir and act as command-line binaries, the
+        # In each macOS folder: runnir and ions as command-line binaries, the
         # Keychain helper with its profile and the shared Keychain group.
         run: |
           identity=$(scripts/signing-identity.sh)
           for goarch in arm64 amd64; do
             folder="build/cli/runnir-cli-${GITHUB_REF_NAME#v}-darwin-${goarch}"
             scripts/sign-binary.sh "$folder/runnir" com.runnir.cli
-            scripts/sign-binary.sh "$folder/act" com.runnir.cli.act
+            scripts/sign-binary.sh "$folder/ions" com.runnir.cli.ions
             scripts/sign-keychain-helper.sh "$folder/RunnirKeychain.app" release "$RUNNIR_CLI_PROFILE" "$identity"
             scripts/check-signature.sh "$folder/RunnirKeychain.app"
           done
@@ -196,7 +196,7 @@ jobs:
       - name: Notarize and staple
         # One submission for the app and the two macOS folders of the CLI, so
         # the job waits for Apple once. A bare command-line binary cannot
-        # carry a ticket, so macOS checks runnir and act online; the app's and
+        # carry a ticket, so macOS checks runnir and ions online; the app's and
         # the Keychain helpers' tickets are stapled.
         env:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
@@ -264,7 +264,7 @@ jobs:
             --draft \
             ${prerelease_flag} \
             --title "Runnir ${GITHUB_REF_NAME}" \
-            --notes "Runnir.app and, in the macOS archives of the command-line interface, runnir, act and RunnirKeychain.app are signed with Developer ID and notarized by Apple. The Linux and Windows archives are not signed. Checksums: runnir-cli-${GITHUB_REF_NAME#v}-checksums.txt. Third-party licenses: Settings › About in the app, \`runnir licenses\`, or NOTICES.txt and act-NOTICES.txt in each archive."
+            --notes "Runnir.app and, in the macOS archives of the command-line interface, runnir, ions and RunnirKeychain.app are signed with Developer ID and notarized by Apple. The Linux and Windows archives are not signed. Checksums: runnir-cli-${GITHUB_REF_NAME#v}-checksums.txt. Third-party licenses: Settings › About in the app, \`runnir licenses\`, or NOTICES.txt and ions-NOTICES.txt in each archive."
 
       - name: Check release assets
         # Downloads every asset back from the release and compares it with

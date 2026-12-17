@@ -302,7 +302,7 @@ final class McpRequestHandler {
             guard !context.repositoryID.isEmpty else { return .refusal("Runnir Core has not opened \(workspace.name) yet. Try again in a moment.") }
             return .workspace(CoreMcpOpenedWorkspace(
                 workspace: CoreMcpWorkspace(name: workspace.name, path: workspace.path, workspaceID: workspace.id, open: true),
-                repositoryID: context.repositoryID, branch: context.branch, useInstalledAct: LocalRunSettings.useInstalledAct))
+                repositoryID: context.repositoryID, branch: context.branch))
         case .readRunValues:
             // Only the keys asked are read: the names a run's plan reads.
             let saved: Set<LocalRunValueKey>
