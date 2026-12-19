@@ -3,6 +3,7 @@ package flow
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // waitsFile has a workflow-level group, a job-level group and each form of
@@ -69,5 +70,100 @@ func TestAGroupIsMadeFromTheRunsFacts(t *testing.T) {
 	}
 	if got := Interpolate("deploy-${{ github.ref", ctx); got.Known {
 		t.Fatalf("an unclosed expression is not known: %+v", got)
+	}
+}
+
+var waitsNow = time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
+
+func mainFacts() RunFacts {
+	return RunFacts{Context: Context{"github.ref": "refs/heads/main"}, Event: "push", Active: true}
+}
+
+func TestWhyARunWaits(t *testing.T) {
+	w := Parse(".github/workflows/deploy.yml", []byte(waitsFile))
+	holder := ActiveRun{ID: 812, Number: 812, Workflow: "Deploy", Branch: "main", File: w, Facts: mainFacts()}
+	feature := ActiveRun{ID: 813, Number: 813, Workflow: "Deploy", Branch: "feature", File: w,
+		Facts: RunFacts{Context: Context{"github.ref": "refs/heads/feature"}}}
+	run := WaitingRun{ID: 900, Status: "pending", CreatedAt: waitsNow.Add(-time.Minute), Facts: mainFacts()}
+
+	got, jobs := ExplainWaits(w, run, nil, []ActiveRun{feature, holder}, waitsNow)
+	if got == nil || got.Kind != WaitConcurrency || got.Group != "deploy-refs/heads/main" || got.Holder == nil ||
+		got.Holder.RunNumber != 812 || got.Holder.Branch != "main" || len(jobs) != 0 {
+		t.Fatalf("held = %+v, %v", got, jobs)
+	}
+
+	// A run never holds its own group: with no other, no run Runnir read holds it.
+	got, _ = ExplainWaits(w, WaitingRun{ID: 812, Status: "pending", Facts: mainFacts()}, nil, []ActiveRun{holder}, waitsNow)
+	if got == nil || got.Holder != nil || got.Note != NotHeld {
+		t.Fatalf("not held = %+v", got)
+	}
+
+	// A group that reads what only the run knows.
+	secret := Parse(".github/workflows/deploy.yml", []byte(strings.Replace(waitsFile, "deploy-${{ github.ref }}", "deploy-${{ vars.REGION }}", 1)))
+	got, _ = ExplainWaits(secret, run, nil, []ActiveRun{holder}, waitsNow)
+	if got == nil || got.Kind != WaitConcurrency || got.Group != "deploy-${{ vars.REGION }}" || strings.Join(got.Unknown, ",") != "vars.REGION" || got.Holder != nil {
+		t.Fatalf("unknown = %+v", got)
+	}
+
+	// Held, yet the file has no group: the file may differ.
+	plain := Parse(".github/workflows/deploy.yml", []byte(strings.Replace(waitsFile, "concurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n", "", 1)))
+	if got, _ := ExplainWaits(plain, run, nil, nil, waitsNow); got == nil || got.Kind != WaitNotKnown || !strings.Contains(got.Note, "no concurrency group") {
+		t.Fatalf("no group = %+v", got)
+	}
+
+	// Queued with no job: nothing for a while, then not known.
+	queued := WaitingRun{ID: 900, Status: "queued", CreatedAt: waitsNow.Add(-time.Minute), Facts: mainFacts()}
+	if got, _ := ExplainWaits(w, queued, nil, nil, waitsNow); got != nil {
+		t.Fatalf("queued a minute = %+v", got)
+	}
+	queued.CreatedAt = waitsNow.Add(-10 * time.Minute)
+	if got, _ := ExplainWaits(w, queued, nil, nil, waitsNow); got == nil || got.Kind != WaitNotKnown || !got.QueuedSince.Equal(queued.CreatedAt) {
+		t.Fatalf("queued long = %+v", got)
+	}
+}
+
+func TestWhyJobsWait(t *testing.T) {
+	w := Parse(".github/workflows/deploy.yml", []byte(waitsFile))
+	run := WaitingRun{ID: 900, Status: "in_progress", Facts: mainFacts()}
+	holder := ActiveRun{ID: 812, Number: 812, Workflow: "Deploy", Branch: "main", File: w, Facts: mainFacts()}
+	recent, old := waitsNow.Add(-time.Minute), waitsNow.Add(-10*time.Minute)
+	_, waits := ExplainWaits(w, run, []WaitingJob{
+		{Name: "build", Status: "queued", QueuedSince: recent},
+		{Name: "gpu", Status: "pending", QueuedSince: recent},
+		{Name: "big", Status: "queued", QueuedSince: recent},
+		{Name: "matrix (ubuntu-latest)", Status: "queued", QueuedSince: old},
+	}, []ActiveRun{holder}, waitsNow)
+	byJob := map[string]Wait{}
+	for _, wait := range waits {
+		byJob[wait.JobID] = wait
+	}
+	if _, ok := byJob["build"]; ok || len(waits) != 3 {
+		t.Fatalf("a hosted job queued a minute says nothing: %+v", waits)
+	}
+	if g := byJob["gpu"]; g.Kind != WaitConcurrency || g.Group != "gpu-refs/heads/main" || g.Holder == nil || g.Holder.RunID != 812 {
+		t.Fatalf("gpu = %+v", g)
+	}
+	if b := byJob["big"]; b.Kind != WaitSelfHosted || strings.Join(b.Labels, ",") != "group: large,linux-x64" || !b.QueuedSince.Equal(recent) {
+		t.Fatalf("big = %+v", b)
+	}
+	if m := byJob["matrix"]; m.Kind != WaitNotKnown || m.Note != ByExpression || strings.Join(m.Labels, ",") != "${{ matrix.os }}" {
+		t.Fatalf("matrix = %+v", m)
+	}
+	if waits[0].JobID != "gpu" || waits[1].JobID != "big" || waits[2].JobID != "matrix" {
+		t.Fatalf("not in the file's order: %+v", waits)
+	}
+
+	// A hosted job queued long is not known, with nothing to add.
+	_, waits = ExplainWaits(w, run, []WaitingJob{{Name: "build", Status: "queued", QueuedSince: old}}, nil, waitsNow)
+	if len(waits) != 1 || waits[0].Kind != WaitNotKnown || waits[0].Note != "" || strings.Join(waits[0].Labels, ",") != "ubuntu-latest" {
+		t.Fatalf("hosted long = %+v", waits)
+	}
+
+	// Approval is GitHub's to say; a started job and one no job claims say nothing.
+	_, waits = ExplainWaits(w, run, []WaitingJob{
+		{Name: "build", Status: "waiting", QueuedSince: old}, {Name: "gpu", Status: "in_progress"}, {Name: "other", Status: "queued", QueuedSince: old},
+	}, nil, waitsNow)
+	if len(waits) != 0 {
+		t.Fatalf("left out = %+v", waits)
 	}
 }
