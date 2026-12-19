@@ -88,9 +88,11 @@ struct ProjectLink: View {
     nonisolated static let url = URL(string: "https://github.com/dil-eight/runnir")!
     @Environment(\.openURL) private var openURL
     @State private var hovering = false
+    /// The browser did not open the link.
+    @State private var browserFailed = false
 
     var body: some View {
-        Button { openURL(Self.url) } label: {
+        Button { openURL(Self.url) { accepted in if !accepted { browserFailed = true } } } label: {
             Image("GitHubMark").resizable().scaledToFit().frame(width: 15, height: 15)
                 .foregroundStyle(hovering ? RunnirTheme.foreground : RunnirTheme.secondaryForeground)
                 .frame(width: 28, height: 28)
@@ -101,6 +103,17 @@ struct ProjectLink: View {
         .onHover { hovering = $0 }
         .help("Open Runnir on GitHub")
         .accessibilityLabel("Open Runnir on GitHub")
+        .dialog(isPresented: $browserFailed) {
+            DialogPanel(title: "Runnir could not open your browser.",
+                        message: "Copy the link and open it in a browser: \(Self.url.absoluteString)") {
+                DialogButton(choice: DialogChoice(title: "Close")) { browserFailed = false }
+                DialogButton(choice: DialogChoice(title: "Copy Link", kind: .action)) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Self.url.absoluteString, forType: .string)
+                    browserFailed = false
+                }
+            }
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A bug report for Runnir's public repository: the sections of
 /// .github/ISSUE_TEMPLATE/bug_report.md with the environment filled in.
@@ -96,16 +97,21 @@ struct BugReportDraft: Equatable {
     }
 }
 
-/// Shows what a bug report will contain before it opens on GitHub.
+/// Shows what a bug report will contain before it opens on GitHub, and
+/// attaches the summary of a crash report the user chooses.
 struct BugReportSheet: View {
-    let draft: BugReportDraft
+    @State var draft: BugReportDraft
+    /// Why the chosen file was not attached.
+    @State private var refusal: String?
+    /// The browser did not open the draft.
+    @State private var browserFailed = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Report a Bug").font(.system(size: 15, weight: .semibold))
-            Text("Runnir opens a new issue in its public GitHub repository in your browser, with these details filled in. They travel in the page's address, so GitHub receives them when the page opens and your browser history keeps them, even if you never submit. Once you submit, the issue and your GitHub name are public.")
+            Text("Runnir opens a draft of a new issue in its public GitHub repository in your browser, with these details filled in. They travel in the page's address, so GitHub receives them when the page opens and your browser history keeps them, even if you never submit. Once you submit, the issue and your GitHub name are public.")
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(draft.environment, id: \.self) { line in
@@ -114,25 +120,86 @@ struct BugReportSheet: View {
             }
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
             .background(RunnirTheme.surface, in: RoundedRectangle(cornerRadius: 6))
+            if let summary = draft.crashSummary {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Crash report summary").font(.system(size: 12, weight: .semibold))
+                        Spacer()
+                        Button("Remove") { draft.crashSummary = nil }.buttonStyle(DesignButtonStyle())
+                    }
+                    ScrollView {
+                        Text(summary.text).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 160).padding(10)
+                    .background(RunnirTheme.surface, in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+            if let refusal { note(refusal) }
+            if draft.urlIsTooLong {
+                note("This report is too long for a link. Copy it, open an empty issue and paste it there.")
+            } else if browserFailed {
+                note("Runnir could not open your browser. Copy the report and paste it into a new issue on GitHub.")
+            }
             Text("Describe the problem there without repository names, code, logs or secrets. Security problems go through SECURITY.md, not a public issue.")
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Copy Details") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(draft.environment.joined(separator: "\n"), forType: .string)
+                Button("Copy Details") { copy(draft.environment.joined(separator: "\n")) }
+                Button("Attach a Crash Report...") { attachCrashReport() }
+                    .help("Choose a crash report of Runnir in Library › Logs › DiagnosticReports")
+                Spacer()
+            }
+            .buttonStyle(DesignButtonStyle())
+            HStack {
+                if draft.urlIsTooLong || browserFailed {
+                    Button("Copy Report") { copy(draft.copyText) }
                 }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Open on GitHub") {
-                    openURL(draft.url)
-                    dismiss()
+                if draft.urlIsTooLong {
+                    Button("Open Empty Issue") { open(draft.emptyIssueURL) }
                 }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(DesignButtonStyle(primary: true))
+                Button("Open Draft on GitHub") { open(draft.url) }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(DesignButtonStyle(primary: true))
+                    .disabled(draft.urlIsTooLong)
             }
             .buttonStyle(DesignButtonStyle())
         }
-        .padding(20).frame(width: 460)
+        .padding(20).frame(width: 520)
         .countsUsage(.overlayAppBugReport)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.system(size: 12)).foregroundStyle(RunnirTheme.warning).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Opens the page; the sheet stays with Copy Report when the browser does not take it.
+    private func open(_ url: URL) {
+        openURL(url) { accepted in
+            if accepted { dismiss() } else { browserFailed = true }
+        }
+    }
+
+    private func attachCrashReport() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [UTType(filenameExtension: "ips") ?? .data]
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/DiagnosticReports")
+        panel.message = "Choose a crash report of Runnir. Only a summary of listed fields is added to the report."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            draft.crashSummary = try CrashSummary.make(contentsOf: url)
+            refusal = nil
+        } catch {
+            draft.crashSummary = nil
+            refusal = error.message
+        }
     }
 }
