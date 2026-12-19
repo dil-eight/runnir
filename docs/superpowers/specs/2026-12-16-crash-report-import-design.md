@@ -63,6 +63,8 @@ Before it is shown, the finished text is checked, and fails on `/Users/`, `/priv
 
 A draft opened in the browser is a draft: no text says an issue was created.
 
+The address encodes "+" as `%2B`: `URLComponents` leaves it as it is in a query, and GitHub reads it as a space.
+
 ## Code
 
 Swift only; no Core, proto or analytics change (Report a Bug is already counted as an overlay).
