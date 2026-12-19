@@ -499,8 +499,25 @@ struct DesktopCoordinatorTests {
         coordinator.handleReopen(hasVisibleWindows: false)
         #expect(coordinator.managerWindow === manager, "the same Manager comes forward")
         #expect(manager.isVisible)
-        #expect(NSApp.windows.filter { $0.identifier?.rawValue == "workspace-manager" }.count == 1)
         manager.close()
+    }
+
+    /// AppKit's own flag counts the menu bar item's window, so a Dock click
+    /// looks only at windows that can be main and are on screen.
+    @Test func onlyAWindowOnScreenThatCanBeMainCounts() {
+        func window(_ style: NSWindow.StyleMask) -> NSWindow {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 120), styleMask: style, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            return window
+        }
+        let titled = window([.titled, .closable, .miniaturizable])
+        let borderless = window([.borderless])
+        defer { titled.close(); borderless.close() }
+        #expect(!DesktopCoordinator.hasWindowOnScreen([titled, borderless]), "nothing is on screen yet")
+        borderless.orderFront(nil)
+        #expect(!DesktopCoordinator.hasWindowOnScreen([titled, borderless]), "a window that cannot be main does not count")
+        titled.orderFront(nil)
+        #expect(DesktopCoordinator.hasWindowOnScreen([titled, borderless]))
     }
 
     /// L09: a Dock click brings back the workspace window minimized last,

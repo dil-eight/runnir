@@ -30,7 +30,7 @@ Use a native borderless AppKit window hosting SwiftUI, centered on the active/pr
 | First launch, invalid session, or all windows manually closed | Manager; invalid data gets a non-blocking warning |
 | Quit with one/many workspace windows | Restore each eligible window in deterministic order |
 | Missing/inaccessible repo | Recoverable shell with Locate/Grant Access/Remove choice, or explicitly reported skipped window |
-| Running with zero windows, Dock activation | Show/focus exactly one manager |
+| Running with zero windows, Dock activation | Show/focus exactly one manager; a workspace window in the Dock comes back instead, the one minimized last |
 | Running with windows, repeated activation | Normal native focus; no duplicate restoration |
 
 Dashboard remains the default tab inside a newly opened workspace, not the unconditional app startup route. GitHub login is optional for local opening. Remote synchronization never gates shell/cached UI visibility.
@@ -101,12 +101,12 @@ Swift owns native lifecycle/UI/Keychain; portable services remain Go-owned behin
 | L01 | First launch: splash -> Manager -> import repo without .runnir -> workspace; no silent file writes |
 | L02 | Quit with A+B: both restore with correct IDs/selections, cached content before network (two windows of one workspace restore with their ids in a UI test since 2026-11-06) |
 | L03 | Manually close A, quit with B: only B restores; close all then restart: Manager (UI test since 2026-11-06) |
-| L04 | Dock twice with zero windows: one Manager; Manager close leaves app running |
+| L04 | Dock twice with zero windows: one Manager; Manager close leaves app running (`DesktopCoordinator.handleReopen`, unit tests since 2026-12-19: Dock clicks open one Manager and none while the session loads; startup routes to saved windows or the Manager and closes the splash. AppKit's "has visible windows" counts the menu bar item's window, so it is not used: until 2026-12-19 a Dock click with no window open did nothing) |
 | L05 | Reuse A's window for B: same windowId; failed destination keeps A usable |
 | L06 | New B window preserves A; same A twice has independent UI and one shared runtime/sync (the shared runtime and sync exist in the Core since 2026-10-22 and are covered by Core gRPC tests; two windows of one workspace keeping their own section are covered by a UI test since 2026-11-06) |
 | L07 | Offline launch/missing repo/relink/invalid session: useful recovery, unrelated windows still open |
 | L08 | Crash immediately after committed manual close: window never resurrects; crash during navigation write preserves valid session (the files a crash leaves at each step of a save, and a torn file, are covered by app unit tests since 2026-11-06; no real process kill yet) |
-| L09 | Missing monitor, minimize/fullscreen and quit-cancellation/unsaved changes respect native behavior |
+| L09 | Missing monitor, minimize/fullscreen and quit-cancellation/unsaved changes respect native behavior (a Dock click brings back the workspace window minimized last before it opens the Manager; unit tests and a reopen event to a signed dev build since 2026-12-19) |
 | L10 | Active execution on quit is stopped/cleaned up; next launch marks interrupted/unknown history and never restarts it |
 
 Unit tests cover session/registry identities, serialized mutations and rollback. Integration tests must exercise actual AppKit callback ordering, durability/crash injection, Dock activation and multi-window independence; a mocked store alone cannot substantiate the guarantees.

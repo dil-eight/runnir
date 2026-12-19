@@ -363,6 +363,12 @@ final class DesktopCoordinator {
         }
     }
 
+    /// Whether a window the user works in is on screen: a status item's
+    /// window, a panel or a minimized window does not count.
+    static func hasWindowOnScreen(_ windows: [NSWindow]) -> Bool {
+        windows.contains { $0.isVisible && !$0.isMiniaturized && $0.canBecomeMain }
+    }
+
     /// A workspace window went into the Dock.
     func didMinimize(_ id: UUID) {
         minimizedOrder.removeAll { $0 == id }
@@ -1371,7 +1377,9 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        desktop.handleReopen(hasVisibleWindows: flag)
+        // AppKit's flag counts the menu bar item's window, so it is always
+        // true; only windows on screen that can be main count.
+        desktop.handleReopen(hasVisibleWindows: DesktopCoordinator.hasWindowOnScreen(sender.windows))
         return false
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
