@@ -11,6 +11,11 @@ struct BugReportDraft: Equatable {
     let coreVersion: String?
     let macOSVersion: String
     let architecture: String
+    /// A crash report's summary the user attached, for the template's optional section.
+    var crashSummary: CrashSummary? = nil
+
+    /// Longer addresses are not opened: GitHub and browsers refuse them.
+    static let maximumURLLength = 8_000
 
     static func current(coreVersion: String?, bundle: Bundle = .main) -> BugReportDraft {
         let info = bundle.infoDictionary ?? [:]
@@ -56,7 +61,7 @@ struct BugReportDraft: Equatable {
 
         \(environment.joined(separator: "\n"))
 
-        ## Privacy Check
+        \(diagnosticSection)## Privacy Check
 
         - [ ] I reviewed this report and removed repository content, secrets and personal data.
         - [ ] I understand that this issue and my GitHub identity will be public.
@@ -65,10 +70,28 @@ struct BugReportDraft: Equatable {
         """
     }
 
+    /// The template's optional section with the summary, or nothing.
+    private var diagnosticSection: String {
+        guard let crashSummary else { return "" }
+        return "## Optional Sanitized Diagnostic Summary\n\n```text\n\(crashSummary.text)\n```\n\n"
+    }
+
+    /// The title and body, to paste into an issue by hand.
+    var copyText: String { "\(title)\n\n\(body)" }
+
     /// The new-issue page with title and body filled in.
-    var url: URL {
-        var components = URLComponents(url: Self.newIssue, resolvingAgainstBaseURL: false)!
-        components.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "body", value: body)]
+    var url: URL { Self.issueURL([URLQueryItem(name: "title", value: title), URLQueryItem(name: "body", value: body)]) }
+
+    var urlIsTooLong: Bool { url.absoluteString.count > Self.maximumURLLength }
+
+    /// The new-issue page with the title only, for a report pasted by hand.
+    var emptyIssueURL: URL { Self.issueURL([URLQueryItem(name: "title", value: title)]) }
+
+    /// `URLComponents` leaves "+" as it is in a query, which GitHub reads as a space.
+    private static func issueURL(_ items: [URLQueryItem]) -> URL {
+        var components = URLComponents(url: newIssue, resolvingAgainstBaseURL: false)!
+        components.queryItems = items
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return components.url!
     }
 }
