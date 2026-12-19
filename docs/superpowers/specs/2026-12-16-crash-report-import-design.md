@@ -1,6 +1,6 @@
 # A Crash Report Attached To A Bug Report (B18–B20)
 
-Status: design approved on 2026-12-16. Backlog: B18, B19 and B20 in the [MVP checklist](../../product/mvp-implementation-checklist.md) (FR-07, [analytics and crash reporting](../../product/analytics-and-crash-reporting.md)). No new screen: a button and a preview in the existing Report a Bug sheet, and a dialog for a link the browser did not open.
+Status: design approved on 2026-12-16, built on 2026-12-19. Backlog: B18, B19 and B20 in the [MVP checklist](../../product/mvp-implementation-checklist.md) (FR-07, [analytics and crash reporting](../../product/analytics-and-crash-reporting.md)). No new screen: a button and a preview in the existing Report a Bug sheet, and a dialog for a link the browser did not open.
 
 ## What Exists
 
