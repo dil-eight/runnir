@@ -44,6 +44,11 @@ type Job struct {
 	// reading), with the inputs that if fixes.
 	Manual       bool
 	ManualInputs map[string]string
+	// Concurrency is the job's own concurrency group as written, ${{ }}
+	// kept; empty without one. RunsOn is its runs-on as written: labels,
+	// and a runner group as "group: <name>".
+	Concurrency string
+	RunsOn      []string
 }
 
 // Workflow is a workflow file as the planner reads it.
@@ -55,6 +60,9 @@ type Workflow struct {
 	Events     map[string]Event
 	Jobs       []Job
 	ParseError string
+	// Concurrency is the workflow's concurrency group as written, ${{ }}
+	// kept; empty without one.
+	Concurrency string
 }
 
 // Parse reads one workflow file. A file that does not parse comes back with
@@ -73,6 +81,8 @@ func Parse(path string, data []byte) Workflow {
 					workflow.Events = events(yamlnode.Resolve(top.Content[i+1]))
 				case "jobs":
 					extras = jobExtras(yamlnode.Resolve(top.Content[i+1]))
+				case "concurrency":
+					workflow.Concurrency = concurrencyGroup(yamlnode.Resolve(top.Content[i+1]))
 				}
 			}
 		}
@@ -82,6 +92,7 @@ func Parse(path string, data []byte) Workflow {
 		workflow.Jobs = append(workflow.Jobs, Job{
 			ID: j.ID, Name: j.Name, Needs: j.Needs, Manual: j.Manual, ManualInputs: j.ManualInputs,
 			If: extra.If, Environment: extra.Environment, Uses: extra.Uses, Matrix: extra.Matrix,
+			Concurrency: extra.Concurrency, RunsOn: extra.RunsOn,
 		})
 	}
 	return workflow
@@ -170,6 +181,10 @@ func jobExtras(node *yaml.Node) map[string]Job {
 				}
 			case "environment":
 				job.Environment = scanner.EnvironmentName(value)
+			case "concurrency":
+				job.Concurrency = concurrencyGroup(value)
+			case "runs-on":
+				job.RunsOn = runsOnLabels(value)
 			case "uses":
 				if value.Kind == yaml.ScalarNode {
 					job.Uses = value.Value
@@ -185,6 +200,45 @@ func jobExtras(node *yaml.Node) map[string]Job {
 			}
 		}
 		out[node.Content[i].Value] = job
+	}
+	return out
+}
+
+// concurrencyGroup is a concurrency block's group: the value itself, or
+// its group key.
+func concurrencyGroup(node *yaml.Node) string {
+	switch node.Kind {
+	case yaml.ScalarNode:
+		return node.Value
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			if node.Content[i].Value == "group" {
+				if v := yamlnode.Resolve(node.Content[i+1]); v.Kind == yaml.ScalarNode {
+					return v.Value
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// runsOnLabels is a job's runs-on as written: a label, a list of labels, or a
+// mapping of a runner group and labels.
+func runsOnLabels(node *yaml.Node) []string {
+	if node.Kind != yaml.MappingNode {
+		return yamlnode.Scalars(node)
+	}
+	var out []string
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		value := yamlnode.Resolve(node.Content[i+1])
+		switch node.Content[i].Value {
+		case "group":
+			if value.Kind == yaml.ScalarNode {
+				out = append(out, "group: "+value.Value)
+			}
+		case "labels":
+			out = append(out, yamlnode.Scalars(value)...)
+		}
 	}
 	return out
 }
