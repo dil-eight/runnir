@@ -1110,6 +1110,113 @@ struct DesktopCoordinatorTests {
     }
 }
 
+/// The workspace registry (B24, W01): one folder is one workspace whatever
+/// path names it, clones are never merged by their GitHub repository, and
+/// removing or relinking never touches a working tree.
+@MainActor
+struct WorkspaceRegistryTests {
+    private func coordinator(_ fixture: CoordinatorFixture) async -> (DesktopCoordinator, TestWindowFactory) {
+        let factory = TestWindowFactory()
+        let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow,
+                                             makeBookmark: { _ in Data() }, codeReplacedOnDisk: { false })
+        await coordinator.loadSession()
+        return (coordinator, factory)
+    }
+
+    private func clone(_ fixture: CoordinatorFixture, _ name: String) throws -> URL {
+        let folder = fixture.directory.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent(".git"), withIntermediateDirectories: true)
+        return folder
+    }
+
+    private func added(_ coordinator: DesktopCoordinator, _ fixture: CoordinatorFixture) -> [WorkspaceRecord] {
+        coordinator.snapshot.workspaces.filter { $0.id != fixture.original.id }
+    }
+
+    @Test func aFolderNamedAnotherWayIsTheSameWorkspace() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try clone(fixture, "project")
+        let link = fixture.directory.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+        let (coordinator, _) = await coordinator(fixture)
+
+        coordinator.register(selected: folder)
+        let first = try #require(added(coordinator, fixture).first)
+        // The temporary folder is on a volume that ignores case, as a Mac's is by default.
+        coordinator.register(selected: fixture.directory.appendingPathComponent("PROJECT", isDirectory: true))
+        coordinator.register(selected: link)
+        coordinator.register(selected: URL(fileURLWithPath: folder.path + "/./"))
+        #expect(added(coordinator, fixture).map(\.id) == [first.id])
+        #expect(added(coordinator, fixture).first?.path == folder.path)
+    }
+
+    @Test func twoClonesOfOneRepositoryStayTwoWorkspaces() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let (coordinator, _) = await coordinator(fixture)
+        coordinator.register(selected: try clone(fixture, "runnir"))
+        coordinator.register(selected: try clone(fixture, "runnir-review"))
+        let clones = added(coordinator, fixture)
+        #expect(clones.count == 2)
+        for clone in clones { coordinator.noteGitHubRepository("dil-eight/runnir", workspaceID: clone.id) }
+
+        #expect(added(coordinator, fixture).map(\.id) == clones.map(\.id), "one repository on GitHub does not merge its clones")
+        #expect(added(coordinator, fixture).allSatisfy { $0.githubRepository == "dil-eight/runnir" })
+        let latest = try #require(clones.max { $0.lastOpenedAt < $1.lastOpenedAt })
+        #expect(coordinator.workspace(forGitHubRepository: "DIL-EIGHT/runnir")?.id == latest.id)
+    }
+
+    @Test func anotherOriginKeepsTheWorkspace() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let (coordinator, _) = await coordinator(fixture)
+        coordinator.register(selected: try clone(fixture, "project"))
+        let workspace = try #require(added(coordinator, fixture).first)
+        coordinator.noteGitHubRepository("dil-eight/old-name", workspaceID: workspace.id)
+        coordinator.noteGitHubRepository("dil-eight/new-name", workspaceID: workspace.id)
+
+        let after = added(coordinator, fixture)
+        #expect(after.map(\.id) == [workspace.id])
+        #expect(after.first?.githubRepository == "dil-eight/new-name")
+        #expect(try fixture.store.load().workspaces.first { $0.id == workspace.id }?.githubRepository == "dil-eight/new-name")
+        #expect(coordinator.workspace(forGitHubRepository: "dil-eight/old-name") == nil)
+    }
+
+    @Test func removingARegistrationLeavesTheWorkingTree() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let folder = try clone(fixture, "project")
+        let file = folder.appendingPathComponent("README.md")
+        try Data("kept".utf8).write(to: file)
+        let workspace = WorkspaceRecord(id: UUID(), path: folder.path, name: "project", bookmark: Data(), lastOpenedAt: Date())
+        try fixture.store.save(DesktopSnapshot(workspaces: [fixture.original, workspace]))
+        let (coordinator, _) = await coordinator(fixture)
+
+        coordinator.removeRegistration(workspace)
+        #expect(!coordinator.snapshot.workspaces.contains { $0.id == workspace.id })
+        #expect(try String(contentsOf: file, encoding: .utf8) == "kept")
+        var isDirectory: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".git").path, isDirectory: &isDirectory) && isDirectory.boolValue)
+    }
+
+    @Test func relinkingOntoAnotherWorkspacesFolderIsRefused() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let taken = try clone(fixture, "taken")
+        let other = WorkspaceRecord(id: UUID(), path: taken.path, name: "taken", bookmark: Data(), lastOpenedAt: Date())
+        try fixture.store.save(DesktopSnapshot(workspaces: [fixture.original, other]))
+        let (coordinator, factory) = await coordinator(fixture)
+        let before = coordinator.snapshot
+
+        coordinator.register(selected: taken, relinkID: fixture.original.id)
+        #expect(coordinator.message == "This folder is already registered as another workspace. Open that workspace instead.")
+        #expect(coordinator.snapshot == before)
+        #expect(try fixture.store.load() == before)
+        #expect(factory.windows.isEmpty)
+    }
+}
+
 private struct CoordinatorFixture {
     let directory: URL
     let store: FileDesktopStateStore
