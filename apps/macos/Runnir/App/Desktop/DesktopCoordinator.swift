@@ -17,6 +17,10 @@ protocol WorkspaceWindowManaging: AnyObject {
     var unsavedNames: [String] { get }
     /// Saves those edits; false when any could not be saved.
     func saveUnsavedChanges() async -> Bool
+    /// Minimized into the Dock.
+    var isMinimized: Bool { get }
+    /// Brings the window back from the Dock, in front.
+    func restoreFromDock()
 }
 
 extension WorkspaceWindowManaging {
@@ -24,6 +28,11 @@ extension WorkspaceWindowManaging {
     func navigate(to destination: SearchDestination) {}
     var unsavedNames: [String] { [] }
     func saveUnsavedChanges() async -> Bool { true }
+    var isMinimized: Bool { window?.isMiniaturized ?? false }
+    func restoreFromDock() {
+        window?.deminiaturize(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
 }
 
 /// macOS refused a folder's bookmark, told apart from a folder Runnir
@@ -164,6 +173,8 @@ final class DesktopCoordinator {
     }
     @ObservationIgnored private var splash: NSWindow?
     @ObservationIgnored private var windows: [UUID: any WorkspaceWindowManaging] = [:]
+    /// Workspace windows in the order they went into the Dock, the latest last.
+    @ObservationIgnored private var minimizedOrder: [UUID] = []
     @ObservationIgnored private let makeGrant: (WorkspaceRecord) throws -> any RepositoryGranting
     @ObservationIgnored private let makeWorkspaceWindow: (WorkspaceWindowRecord, WorkspaceRecord, (any RepositoryGranting)?, DesktopCoordinator) -> any WorkspaceWindowManaging
     /// The folder bookmark Import and Locate save; tests replace it.
@@ -328,6 +339,35 @@ final class DesktopCoordinator {
         }
     }
     #endif
+
+    /// The Workspace Manager's window, once it was shown; for tests.
+    var managerWindow: NSWindow? { manager }
+    /// The startup splash while Runnir loads its session; for tests.
+    var splashWindow: NSWindow? { splash }
+
+    /// The Dock icon was clicked (L04, L09). With a window on screen nothing
+    /// changes; otherwise the workspace window that went into the Dock last
+    /// comes back, as macOS brings back a minimized window, and with none
+    /// the one Workspace Manager opens or comes forward. Runnir decides this
+    /// itself, so AppKit adds nothing to it.
+    func handleReopen(hasVisibleWindows: Bool) {
+        guard !hasVisibleWindows, !isLoading else { return }
+        minimizedOrder.removeAll { windows[$0]?.isMinimized != true }
+        let minimized = minimizedOrder.last.flatMap { windows[$0] }
+            ?? windows.values.first { $0.isMinimized }
+        if let minimized {
+            minimized.restoreFromDock()
+            NSApp.activate()
+        } else {
+            showManager()
+        }
+    }
+
+    /// A workspace window went into the Dock.
+    func didMinimize(_ id: UUID) {
+        minimizedOrder.removeAll { $0 == id }
+        minimizedOrder.append(id)
+    }
 
     func showManager() {
         if manager == nil {
@@ -854,6 +894,7 @@ final class DesktopCoordinator {
 
     func didClose(_ id: UUID) {
         guard !terminationInProgress else { return }
+        minimizedOrder.removeAll { $0 == id }
         // Whatever still waits on the window gets its cancel answer: a quit
         // waiting for it ends, and an MCP client hears nothing happened.
         askers.removeValue(forKey: id)?.cancel()
@@ -1168,6 +1209,7 @@ final class WorkspaceWindowController: NSWindowController, NSWindowDelegate, Wor
 
     func windowShouldClose(_ sender: NSWindow) -> Bool { desktop.shouldClose(record.id) }
     func windowWillClose(_ notification: Notification) { desktop.didClose(record.id) }
+    func windowDidMiniaturize(_ notification: Notification) { desktop.didMinimize(record.id) }
     func windowDidMove(_ notification: Notification) { desktop.geometryChanged() }
     func windowDidResize(_ notification: Notification) {
         buttonLine?.place()
@@ -1329,8 +1371,8 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { desktop.showManager() }
-        return true
+        desktop.handleReopen(hasVisibleWindows: flag)
+        return false
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard desktop.quitAsks else { return desktop.prepareToQuit() ? .terminateNow : quitCancelled() }
