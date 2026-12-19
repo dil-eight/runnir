@@ -454,6 +454,88 @@ struct DesktopCoordinatorTests {
         #expect(try fixture.store.load().workspaces == [fixture.original])
     }
 
+    /// L01, L03: after the splash, saved windows open and the Manager does
+    /// not; with none saved the Manager opens. The splash is gone either way.
+    @Test func startupRoutesToSavedWindowsOrToTheManager() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let saved = WorkspaceWindowRecord(id: UUID(), workspaceID: fixture.original.id)
+        try fixture.store.save(DesktopSnapshot(workspaces: [fixture.original], windows: [saved]))
+        let factory = TestWindowFactory()
+        let withWindows = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow)
+        withWindows.start()
+        #expect(withWindows.splashWindow != nil)
+        #expect(await eventually { !withWindows.isLoading && withWindows.splashWindow == nil })
+        #expect(factory.windows.map(\.record.id) == [saved.id])
+        #expect(withWindows.managerWindow == nil)
+
+        try fixture.store.save(DesktopSnapshot(workspaces: [fixture.original]))
+        let empty = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow)
+        empty.start()
+        #expect(await eventually { !empty.isLoading && empty.splashWindow == nil })
+        let manager = try #require(empty.managerWindow)
+        #expect(manager.isVisible)
+        manager.close()
+    }
+
+    /// L04: Dock clicks with no window open one Workspace Manager, however
+    /// many; with a window on screen, or while Runnir loads, nothing opens.
+    @Test func dockClicksWithoutWindowsOpenOneManager() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let coordinator = DesktopCoordinator(store: fixture.store)
+        coordinator.handleReopen(hasVisibleWindows: false)
+        #expect(coordinator.managerWindow == nil, "nothing opens before the session is loaded")
+        await coordinator.loadSession()
+        coordinator.handleReopen(hasVisibleWindows: true)
+        #expect(coordinator.managerWindow == nil)
+
+        coordinator.handleReopen(hasVisibleWindows: false)
+        let manager = try #require(coordinator.managerWindow)
+        #expect(manager.isVisible)
+        manager.close()
+        #expect(!manager.isVisible)
+        coordinator.handleReopen(hasVisibleWindows: false)
+        coordinator.handleReopen(hasVisibleWindows: false)
+        #expect(coordinator.managerWindow === manager, "the same Manager comes forward")
+        #expect(manager.isVisible)
+        #expect(NSApp.windows.filter { $0.identifier?.rawValue == "workspace-manager" }.count == 1)
+        manager.close()
+    }
+
+    /// L09: a Dock click brings back the workspace window minimized last,
+    /// then the one before it; only with none left does the Manager open.
+    @Test func aDockClickBringsBackTheWindowMinimizedLast() async throws {
+        let fixture = try CoordinatorFixture()
+        defer { fixture.remove() }
+        let factory = TestWindowFactory()
+        let coordinator = DesktopCoordinator(store: fixture.store, makeGrant: factory.makeGrant, makeWorkspaceWindow: factory.makeWindow)
+        await coordinator.loadSession()
+        coordinator.openRegistered(fixture.original)
+        coordinator.openRegistered(fixture.original)
+        #expect(factory.windows.count == 2)
+        let first = factory.windows[0], second = factory.windows[1]
+        for window in [second, first] {
+            window.minimized = true
+            coordinator.didMinimize(window.record.id)
+        }
+
+        coordinator.handleReopen(hasVisibleWindows: false)
+        #expect(!first.minimized && second.minimized)
+        coordinator.handleReopen(hasVisibleWindows: false)
+        #expect(!second.minimized)
+        #expect(coordinator.managerWindow == nil)
+
+        // A window closed while minimized is not brought back.
+        second.minimized = true
+        coordinator.didMinimize(second.record.id)
+        coordinator.didClose(second.record.id)
+        coordinator.handleReopen(hasVisibleWindows: false)
+        let manager = try #require(coordinator.managerWindow)
+        #expect(second.restores == 1)
+        manager.close()
+    }
+
     @Test func switchingAWindowAwayFromARunningWorkspaceAsksFirst() async throws {
         let fixture = try CoordinatorFixture()
         defer { fixture.remove() }
@@ -1100,6 +1182,13 @@ private final class TestWorkspaceWindow: WorkspaceWindowManaging {
         self.grant = grant
     }
     func showWindow(_ sender: Any?) {}
+    var minimized = false
+    var restores = 0
+    var isMinimized: Bool { minimized }
+    func restoreFromDock() {
+        minimized = false
+        restores += 1
+    }
     var destinations: [SearchDestination] = []
     func navigate(to destination: SearchDestination) { destinations.append(destination) }
     var unsaved: String?
