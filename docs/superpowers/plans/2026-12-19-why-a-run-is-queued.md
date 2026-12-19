@@ -192,7 +192,7 @@ In `jobExtras`, add two cases to the job body's switch:
 			case "concurrency":
 				job.Concurrency = concurrencyGroup(value)
 			case "runs-on":
-				job.RunsOn = runsOn(value)
+				job.RunsOn = runsOnLabels(value)
 ```
 
 Add below `jobExtras`:
@@ -216,9 +216,9 @@ func concurrencyGroup(node *yaml.Node) string {
 	return ""
 }
 
-// runsOn is a job's runs-on as written: a label, a list of labels, or a
+// runsOnLabels is a job's runs-on as written: a label, a list of labels, or a
 // mapping of a runner group and labels.
-func runsOn(node *yaml.Node) []string {
+func runsOnLabels(node *yaml.Node) []string {
 	if node.Kind != yaml.MappingNode {
 		return yamlnode.Scalars(node)
 	}

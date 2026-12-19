@@ -68,6 +68,64 @@ func Read(condition string, ctx Context) Reading {
 	return out
 }
 
+// Text is a template with its ${{ }} expressions replaced, and what they
+// read, as Interpolate makes it.
+type Text struct {
+	Value string
+	// Known: every expression was read and has a value.
+	Known       bool
+	Read        []Value
+	Unknown     []string
+	Unsupported []string
+}
+
+// Interpolate replaces each ${{ }} in text with its value for the context,
+// as GitHub makes a concurrency group: null is empty, a number has no
+// trailing zeros. An expression that reads what the context does not
+// have, or that Runnir cannot read, leaves the text not known.
+func Interpolate(text string, ctx Context) Text {
+	out := Text{Known: true}
+	var b strings.Builder
+	for {
+		start := strings.Index(text, "${{")
+		if start < 0 {
+			b.WriteString(text)
+			break
+		}
+		end := strings.Index(text[start:], "}}")
+		if end < 0 {
+			out.Known = false
+			break
+		}
+		b.WriteString(text[:start])
+		p := &parser{tokens: tokenize(strings.TrimSpace(text[start+3 : start+end])), ctx: ctx}
+		v := p.or()
+		for _, r := range p.read {
+			if !slices.Contains(out.Read, r) {
+				out.Read = append(out.Read, r)
+			}
+		}
+		for _, u := range p.unknown {
+			if !slices.Contains(out.Unknown, u) {
+				out.Unknown = append(out.Unknown, u)
+			}
+		}
+		for _, u := range p.unsupported {
+			if !slices.Contains(out.Unsupported, u) {
+				out.Unsupported = append(out.Unsupported, u)
+			}
+		}
+		if p.failed || p.pos != len(p.tokens) || v.unknown {
+			out.Known = false
+		} else {
+			b.WriteString(str(v.value))
+		}
+		text = text[start+end+2:]
+	}
+	out.Value = b.String()
+	return out
+}
+
 type val struct {
 	value   any // string, float64, bool, nil
 	unknown bool
