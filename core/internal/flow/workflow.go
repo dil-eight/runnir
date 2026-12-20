@@ -13,6 +13,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"runnir/core/internal/permissions"
 	"runnir/core/internal/scanner"
 	"runnir/core/internal/yamlnode"
 )
@@ -49,6 +50,8 @@ type Job struct {
 	// and a runner group as "group: <name>".
 	Concurrency string
 	RunsOn      []string
+	// Permissions is the job's own permissions: block; unset without one.
+	Permissions permissions.Block
 }
 
 // Workflow is a workflow file as the planner reads it.
@@ -63,6 +66,8 @@ type Workflow struct {
 	// Concurrency is the workflow's concurrency group as written, ${{ }}
 	// kept; empty without one.
 	Concurrency string
+	// Permissions is the workflow's top-level permissions: block.
+	Permissions permissions.Block
 }
 
 // Parse reads one workflow file. A file that does not parse comes back with
@@ -83,6 +88,8 @@ func Parse(path string, data []byte) Workflow {
 					extras = jobExtras(yamlnode.Resolve(top.Content[i+1]))
 				case "concurrency":
 					workflow.Concurrency = concurrencyGroup(yamlnode.Resolve(top.Content[i+1]))
+				case "permissions":
+					workflow.Permissions = permissions.Parse(top.Content[i+1])
 				}
 			}
 		}
@@ -92,7 +99,7 @@ func Parse(path string, data []byte) Workflow {
 		workflow.Jobs = append(workflow.Jobs, Job{
 			ID: j.ID, Name: j.Name, Needs: j.Needs, Manual: j.Manual, ManualInputs: j.ManualInputs,
 			If: extra.If, Environment: extra.Environment, Uses: extra.Uses, Matrix: extra.Matrix,
-			Concurrency: extra.Concurrency, RunsOn: extra.RunsOn,
+			Concurrency: extra.Concurrency, RunsOn: extra.RunsOn, Permissions: extra.Permissions,
 		})
 	}
 	return workflow
@@ -189,6 +196,8 @@ func jobExtras(node *yaml.Node) map[string]Job {
 				if value.Kind == yaml.ScalarNode {
 					job.Uses = value.Value
 				}
+			case "permissions":
+				job.Permissions = permissions.Parse(value)
 			case "strategy":
 				if value.Kind == yaml.MappingNode {
 					for k := 0; k+1 < len(value.Content); k += 2 {

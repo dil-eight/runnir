@@ -923,6 +923,154 @@ nonisolated enum Runnir_Core_V1_LaneKind: SwiftProtobuf.Enum, Swift.CaseIterable
 
 }
 
+/// Where a job's GITHUB_TOKEN permissions come from.
+nonisolated enum Runnir_Core_V1_PermissionsSource: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+  case job // = 1
+  case workflow // = 2
+
+  /// Neither the job nor the workflow has a block: the repository's default
+  /// on GitHub applies, which Runnir does not read.
+  case repositoryDefault // = 3
+
+  /// The block that applies is an expression or does not parse.
+  case unknown // = 4
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .job
+    case 2: self = .workflow
+    case 3: self = .repositoryDefault
+    case 4: self = .unknown
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .job: return 1
+    case .workflow: return 2
+    case .repositoryDefault: return 3
+    case .unknown: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_PermissionsSource] = [
+    .unspecified,
+    .job,
+    .workflow,
+    .repositoryDefault,
+    .unknown,
+  ]
+
+}
+
+nonisolated enum Runnir_Core_V1_PermissionLevel: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+  case none // = 1
+  case read // = 2
+  case write // = 3
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .none
+    case 2: self = .read
+    case 3: self = .write
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .none: return 1
+    case .read: return 2
+    case .write: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_PermissionLevel] = [
+    .unspecified,
+    .none,
+    .read,
+    .write,
+  ]
+
+}
+
+nonisolated enum Runnir_Core_V1_CalledPermissionsState: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+
+  /// The called workflow's file was read.
+  case read // = 1
+
+  /// It is in another repository: not read without the network.
+  case remote // = 2
+
+  /// Its file is missing or does not parse.
+  case unreadable // = 3
+
+  /// Read, but the calling job's permissions are the default or unknown.
+  case callerUnknown // = 4
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .read
+    case 2: self = .remote
+    case 3: self = .unreadable
+    case 4: self = .callerUnknown
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .read: return 1
+    case .remote: return 2
+    case .unreadable: return 3
+    case .callerUnknown: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_CalledPermissionsState] = [
+    .unspecified,
+    .read,
+    .remote,
+    .unreadable,
+    .callerUnknown,
+  ]
+
+}
+
 nonisolated enum Runnir_Core_V1_DispatchInputType: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -4575,43 +4723,166 @@ nonisolated struct Runnir_Core_V1_FlowChanges: Sendable {
   init() {}
 }
 
-nonisolated struct Runnir_Core_V1_FlowJob: Sendable {
+nonisolated struct Runnir_Core_V1_FlowJob: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var id: String = String()
+  var id: String {
+    get {_storage._id}
+    set {_uniqueStorage()._id = newValue}
+  }
 
-  var name: String = String()
+  var name: String {
+    get {_storage._name}
+    set {_uniqueStorage()._name = newValue}
+  }
 
-  var needs: [String] = []
+  var needs: [String] {
+    get {_storage._needs}
+    set {_uniqueStorage()._needs = newValue}
+  }
 
   /// The job's depth by needs.
-  var column: Int32 = 0
+  var column: Int32 {
+    get {_storage._column}
+    set {_uniqueStorage()._column = newValue}
+  }
 
   /// Runs of the matrix; 0 without one, -1 when known only at run time.
-  var matrix: Int32 = 0
+  var matrix: Int32 {
+    get {_storage._matrix}
+    set {_uniqueStorage()._matrix = newValue}
+  }
 
   /// The environment a gate deploys to.
-  var environment: String = String()
+  var environment: String {
+    get {_storage._environment}
+    set {_uniqueStorage()._environment = newValue}
+  }
 
   /// The if the job depends on, when the scenario cannot tell.
-  var condition: String = String()
+  var condition: String {
+    get {_storage._condition}
+    set {_uniqueStorage()._condition = newValue}
+  }
 
   /// Why the job does not run in the scenario; empty when it runs.
-  var skipped: String = String()
+  var skipped: String {
+    get {_storage._skipped}
+    set {_uniqueStorage()._skipped = newValue}
+  }
 
   /// Started by hand: its if requires workflow_dispatch with these inputs.
-  var manual: Bool = false
+  var manual: Bool {
+    get {_storage._manual}
+    set {_uniqueStorage()._manual = newValue}
+  }
 
-  var manualInputs: Dictionary<String,String> = [:]
+  var manualInputs: Dictionary<String,String> {
+    get {_storage._manualInputs}
+    set {_uniqueStorage()._manualInputs = newValue}
+  }
 
   /// The reusable workflow the job calls.
-  var uses: String = String()
+  var uses: String {
+    get {_storage._uses}
+    set {_uniqueStorage()._uses = newValue}
+  }
+
+  /// The job's GITHUB_TOKEN permissions from the workflow files.
+  var permissions: Runnir_Core_V1_JobPermissions {
+    get {_storage._permissions ?? Runnir_Core_V1_JobPermissions()}
+    set {_uniqueStorage()._permissions = newValue}
+  }
+  /// Returns true if `permissions` has been explicitly set.
+  var hasPermissions: Bool {_storage._permissions != nil}
+  /// Clears the value of `permissions`. Subsequent reads from it will return its default value.
+  mutating func clearPermissions() {_uniqueStorage()._permissions = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+nonisolated struct Runnir_Core_V1_PermissionScope: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var scope: String = String()
+
+  var level: Runnir_Core_V1_PermissionLevel = .unspecified
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// A scope a called workflow asks for above what the calling job gives.
+nonisolated struct Runnir_Core_V1_MissingPermission: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var scope: String = String()
+
+  var asked: Runnir_Core_V1_PermissionLevel = .unspecified
+
+  var given: Runnir_Core_V1_PermissionLevel = .unspecified
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+nonisolated struct Runnir_Core_V1_CalledPermissions: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var state: Runnir_Core_V1_CalledPermissionsState = .unspecified
+
+  /// For each scope, the highest level a job of the called workflow asks for.
+  var asked: [Runnir_Core_V1_PermissionScope] = []
+
+  var missing: [Runnir_Core_V1_MissingPermission] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+nonisolated struct Runnir_Core_V1_JobPermissions: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var source: Runnir_Core_V1_PermissionsSource = .unspecified
+
+  /// Sorted by scope; empty when all is set or the source is not known.
+  var scopes: [Runnir_Core_V1_PermissionScope] = []
+
+  /// "read-all", "write-all" or "none" for {}.
+  var all: String = String()
+
+  /// Unset for a job that calls no workflow.
+  var called: Runnir_Core_V1_CalledPermissions {
+    get {_called ?? Runnir_Core_V1_CalledPermissions()}
+    set {_called = newValue}
+  }
+  /// Returns true if `called` has been explicitly set.
+  var hasCalled: Bool {self._called != nil}
+  /// Clears the value of `called`. Subsequent reads from it will return its default value.
+  mutating func clearCalled() {self._called = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _called: Runnir_Core_V1_CalledPermissions? = nil
 }
 
 nonisolated struct Runnir_Core_V1_FlowLane: Sendable {
@@ -7739,6 +8010,18 @@ nonisolated extension Runnir_Core_V1_ScenarioKind: SwiftProtobuf._ProtoNameProvi
 
 nonisolated extension Runnir_Core_V1_LaneKind: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0LANE_KIND_UNSPECIFIED\0\u{1}LANE_KIND_DIRECT\0\u{1}LANE_KIND_CHAINED\0\u{1}LANE_KIND_BY_HAND\0")
+}
+
+nonisolated extension Runnir_Core_V1_PermissionsSource: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PERMISSIONS_SOURCE_UNSPECIFIED\0\u{1}PERMISSIONS_SOURCE_JOB\0\u{1}PERMISSIONS_SOURCE_WORKFLOW\0\u{1}PERMISSIONS_SOURCE_REPOSITORY_DEFAULT\0\u{1}PERMISSIONS_SOURCE_UNKNOWN\0")
+}
+
+nonisolated extension Runnir_Core_V1_PermissionLevel: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PERMISSION_LEVEL_UNSPECIFIED\0\u{1}PERMISSION_LEVEL_NONE\0\u{1}PERMISSION_LEVEL_READ\0\u{1}PERMISSION_LEVEL_WRITE\0")
+}
+
+nonisolated extension Runnir_Core_V1_CalledPermissionsState: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CALLED_PERMISSIONS_STATE_UNSPECIFIED\0\u{1}CALLED_PERMISSIONS_STATE_READ\0\u{1}CALLED_PERMISSIONS_STATE_REMOTE\0\u{1}CALLED_PERMISSIONS_STATE_UNREADABLE\0\u{1}CALLED_PERMISSIONS_STATE_CALLER_UNKNOWN\0")
 }
 
 nonisolated extension Runnir_Core_V1_DispatchInputType: SwiftProtobuf._ProtoNameProviding {
@@ -12147,7 +12430,154 @@ nonisolated extension Runnir_Core_V1_FlowChanges: SwiftProtobuf.Message, SwiftPr
 
 nonisolated extension Runnir_Core_V1_FlowJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".FlowJob"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}needs\0\u{1}column\0\u{1}matrix\0\u{1}environment\0\u{1}condition\0\u{1}skipped\0\u{1}manual\0\u{3}manual_inputs\0\u{1}uses\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}needs\0\u{1}column\0\u{1}matrix\0\u{1}environment\0\u{1}condition\0\u{1}skipped\0\u{1}manual\0\u{3}manual_inputs\0\u{1}uses\0\u{1}permissions\0")
+
+  fileprivate class _StorageClass {
+    var _id: String = String()
+    var _name: String = String()
+    var _needs: [String] = []
+    var _column: Int32 = 0
+    var _matrix: Int32 = 0
+    var _environment: String = String()
+    var _condition: String = String()
+    var _skipped: String = String()
+    var _manual: Bool = false
+    var _manualInputs: Dictionary<String,String> = [:]
+    var _uses: String = String()
+    var _permissions: Runnir_Core_V1_JobPermissions? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _id = source._id
+      _name = source._name
+      _needs = source._needs
+      _column = source._column
+      _matrix = source._matrix
+      _environment = source._environment
+      _condition = source._condition
+      _skipped = source._skipped
+      _manual = source._manual
+      _manualInputs = source._manualInputs
+      _uses = source._uses
+      _permissions = source._permissions
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._name) }()
+        case 3: try { try decoder.decodeRepeatedStringField(value: &_storage._needs) }()
+        case 4: try { try decoder.decodeSingularInt32Field(value: &_storage._column) }()
+        case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._matrix) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._environment) }()
+        case 7: try { try decoder.decodeSingularStringField(value: &_storage._condition) }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._skipped) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._manual) }()
+        case 10: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &_storage._manualInputs) }()
+        case 11: try { try decoder.decodeSingularStringField(value: &_storage._uses) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._permissions) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._id.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._id, fieldNumber: 1)
+      }
+      if !_storage._name.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._name, fieldNumber: 2)
+      }
+      if !_storage._needs.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._needs, fieldNumber: 3)
+      }
+      if _storage._column != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._column, fieldNumber: 4)
+      }
+      if _storage._matrix != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._matrix, fieldNumber: 5)
+      }
+      if !_storage._environment.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._environment, fieldNumber: 6)
+      }
+      if !_storage._condition.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._condition, fieldNumber: 7)
+      }
+      if !_storage._skipped.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._skipped, fieldNumber: 8)
+      }
+      if _storage._manual != false {
+        try visitor.visitSingularBoolField(value: _storage._manual, fieldNumber: 9)
+      }
+      if !_storage._manualInputs.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: _storage._manualInputs, fieldNumber: 10)
+      }
+      if !_storage._uses.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._uses, fieldNumber: 11)
+      }
+      try { if let v = _storage._permissions {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_FlowJob, rhs: Runnir_Core_V1_FlowJob) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._id != rhs_storage._id {return false}
+        if _storage._name != rhs_storage._name {return false}
+        if _storage._needs != rhs_storage._needs {return false}
+        if _storage._column != rhs_storage._column {return false}
+        if _storage._matrix != rhs_storage._matrix {return false}
+        if _storage._environment != rhs_storage._environment {return false}
+        if _storage._condition != rhs_storage._condition {return false}
+        if _storage._skipped != rhs_storage._skipped {return false}
+        if _storage._manual != rhs_storage._manual {return false}
+        if _storage._manualInputs != rhs_storage._manualInputs {return false}
+        if _storage._uses != rhs_storage._uses {return false}
+        if _storage._permissions != rhs_storage._permissions {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_PermissionScope: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".PermissionScope"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}level\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12155,71 +12585,155 @@ nonisolated extension Runnir_Core_V1_FlowJob: SwiftProtobuf.Message, SwiftProtob
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 3: try { try decoder.decodeRepeatedStringField(value: &self.needs) }()
-      case 4: try { try decoder.decodeSingularInt32Field(value: &self.column) }()
-      case 5: try { try decoder.decodeSingularInt32Field(value: &self.matrix) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.environment) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.condition) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.skipped) }()
-      case 9: try { try decoder.decodeSingularBoolField(value: &self.manual) }()
-      case 10: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &self.manualInputs) }()
-      case 11: try { try decoder.decodeSingularStringField(value: &self.uses) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.scope) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.level) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    if !self.scope.isEmpty {
+      try visitor.visitSingularStringField(value: self.scope, fieldNumber: 1)
     }
-    if !self.name.isEmpty {
-      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
-    }
-    if !self.needs.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.needs, fieldNumber: 3)
-    }
-    if self.column != 0 {
-      try visitor.visitSingularInt32Field(value: self.column, fieldNumber: 4)
-    }
-    if self.matrix != 0 {
-      try visitor.visitSingularInt32Field(value: self.matrix, fieldNumber: 5)
-    }
-    if !self.environment.isEmpty {
-      try visitor.visitSingularStringField(value: self.environment, fieldNumber: 6)
-    }
-    if !self.condition.isEmpty {
-      try visitor.visitSingularStringField(value: self.condition, fieldNumber: 7)
-    }
-    if !self.skipped.isEmpty {
-      try visitor.visitSingularStringField(value: self.skipped, fieldNumber: 8)
-    }
-    if self.manual != false {
-      try visitor.visitSingularBoolField(value: self.manual, fieldNumber: 9)
-    }
-    if !self.manualInputs.isEmpty {
-      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: self.manualInputs, fieldNumber: 10)
-    }
-    if !self.uses.isEmpty {
-      try visitor.visitSingularStringField(value: self.uses, fieldNumber: 11)
+    if self.level != .unspecified {
+      try visitor.visitSingularEnumField(value: self.level, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Runnir_Core_V1_FlowJob, rhs: Runnir_Core_V1_FlowJob) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.name != rhs.name {return false}
-    if lhs.needs != rhs.needs {return false}
-    if lhs.column != rhs.column {return false}
-    if lhs.matrix != rhs.matrix {return false}
-    if lhs.environment != rhs.environment {return false}
-    if lhs.condition != rhs.condition {return false}
-    if lhs.skipped != rhs.skipped {return false}
-    if lhs.manual != rhs.manual {return false}
-    if lhs.manualInputs != rhs.manualInputs {return false}
-    if lhs.uses != rhs.uses {return false}
+  static func ==(lhs: Runnir_Core_V1_PermissionScope, rhs: Runnir_Core_V1_PermissionScope) -> Bool {
+    if lhs.scope != rhs.scope {return false}
+    if lhs.level != rhs.level {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_MissingPermission: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".MissingPermission"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}asked\0\u{1}given\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.scope) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.asked) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.given) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.scope.isEmpty {
+      try visitor.visitSingularStringField(value: self.scope, fieldNumber: 1)
+    }
+    if self.asked != .unspecified {
+      try visitor.visitSingularEnumField(value: self.asked, fieldNumber: 2)
+    }
+    if self.given != .unspecified {
+      try visitor.visitSingularEnumField(value: self.given, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_MissingPermission, rhs: Runnir_Core_V1_MissingPermission) -> Bool {
+    if lhs.scope != rhs.scope {return false}
+    if lhs.asked != rhs.asked {return false}
+    if lhs.given != rhs.given {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_CalledPermissions: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".CalledPermissions"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}asked\0\u{1}missing\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.asked) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.missing) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 1)
+    }
+    if !self.asked.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.asked, fieldNumber: 2)
+    }
+    if !self.missing.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.missing, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_CalledPermissions, rhs: Runnir_Core_V1_CalledPermissions) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs.asked != rhs.asked {return false}
+    if lhs.missing != rhs.missing {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_JobPermissions: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".JobPermissions"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}source\0\u{1}scopes\0\u{1}all\0\u{1}called\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.source) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.scopes) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.all) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._called) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.source != .unspecified {
+      try visitor.visitSingularEnumField(value: self.source, fieldNumber: 1)
+    }
+    if !self.scopes.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.scopes, fieldNumber: 2)
+    }
+    if !self.all.isEmpty {
+      try visitor.visitSingularStringField(value: self.all, fieldNumber: 3)
+    }
+    try { if let v = self._called {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_JobPermissions, rhs: Runnir_Core_V1_JobPermissions) -> Bool {
+    if lhs.source != rhs.source {return false}
+    if lhs.scopes != rhs.scopes {return false}
+    if lhs.all != rhs.all {return false}
+    if lhs._called != rhs._called {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

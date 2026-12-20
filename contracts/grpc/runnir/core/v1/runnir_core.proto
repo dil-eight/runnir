@@ -1325,6 +1325,68 @@ message FlowJob {
   map<string, string> manual_inputs = 10;
   // The reusable workflow the job calls.
   string uses = 11;
+  // The job's GITHUB_TOKEN permissions from the workflow files.
+  JobPermissions permissions = 12;
+}
+
+// Where a job's GITHUB_TOKEN permissions come from.
+enum PermissionsSource {
+  PERMISSIONS_SOURCE_UNSPECIFIED = 0;
+  PERMISSIONS_SOURCE_JOB = 1;
+  PERMISSIONS_SOURCE_WORKFLOW = 2;
+  // Neither the job nor the workflow has a block: the repository's default
+  // on GitHub applies, which Runnir does not read.
+  PERMISSIONS_SOURCE_REPOSITORY_DEFAULT = 3;
+  // The block that applies is an expression or does not parse.
+  PERMISSIONS_SOURCE_UNKNOWN = 4;
+}
+
+enum PermissionLevel {
+  PERMISSION_LEVEL_UNSPECIFIED = 0;
+  PERMISSION_LEVEL_NONE = 1;
+  PERMISSION_LEVEL_READ = 2;
+  PERMISSION_LEVEL_WRITE = 3;
+}
+
+message PermissionScope {
+  string scope = 1;
+  PermissionLevel level = 2;
+}
+
+// A scope a called workflow asks for above what the calling job gives.
+message MissingPermission {
+  string scope = 1;
+  PermissionLevel asked = 2;
+  PermissionLevel given = 3;
+}
+
+enum CalledPermissionsState {
+  CALLED_PERMISSIONS_STATE_UNSPECIFIED = 0;
+  // The called workflow's file was read.
+  CALLED_PERMISSIONS_STATE_READ = 1;
+  // It is in another repository: not read without the network.
+  CALLED_PERMISSIONS_STATE_REMOTE = 2;
+  // Its file is missing or does not parse.
+  CALLED_PERMISSIONS_STATE_UNREADABLE = 3;
+  // Read, but the calling job's permissions are the default or unknown.
+  CALLED_PERMISSIONS_STATE_CALLER_UNKNOWN = 4;
+}
+
+message CalledPermissions {
+  CalledPermissionsState state = 1;
+  // For each scope, the highest level a job of the called workflow asks for.
+  repeated PermissionScope asked = 2;
+  repeated MissingPermission missing = 3;
+}
+
+message JobPermissions {
+  PermissionsSource source = 1;
+  // Sorted by scope; empty when all is set or the source is not known.
+  repeated PermissionScope scopes = 2;
+  // "read-all", "write-all" or "none" for {}.
+  string all = 3;
+  // Unset for a job that calls no workflow.
+  CalledPermissions called = 4;
 }
 
 message FlowLane {
