@@ -40,12 +40,15 @@ enum RunGraph {
         return Layout(columns: columns, others: runJobs.filter { !claimed.contains($0.id) })
     }
 
-    /// When the inspector asks for the run's workflow file again, for the
-    /// reasons of its skipped jobs (B35): for another attempt, when the run
-    /// finishes, and when it skips another job while it goes on.
+    /// When the inspector asks for the run's workflow file again: for another
+    /// attempt, when the run starts or finishes, when it skips another job
+    /// while it goes on (B35), and when a job not started yet starts or
+    /// waits otherwise (B36).
     static func workflowRequest(run: CoreWorkflowRun, jobs: [CoreRunJob]?) -> String {
-        let skipped = run.outcome.isActive ? (jobs ?? []).filter { $0.outcome == .skipped }.map(\.id).sorted() : []
-        return "\(run.id)-\(run.runAttempt)-\(run.outcome.isActive)-\(skipped)"
+        let active = run.outcome.isActive
+        let skipped = active ? (jobs ?? []).filter { $0.outcome == .skipped }.map(\.id).sorted() : []
+        let waiting = active ? (jobs ?? []).filter { $0.outcome == .queued }.map { "\($0.id):\($0.status)" }.sorted() : []
+        return "\(run.id)-\(run.runAttempt)-\(active ? run.status : "done")-\(skipped)-\(waiting)"
     }
 
     /// What a job without a run job of its own is: still to come while the
@@ -137,7 +140,7 @@ final class RunLayerModel {
     var expanded = false
     var jobID: Int64?
     var step: Int64?
-    /// The skipped node whose panel is open, by its workflow job id (B35).
+    /// The skipped or waiting node whose panel is open, by its workflow job id (B35, B36).
     var skipJobID: String?
     /// Cancel and re-run, which the inspector's buttons and the jobs' re-run buttons share.
     let actions: RunActionModel
@@ -215,6 +218,9 @@ struct RunGraphView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 20) {
                 header
+                if run.outcome.isActive, let wait = model.workflow?.runWait {
+                    RunWaitLine(wait: wait, run: run)
+                }
                 content
                 focusLine
             }
@@ -297,13 +303,10 @@ struct RunGraphView: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { roomWidth = $0 }
             // Outside the pan, so that a drag selects its text.
-            if let id = model.skipJobID, let workflow = model.workflow, let skip = workflow.skip(for: id),
-               let node = layout.columns.joined().first(where: { $0.id == id }) {
-                SkippedJobPanel(title: RunGraph.panelTitle(job: node.name, skip), skip: skip,
-                                source: RunGraph.sourceLine(path: workflow.path, sha: run.headSHA, note: workflow.sourceNote),
-                                close: { model.skipJobID = nil })
-                    .padding(.leading, RunGraph.panelLeading(nodeMinX: nodeMinX[id] ?? 0, roomWidth: roomWidth,
-                                                             panelWidth: SkippedJobPanel.width))
+            if let id = model.skipJobID, let workflow = model.workflow,
+               let node = layout.columns.joined().first(where: { $0.id == id }), let panel = panel(for: node, workflow: workflow) {
+                panel.padding(.leading, RunGraph.panelLeading(nodeMinX: nodeMinX[id] ?? 0, roomWidth: roomWidth,
+                                                              panelWidth: JobReasonPanel.width))
             }
             if !layout.others.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -332,19 +335,44 @@ struct RunGraphView: View {
         }
     }
 
+    /// The panel of an open node: why it was skipped, else why it waits.
+    private func panel(for node: RunGraph.Node, workflow: CoreRunWorkflow) -> JobReasonPanel? {
+        if let skip = workflow.skip(for: node.id) {
+            return JobReasonPanel(title: RunGraph.panelTitle(job: node.name, skip), reason: .skip(skip),
+                                  source: RunGraph.sourceLine(path: workflow.path, sha: run.headSHA, note: workflow.sourceNote),
+                                  close: { model.skipJobID = nil })
+        }
+        guard let wait = waitShown(for: node) else { return nil }
+        let approve: (() -> Void)? = RunGraph.canApprove(wait)
+            ? { Task { await model.actions.prepare(.approveDeployments, for: run) } } : nil
+        return JobReasonPanel(title: RunGraph.waitPanelTitle(job: node.name), reason: .wait(wait),
+                              source: RunGraph.waitSource(wait, path: workflow.path, sha: run.headSHA),
+                              close: { model.skipJobID = nil }, runURL: run.htmlURL, approve: approve)
+    }
+
+    /// A node's wait while it has not started; nil once it starts, even
+    /// before the waits are read again.
+    private func waitShown(for node: RunGraph.Node) -> CoreRunWait? {
+        guard run.outcome.isActive, (node.outcome ?? .queued) == .queued else { return nil }
+        return model.workflow?.wait(for: node.id)
+    }
+
     private func nodeButton(_ node: RunGraph.Node) -> some View {
         jobNode(title: node.title, outcome: node.outcome ?? RunGraph.absentOutcome(runActive: run.outcome.isActive), jobs: node.jobs,
-                id: node.id, skip: model.workflow?.skip(for: node.id))
+                id: node.id, skip: model.workflow?.skip(for: node.id), wait: waitShown(for: node))
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.columnsSpace)).minX } action: { nodeMinX[node.id] = $0 }
     }
 
-    /// A job of the run; a skipped one says why and opens the why panel (B35).
-    private func jobNode(title: String, outcome: CoreRunOutcome, jobs: [CoreRunJob], id: String? = nil, skip: CoreJobSkip? = nil) -> some View {
+    /// A job of the run; a skipped or waiting one says why and opens the why panel (B35, B36).
+    private func jobNode(title: String, outcome: CoreRunOutcome, jobs: [CoreRunJob], id: String? = nil, skip: CoreJobSkip? = nil,
+                         wait: CoreRunWait? = nil) -> some View {
         let target = RunGraph.jobToOpen(jobs)
         let absent = skip?.kind == .notInRun
-        let selected = (skip != nil && model.skipJobID == id) || (model.jobID != nil && jobs.contains { $0.id == model.jobID })
+        let explained = skip != nil || wait != nil
+        let selected = (explained && model.skipJobID == id) || (model.jobID != nil && jobs.contains { $0.id == model.jobID })
+        let reason = skip.map(RunGraph.reason) ?? wait.map(RunGraph.waitReason)
         return Button {
-            if let id, skip != nil {
+            if let id, explained {
                 model.toggleSkip(id)
             } else if let target {
                 model.open(target)
@@ -359,7 +387,7 @@ struct RunGraphView: View {
                 Text(title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                     .foregroundStyle(absent ? RunnirTheme.secondaryForeground : RunnirTheme.foreground)
                 Spacer(minLength: 6)
-                Text(skip.map(RunGraph.reason) ?? meta(outcome, jobs)).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
+                Text(reason ?? meta(outcome, jobs)).font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
             }
             .padding(.horizontal, 12).frame(width: 220, height: 36)
             .background(absent ? Color.clear : RunnirTheme.surface, in: RoundedRectangle(cornerRadius: 8))
@@ -369,9 +397,11 @@ struct RunGraphView: View {
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.hit)
-        .disabled(target == nil && skip == nil)
-        .help(skip != nil ? "Why \(title) did not run" : (target == nil ? "This job has not started" : "Read the log of \(title)"))
-        .accessibilityLabel(skip.map { "\(title), \(RunGraph.reason($0))" } ?? "\(title), \(outcome.label)")
+        .disabled(target == nil && !explained)
+        .help(skip != nil ? "Why \(title) did not run"
+              : wait != nil ? "Why \(title) is waiting"
+              : (target == nil ? "This job has not started" : "Read the log of \(title)"))
+        .accessibilityLabel(reason.map { "\(title), \($0)" } ?? "\(title), \(outcome.label)")
         .contextMenu {
             if let target, !run.outcome.isActive, target.status == "completed" {
                 Button("Re-run job") { Task { await model.actions.prepare(.rerunJob(id: target.id), for: run) } }
@@ -428,26 +458,32 @@ struct RunGraphView: View {
 
 // MARK: Why a job was skipped
 
-/// Why a job of the run did not run (B35): under its node, part of the
-/// graph's layout, so nothing is drawn over it. Escape closes it.
-struct SkippedJobPanel: View {
+/// Why a job of the run did not run (B35) or has not started (B36): under
+/// its node, part of the graph's layout, so nothing is drawn over it.
+/// Escape closes it.
+struct JobReasonPanel: View {
+    enum Reason: Equatable {
+        case skip(CoreJobSkip)
+        case wait(CoreRunWait)
+    }
+
     static let width: CGFloat = 360
 
     let title: String
-    let skip: CoreJobSkip
+    let reason: Reason
     let source: String
     let close: () -> Void
+    /// The run's page, for the holder's link.
+    var runURL: URL?
+    /// For a wait for approval the user may give: the confirmed Approve.
+    var approve: (() -> Void)?
     @State private var escape: Any?
     @State private var host = HostWindow()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                if skip.kind == .notInRun {
-                    Image(systemName: "circle.dashed").font(.system(size: 15)).foregroundStyle(RunnirTheme.mutedForeground)
-                } else {
-                    RunOutcomeIcon(outcome: .skipped, size: 15)
-                }
+                icon
                 Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 8)
                 Button(action: close) {
@@ -456,9 +492,14 @@ struct SkippedJobPanel: View {
                 }
                 .buttonStyle(.hit).help("Close").accessibilityLabel("Close")
             }
-            Text(RunGraph.panelSentence(skip)).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
-                .fixedSize(horizontal: false, vertical: true)
-            details
+            switch reason {
+            case .skip(let skip):
+                sentence(RunGraph.panelSentence(skip)).countsUsage(.overlayRunsSkippedJob)
+                details(skip)
+            case .wait(let wait):
+                sentence(RunGraph.waitPanelSentence(wait))
+                WaitDetails(wait: wait, runURL: runURL, approve: approve)
+            }
             Rectangle().fill(RunnirTheme.border).frame(height: 1)
             Text(source).font(.system(size: 11)).foregroundStyle(RunnirTheme.mutedForeground).fixedSize(horizontal: false, vertical: true)
         }
@@ -470,10 +511,25 @@ struct SkippedJobPanel: View {
         .background(HostWindow.Reader(host: host))
         .onAppear(perform: watchEscape)
         .onDisappear(perform: stopWatching)
-        .countsUsage(.overlayRunsSkippedJob)
     }
 
-    @ViewBuilder private var details: some View {
+    @ViewBuilder private var icon: some View {
+        switch reason {
+        case .skip(let skip) where skip.kind == .notInRun:
+            Image(systemName: "circle.dashed").font(.system(size: 15)).foregroundStyle(RunnirTheme.mutedForeground)
+        case .skip:
+            RunOutcomeIcon(outcome: .skipped, size: 15)
+        case .wait:
+            RunOutcomeIcon(outcome: .queued, size: 15)
+        }
+    }
+
+    private func sentence(_ text: String) -> some View {
+        Text(text).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func details(_ skip: CoreJobSkip) -> some View {
         switch skip.kind {
         case .needs:
             HStack(spacing: 8) {
