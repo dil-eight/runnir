@@ -90,6 +90,13 @@ final class DeploymentsModel {
         phase = .loaded
     }
 
+    /// Reads again what is shown, after the GitHub sign-in changed: the
+    /// environments and, when one is open, its history from the first page.
+    func reload() async {
+        await load()
+        if let environment = selected { await open(environment) }
+    }
+
     /// Opens an environment's history at its first page.
     func open(_ environment: String) async {
         opening += 1
