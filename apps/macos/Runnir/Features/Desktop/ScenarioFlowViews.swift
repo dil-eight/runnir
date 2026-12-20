@@ -271,6 +271,11 @@ struct ScenarioFlowView: View {
                 Image(systemName: "hand.raised").font(.system(size: 10)).foregroundStyle(RunnirTheme.secondaryForeground)
                     .accessibilityLabel(waiting ? "Waiting for approval to deploy to \(job.environment)" : "Started by hand")
             }
+            if JobPermissionsText.lacks(job.permissions) {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(RunnirTheme.warning)
+                    .help("The called workflow asks for more permissions than this job gives")
+                    .accessibilityLabel("The called workflow asks for more permissions than this job gives")
+            }
             Text(ScenarioFlowModel.title(job)).font(.system(size: 13)).lineLimit(1)
             Spacer(minLength: 10)
             if let start {
@@ -307,11 +312,15 @@ struct ScenarioFlowView: View {
     }
 
     private func hint(_ job: CoreFlowJob, matched: [CoreRunJob], read: CoreGitHubResult<CoreRunJob>?, start: ManualJobStart?) -> String {
-        if !job.skipped.isEmpty { return "Does not run in this scenario: \(job.skipped)" }
+        let permissions = job.permissions.map(JobPermissionsText.lines) ?? []
+        // A skipped job still fails the run at startup when its called
+        // workflow asks for too much, so its permissions are said too.
+        if !job.skipped.isEmpty { return (["Does not run in this scenario: \(job.skipped)"] + permissions).joined(separator: "\n") }
         var lines: [String] = []
         if !job.condition.isEmpty { lines.append("Depends on a condition: \(job.condition)") }
         if !job.environment.isEmpty { lines.append("Deploys to \(job.environment); GitHub may wait for an approval") }
         if !job.uses.isEmpty { lines.append("Calls \(job.uses)") }
+        lines.append(contentsOf: permissions)
         lines.append(PipelineLayout.hint(for: job.job, matched: matched, readFailed: read.map { $0.access != .ok } ?? false, now: Date(), start: start))
         return lines.joined(separator: "\n")
     }

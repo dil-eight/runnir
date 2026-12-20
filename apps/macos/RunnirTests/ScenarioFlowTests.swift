@@ -124,3 +124,62 @@ struct ScenarioFlowTests {
         #expect(model.jobs[10]?.access == .ok, "the same run, unchanged, is read again once its jobs could not be")
     }
 }
+
+@Suite struct JobPermissionsTextTests {
+    private typealias P = CoreJobPermissions
+
+    @Test func whereThePermissionsComeFrom() {
+        let job = P(source: .job, scopes: [.init(scope: "contents", level: .write), .init(scope: "issues", level: .read)], all: "", called: nil)
+        #expect(JobPermissionsText.lines(job) == ["Permissions, set on the job: contents: write, issues: read"])
+        let workflow = P(source: .workflow, scopes: [], all: "read-all", called: nil)
+        #expect(JobPermissionsText.lines(workflow) == ["Permissions, set on the workflow: read-all"])
+        let none = P(source: .workflow, scopes: [], all: "none", called: nil)
+        #expect(JobPermissionsText.lines(none) == ["Permissions, set on the workflow: No permissions"])
+        let unset = P(source: .repositoryDefault, scopes: [], all: "", called: nil)
+        #expect(JobPermissionsText.lines(unset) == ["Permissions: the repository's default on GitHub (not known to Runnir)"])
+        let unknown = P(source: .unknown, scopes: [], all: "", called: nil)
+        #expect(JobPermissionsText.lines(unknown) == ["Permissions: set by an expression or a block Runnir cannot read"])
+    }
+
+    @Test func aCalledWorkflowThatAsksForMore() {
+        let called = P.Called(state: .read, asked: [.init(scope: "contents", level: .write), .init(scope: "id-token", level: .write)],
+                              missing: [.init(scope: "contents", asked: .write, given: .read), .init(scope: "id-token", asked: .write, given: .none)])
+        let job = P(source: .workflow, scopes: [.init(scope: "contents", level: .read)], all: "", called: called)
+        #expect(JobPermissionsText.lacks(job))
+        #expect(JobPermissionsText.lines(job) == [
+            "Permissions, set on the workflow: contents: read",
+            "The called workflow asks for more than this job gives: contents: write (given read), id-token: write (given none). Add them to this job's permissions: block, or GitHub fails the run when it starts",
+        ])
+    }
+
+    @Test func whatACalledWorkflowSaysOtherwise() {
+        let base = P(source: .job, scopes: [.init(scope: "contents", level: .write)], all: "", called: nil)
+        func with(_ called: P.Called) -> P { P(source: base.source, scopes: base.scopes, all: base.all, called: called) }
+        let enough = with(.init(state: .read, asked: [.init(scope: "contents", level: .write)], missing: []))
+        #expect(!JobPermissionsText.lacks(enough))
+        #expect(JobPermissionsText.lines(enough).last == "The called workflow asks for contents: write")
+        #expect(JobPermissionsText.lines(with(.init(state: .remote, asked: [], missing: []))).last
+            == "The called workflow is in another repository: its permissions are not known without the network")
+        #expect(JobPermissionsText.lines(with(.init(state: .unreadable, asked: [], missing: []))).last
+            == "The called workflow's file is missing or does not parse")
+        #expect(JobPermissionsText.lines(with(.init(state: .callerUnknown, asked: [.init(scope: "contents", level: .write)], missing: []))).last
+            == "The called workflow asks for contents: write; give this job a permissions: block to check it")
+        #expect(!JobPermissionsText.lacks(nil))
+    }
+
+    @Test func theCoreMessageIsMapped() {
+        let message = Runnir_Core_V1_JobPermissions.with {
+            $0.source = .workflow
+            $0.scopes = [.with { $0.scope = "contents"; $0.level = .read }]
+            $0.called = .with {
+                $0.state = .read
+                $0.asked = [.with { $0.scope = "contents"; $0.level = .write }]
+                $0.missing = [.with { $0.scope = "contents"; $0.asked = .write; $0.given = .read }]
+            }
+        }
+        #expect(GRPCCoreService.permissions(message) == CoreJobPermissions(
+            source: .workflow, scopes: [.init(scope: "contents", level: .read)], all: "",
+            called: .init(state: .read, asked: [.init(scope: "contents", level: .write)],
+                          missing: [.init(scope: "contents", asked: .write, given: .read)])))
+    }
+}

@@ -205,6 +205,41 @@ struct CoreFlowChanges: Equatable, Sendable {
 }
 
 /// A job of a lane, laid out by its needs.
+/// A job's GITHUB_TOKEN permissions, worked out from the workflow files.
+struct CoreJobPermissions: Equatable, Sendable {
+    enum Source: Equatable, Sendable {
+        case job, workflow
+        /// Neither has a block: the repository's default on GitHub, not known.
+        case repositoryDefault
+        /// An expression or a block that does not parse.
+        case unknown
+    }
+    enum Level: Equatable, Sendable { case none, read, write }
+    enum CalledState: Equatable, Sendable { case read, remote, unreadable, callerUnknown }
+    struct Scope: Equatable, Sendable {
+        let scope: String
+        let level: Level
+    }
+    struct Missing: Equatable, Sendable {
+        let scope: String
+        let asked: Level
+        let given: Level
+    }
+    /// What a called reusable workflow asks for, and what the job lacks.
+    struct Called: Equatable, Sendable {
+        let state: CalledState
+        let asked: [Scope]
+        let missing: [Missing]
+    }
+
+    let source: Source
+    /// Sorted by scope; empty when `all` is set.
+    let scopes: [Scope]
+    /// "read-all", "write-all" or "none" for {}.
+    let all: String
+    let called: Called?
+}
+
 struct CoreFlowJob: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
@@ -221,6 +256,8 @@ struct CoreFlowJob: Equatable, Identifiable, Sendable {
     let manual: Bool
     let manualInputs: [String: String]
     let uses: String
+    /// Its token permissions; nil when the Core sent none.
+    var permissions: CoreJobPermissions? = nil
 
     var job: CoreJob { CoreJob(id: id, name: name, needs: needs, manual: manual, manualInputs: manualInputs) }
 }
