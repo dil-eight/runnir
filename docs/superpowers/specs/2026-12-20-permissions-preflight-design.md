@@ -47,10 +47,10 @@ For a job that calls a reusable workflow (`jobs.<id>.uses`):
 In `runnir_core.proto`, `FlowJob` gains `JobPermissions permissions = 12`:
 
 - `JobPermissions{source, scopes: [PermissionScope{scope, level}], all, called}`.
-- `source`: `PERMISSIONS_SOURCE_JOB`, `_WORKFLOW`, `_DEFAULT` (unknown repository default) or `_UNKNOWN` (an expression or a block that does not parse).
+- `source`: `PERMISSIONS_SOURCE_JOB`, `_WORKFLOW`, `_REPOSITORY_DEFAULT` (unknown repository default) or `_UNKNOWN` (an expression or a block that does not parse).
 - `all`: empty, or `read-all`, `write-all` or `none` for `{}`; `scopes` is empty when `all` is set.
-- `level`: `PERMISSION_LEVEL_NONE`, `_READ`, `_WRITE`.
-- `called`: unset for a job that calls no workflow; otherwise `CalledPermissions{state, asked: [PermissionScope], missing: [MissingPermission{scope, asked, given}]}` with `state` one of `READ`, `REMOTE` (another repository), `UNREADABLE` (missing or not parsing) and `CALLER_UNKNOWN` (the calling job's permissions are the default or unknown).
+- `level`: `PERMISSION_LEVEL_NONE`, `_READ`, `_WRITE`. Each enum also has its `_UNSPECIFIED` zero value, as proto3 asks.
+- `called`: unset for a job that calls no workflow; otherwise `CalledPermissions{state, asked: [PermissionScope], missing: [MissingPermission{scope, asked, given}]}` with `state` (`CalledPermissionsState`) one of `READ`, `REMOTE` (another repository), `UNREADABLE` (missing or not parsing) and `CALLER_UNKNOWN` (the calling job's permissions are the default or unknown).
 
 No new RPC and no new usage event: the Overview's event stays.
 
