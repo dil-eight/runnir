@@ -84,6 +84,9 @@ type service struct {
 	// gitHubEnvironments keeps each repository's environments on GitHub
 	// for a while, so planning a local run again does not ask each time.
 	gitHubEnvironments environmentCache
+	// statusPage reads GitHub Actions' state from githubstatus.com for the
+	// runs that wait (B36); nil only in tests that build a service by hand.
+	statusPage *github.StatusPage
 }
 
 func (s *service) HealthCheck(context.Context, *corev1.HealthCheckRequest) (*corev1.HealthCheckResponse, error) {

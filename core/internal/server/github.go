@@ -271,7 +271,9 @@ func (s *service) GetRunWorkflow(ctx context.Context, request *corev1.GetRunWork
 		out.Problem = "The workflow file at this run's commit has no jobs."
 	}
 	if len(out.Jobs) > 0 {
-		out.Skips, out.SourceNote = s.explainSkips(ctx, request, target, key, file, fresh)
+		var read *runRead
+		out.Skips, out.SourceNote, read = s.explainSkips(ctx, request, target, key, file, fresh)
+		out.RunWait, out.Waits = s.explainWaits(ctx, request, target, file, read)
 	}
 	return out, nil
 }
