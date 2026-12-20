@@ -78,7 +78,7 @@ var categories = []Category{Screen, Overlay, Action, Async}
 // areas are the product areas a usage event belongs to. A UsageEvent is
 // named USAGE_EVENT_<CATEGORY>_<AREA>_<NAME>; a new area is added here.
 var areas = []string{
-	"overview", "workflows", "runs", "local_run", "editor", "secrets", "presets", "logs",
+	"overview", "workflows", "runs", "deployments", "local_run", "editor", "secrets", "presets", "logs",
 	"workspaces", "github", "settings", "search", "notifications", "pull_requests", "app", "ci",
 }
 

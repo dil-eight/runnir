@@ -179,6 +179,7 @@ Usage counters (`full` only). Each is one `UsageEvent` value of the proto, named
 | `overview` | `overview.page` | | | |
 | `workflows` | `workflows.list` | | `workflows.favorite` (a workflow or repository starred) | |
 | `runs` | `runs.list` | `runs.dispatch` (Run Workflow), `runs.skipped_job` (why a job was skipped) | `runs.dispatch`, `runs.cancel`, `runs.rerun` (any rerun) (Core, when GitHub accepts) | |
+| `deployments` | `deployments.list` | | | |
 | `local_run` | `local_run.history` (Workspace › Local Run) | `local_run.review`, `local_run.limits` | `local_run.run` (Core, when it starts), `local_run.clicked` (the Run Locally button of the toolbar, the Overview card or an empty state, before the review opens) | `local_run.succeeded`, `local_run.failed`, `local_run.cancelled` (Core) |
 | `editor` | `editor.workflow` (Workspace › Editor) | `editor.file_name` (new or renamed file) | `editor.save`, `editor.create`, `editor.rename`, `editor.insert_concurrency` (Core), `editor.validate` (started by the user, not the check after a save) | |
 | `secrets` | `secrets.values` | | `secrets.import_env` | |

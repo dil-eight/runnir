@@ -832,6 +832,32 @@ internal enum Runnir_Core_V1_RunnirCore: Sendable {
                 type: .unary
             )
         }
+        /// Namespace for "ListDeployments" metadata.
+        internal enum ListDeployments: Sendable {
+            /// Request type for "ListDeployments".
+            internal typealias Input = Runnir_Core_V1_ListDeploymentsRequest
+            /// Response type for "ListDeployments".
+            internal typealias Output = Runnir_Core_V1_ListDeploymentsResponse
+            /// Descriptor for "ListDeployments".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "runnir.core.v1.RunnirCore"),
+                method: "ListDeployments",
+                type: .unary
+            )
+        }
+        /// Namespace for "ListEnvironmentDeployments" metadata.
+        internal enum ListEnvironmentDeployments: Sendable {
+            /// Request type for "ListEnvironmentDeployments".
+            internal typealias Input = Runnir_Core_V1_ListEnvironmentDeploymentsRequest
+            /// Response type for "ListEnvironmentDeployments".
+            internal typealias Output = Runnir_Core_V1_ListEnvironmentDeploymentsResponse
+            /// Descriptor for "ListEnvironmentDeployments".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "runnir.core.v1.RunnirCore"),
+                method: "ListEnvironmentDeployments",
+                type: .unary
+            )
+        }
         /// Namespace for "SubscribeMcpRequests" metadata.
         internal enum SubscribeMcpRequests: Sendable {
             /// Request type for "SubscribeMcpRequests".
@@ -935,6 +961,8 @@ internal enum Runnir_Core_V1_RunnirCore: Sendable {
             ParseEnvFile.descriptor,
             ListEnvFiles.descriptor,
             ListEnvironments.descriptor,
+            ListDeployments.descriptor,
+            ListEnvironmentDeployments.descriptor,
             SubscribeMcpRequests.descriptor,
             AnswerMcpRequest.descriptor,
             ClaimMcpRequest.descriptor
@@ -2130,6 +2158,44 @@ extension Runnir_Core_V1_RunnirCore {
             request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListEnvironmentsRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListEnvironmentsResponse>
+
+        /// Handle the "ListDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Each environment of the repository on GitHub, in GitHub's order (at
+        /// > most 30), with its latest deployment. Read when asked, kept in memory
+        /// > for a minute.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Runnir_Core_V1_ListDeploymentsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Runnir_Core_V1_ListDeploymentsResponse` messages.
+        func listDeployments(
+            request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListDeploymentsResponse>
+
+        /// Handle the "ListEnvironmentDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > One environment's deployments, newest first, 30 a page.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Runnir_Core_V1_ListEnvironmentDeploymentsResponse` messages.
+        func listEnvironmentDeployments(
+            request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>
 
         /// Handle the "SubscribeMcpRequests" method.
         ///
@@ -3368,6 +3434,44 @@ extension Runnir_Core_V1_RunnirCore {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListEnvironmentsResponse>
 
+        /// Handle the "ListDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Each environment of the repository on GitHub, in GitHub's order (at
+        /// > most 30), with its latest deployment. Read when asked, kept in memory
+        /// > for a minute.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListDeploymentsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Runnir_Core_V1_ListDeploymentsResponse` message.
+        func listDeployments(
+            request: GRPCCore.ServerRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListDeploymentsResponse>
+
+        /// Handle the "ListEnvironmentDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > One environment's deployments, newest first, 30 a page.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Runnir_Core_V1_ListEnvironmentDeploymentsResponse` message.
+        func listEnvironmentDeployments(
+            request: GRPCCore.ServerRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>
+
         /// Handle the "SubscribeMcpRequests" method.
         ///
         /// > Source IDL Documentation:
@@ -4604,6 +4708,44 @@ extension Runnir_Core_V1_RunnirCore {
             context: GRPCCore.ServerContext
         ) async throws -> Runnir_Core_V1_ListEnvironmentsResponse
 
+        /// Handle the "ListDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Each environment of the repository on GitHub, in GitHub's order (at
+        /// > most 30), with its latest deployment. Read when asked, kept in memory
+        /// > for a minute.
+        ///
+        /// - Parameters:
+        ///   - request: A `Runnir_Core_V1_ListDeploymentsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Runnir_Core_V1_ListDeploymentsResponse` to respond with.
+        func listDeployments(
+            request: Runnir_Core_V1_ListDeploymentsRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Runnir_Core_V1_ListDeploymentsResponse
+
+        /// Handle the "ListEnvironmentDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > One environment's deployments, newest first, 30 a page.
+        ///
+        /// - Parameters:
+        ///   - request: A `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Runnir_Core_V1_ListEnvironmentDeploymentsResponse` to respond with.
+        func listEnvironmentDeployments(
+            request: Runnir_Core_V1_ListEnvironmentDeploymentsRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Runnir_Core_V1_ListEnvironmentDeploymentsResponse
+
         /// Handle the "SubscribeMcpRequests" method.
         ///
         /// > Source IDL Documentation:
@@ -5355,6 +5497,28 @@ extension Runnir_Core_V1_RunnirCore.StreamingServiceProtocol {
             }
         )
         router.registerHandler(
+            forMethod: Runnir_Core_V1_RunnirCore.Method.ListDeployments.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListDeploymentsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListDeploymentsResponse>(),
+            handler: { request, context in
+                try await self.listDeployments(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: Runnir_Core_V1_RunnirCore.Method.ListEnvironmentDeployments.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>(),
+            handler: { request, context in
+                try await self.listEnvironmentDeployments(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
             forMethod: Runnir_Core_V1_RunnirCore.Method.SubscribeMcpRequests.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_SubscribeMcpRequestsRequest>(),
             serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_McpRequest>(),
@@ -6069,6 +6233,28 @@ extension Runnir_Core_V1_RunnirCore.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListEnvironmentsResponse> {
         let response = try await self.listEnvironments(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func listDeployments(
+        request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListDeploymentsResponse> {
+        let response = try await self.listDeployments(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func listEnvironmentDeployments(
+        request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse> {
+        let response = try await self.listEnvironmentDeployments(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -6915,6 +7101,32 @@ extension Runnir_Core_V1_RunnirCore.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListEnvironmentsResponse> {
         return GRPCCore.ServerResponse<Runnir_Core_V1_ListEnvironmentsResponse>(
             message: try await self.listEnvironments(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func listDeployments(
+        request: GRPCCore.ServerRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListDeploymentsResponse> {
+        return GRPCCore.ServerResponse<Runnir_Core_V1_ListDeploymentsResponse>(
+            message: try await self.listDeployments(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func listEnvironmentDeployments(
+        request: GRPCCore.ServerRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse> {
+        return GRPCCore.ServerResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>(
+            message: try await self.listEnvironmentDeployments(
                 request: request.message,
                 context: context
             ),
@@ -8450,6 +8662,54 @@ extension Runnir_Core_V1_RunnirCore {
             deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListEnvironmentsResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListEnvironmentsResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "ListDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Each environment of the repository on GitHub, in GitHub's order (at
+        /// > most 30), with its latest deployment. Read when asked, kept in memory
+        /// > for a minute.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListDeploymentsRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_ListDeploymentsRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_ListDeploymentsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func listDeployments<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_ListDeploymentsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListDeploymentsResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListDeploymentsResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "ListEnvironmentDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > One environment's deployments, newest first, 30 a page.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_ListEnvironmentDeploymentsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func listEnvironmentDeployments<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "SubscribeMcpRequests" method.
@@ -10702,6 +10962,76 @@ extension Runnir_Core_V1_RunnirCore {
             )
         }
 
+        /// Call the "ListDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Each environment of the repository on GitHub, in GitHub's order (at
+        /// > most 30), with its latest deployment. Read when asked, kept in memory
+        /// > for a minute.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListDeploymentsRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_ListDeploymentsRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_ListDeploymentsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func listDeployments<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_ListDeploymentsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListDeploymentsResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListDeploymentsResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Runnir_Core_V1_RunnirCore.Method.ListDeployments.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "ListEnvironmentDeployments" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > One environment's deployments, newest first, 30 a page.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_ListEnvironmentDeploymentsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func listEnvironmentDeployments<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Runnir_Core_V1_RunnirCore.Method.ListEnvironmentDeployments.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
         /// Call the "SubscribeMcpRequests" method.
         ///
         /// > Source IDL Documentation:
@@ -12656,6 +12986,66 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListEnvironmentsRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListEnvironmentsResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "ListDeployments" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Each environment of the repository on GitHub, in GitHub's order (at
+    /// > most 30), with its latest deployment. Read when asked, kept in memory
+    /// > for a minute.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Runnir_Core_V1_ListDeploymentsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func listDeployments<Result>(
+        request: GRPCCore.ClientRequest<Runnir_Core_V1_ListDeploymentsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListDeploymentsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.listDeployments(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListDeploymentsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListDeploymentsResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "ListEnvironmentDeployments" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > One environment's deployments, newest first, 30 a page.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Runnir_Core_V1_ListEnvironmentDeploymentsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func listEnvironmentDeployments<Result>(
+        request: GRPCCore.ClientRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.listEnvironmentDeployments(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -14846,6 +15236,74 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
             metadata: metadata
         )
         return try await self.listEnvironments(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "ListDeployments" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Each environment of the repository on GitHub, in GitHub's order (at
+    /// > most 30), with its latest deployment. Read when asked, kept in memory
+    /// > for a minute.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func listDeployments<Result>(
+        _ message: Runnir_Core_V1_ListDeploymentsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListDeploymentsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Runnir_Core_V1_ListDeploymentsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.listDeployments(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "ListEnvironmentDeployments" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > One environment's deployments, newest first, 30 a page.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func listEnvironmentDeployments<Result>(
+        _ message: Runnir_Core_V1_ListEnvironmentDeploymentsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListEnvironmentDeploymentsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Runnir_Core_V1_ListEnvironmentDeploymentsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.listEnvironmentDeployments(
             request: request,
             options: options,
             onResponse: handleResponse

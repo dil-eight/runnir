@@ -516,4 +516,5 @@ enum UsageEvent: Int, CaseIterable, Sendable {
     case asyncCiDetectedDrone = 62
     case asyncCiDetectedBuildkite = 63
     case asyncCiDetectedTeamcity = 64
+    case screenDeploymentsList = 65
 }

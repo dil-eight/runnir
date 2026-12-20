@@ -25,71 +25,73 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RunnirCore_HealthCheck_FullMethodName               = "/runnir.core.v1.RunnirCore/HealthCheck"
-	RunnirCore_OpenRepository_FullMethodName            = "/runnir.core.v1.RunnirCore/OpenRepository"
-	RunnirCore_GetFolderWorkspaceId_FullMethodName      = "/runnir.core.v1.RunnirCore/GetFolderWorkspaceId"
-	RunnirCore_CloseRepository_FullMethodName           = "/runnir.core.v1.RunnirCore/CloseRepository"
-	RunnirCore_RefreshRepository_FullMethodName         = "/runnir.core.v1.RunnirCore/RefreshRepository"
-	RunnirCore_GetWorkspaceActivity_FullMethodName      = "/runnir.core.v1.RunnirCore/GetWorkspaceActivity"
-	RunnirCore_RefreshWorkspaceActivity_FullMethodName  = "/runnir.core.v1.RunnirCore/RefreshWorkspaceActivity"
-	RunnirCore_LoadOlderRuns_FullMethodName             = "/runnir.core.v1.RunnirCore/LoadOlderRuns"
-	RunnirCore_SearchRuns_FullMethodName                = "/runnir.core.v1.RunnirCore/SearchRuns"
-	RunnirCore_SearchRunsOnGitHub_FullMethodName        = "/runnir.core.v1.RunnirCore/SearchRunsOnGitHub"
-	RunnirCore_SearchWorkspaces_FullMethodName          = "/runnir.core.v1.RunnirCore/SearchWorkspaces"
-	RunnirCore_ClearRunIndex_FullMethodName             = "/runnir.core.v1.RunnirCore/ClearRunIndex"
-	RunnirCore_GetStorageUsage_FullMethodName           = "/runnir.core.v1.RunnirCore/GetStorageUsage"
-	RunnirCore_ClearWorkspaceCache_FullMethodName       = "/runnir.core.v1.RunnirCore/ClearWorkspaceCache"
-	RunnirCore_DeleteWorkspaceData_FullMethodName       = "/runnir.core.v1.RunnirCore/DeleteWorkspaceData"
-	RunnirCore_DeleteRecoveryCopies_FullMethodName      = "/runnir.core.v1.RunnirCore/DeleteRecoveryCopies"
-	RunnirCore_SetStoragePreferences_FullMethodName     = "/runnir.core.v1.RunnirCore/SetStoragePreferences"
-	RunnirCore_GetAnalytics_FullMethodName              = "/runnir.core.v1.RunnirCore/GetAnalytics"
-	RunnirCore_SetAnalyticsLevel_FullMethodName         = "/runnir.core.v1.RunnirCore/SetAnalyticsLevel"
-	RunnirCore_RecordUsage_FullMethodName               = "/runnir.core.v1.RunnirCore/RecordUsage"
-	RunnirCore_ListWorkflows_FullMethodName             = "/runnir.core.v1.RunnirCore/ListWorkflows"
-	RunnirCore_ListLaunchPresets_FullMethodName         = "/runnir.core.v1.RunnirCore/ListLaunchPresets"
-	RunnirCore_ValidateWorkflows_FullMethodName         = "/runnir.core.v1.RunnirCore/ValidateWorkflows"
-	RunnirCore_SaveWorkflowFile_FullMethodName          = "/runnir.core.v1.RunnirCore/SaveWorkflowFile"
-	RunnirCore_CreateWorkflowFile_FullMethodName        = "/runnir.core.v1.RunnirCore/CreateWorkflowFile"
-	RunnirCore_RenameWorkflowFile_FullMethodName        = "/runnir.core.v1.RunnirCore/RenameWorkflowFile"
-	RunnirCore_InsertWorkflowConcurrency_FullMethodName = "/runnir.core.v1.RunnirCore/InsertWorkflowConcurrency"
-	RunnirCore_StartWorkflow_FullMethodName             = "/runnir.core.v1.RunnirCore/StartWorkflow"
-	RunnirCore_SubscribeEvents_FullMethodName           = "/runnir.core.v1.RunnirCore/SubscribeEvents"
-	RunnirCore_SetGitHubCredential_FullMethodName       = "/runnir.core.v1.RunnirCore/SetGitHubCredential"
-	RunnirCore_ClearGitHubCredential_FullMethodName     = "/runnir.core.v1.RunnirCore/ClearGitHubCredential"
-	RunnirCore_CheckGitHubToken_FullMethodName          = "/runnir.core.v1.RunnirCore/CheckGitHubToken"
-	RunnirCore_GetGitHubTokenSetup_FullMethodName       = "/runnir.core.v1.RunnirCore/GetGitHubTokenSetup"
-	RunnirCore_ListPullRequests_FullMethodName          = "/runnir.core.v1.RunnirCore/ListPullRequests"
-	RunnirCore_ListWatchedRuns_FullMethodName           = "/runnir.core.v1.RunnirCore/ListWatchedRuns"
-	RunnirCore_GetGitHubOrigins_FullMethodName          = "/runnir.core.v1.RunnirCore/GetGitHubOrigins"
-	RunnirCore_ListGitHubRepositories_FullMethodName    = "/runnir.core.v1.RunnirCore/ListGitHubRepositories"
-	RunnirCore_ListGitHubWorkflows_FullMethodName       = "/runnir.core.v1.RunnirCore/ListGitHubWorkflows"
-	RunnirCore_GetGitHubRepository_FullMethodName       = "/runnir.core.v1.RunnirCore/GetGitHubRepository"
-	RunnirCore_ListWorkflowRuns_FullMethodName          = "/runnir.core.v1.RunnirCore/ListWorkflowRuns"
-	RunnirCore_ListRunJobs_FullMethodName               = "/runnir.core.v1.RunnirCore/ListRunJobs"
-	RunnirCore_GetRunWorkflow_FullMethodName            = "/runnir.core.v1.RunnirCore/GetRunWorkflow"
-	RunnirCore_GetFlow_FullMethodName                   = "/runnir.core.v1.RunnirCore/GetFlow"
-	RunnirCore_ListGitHubRefs_FullMethodName            = "/runnir.core.v1.RunnirCore/ListGitHubRefs"
-	RunnirCore_DescribeWorkflowDispatch_FullMethodName  = "/runnir.core.v1.RunnirCore/DescribeWorkflowDispatch"
-	RunnirCore_PrepareWorkflowDispatch_FullMethodName   = "/runnir.core.v1.RunnirCore/PrepareWorkflowDispatch"
-	RunnirCore_ConfirmWorkflowDispatch_FullMethodName   = "/runnir.core.v1.RunnirCore/ConfirmWorkflowDispatch"
-	RunnirCore_ListDispatchHistory_FullMethodName       = "/runnir.core.v1.RunnirCore/ListDispatchHistory"
-	RunnirCore_ClearDispatchHistory_FullMethodName      = "/runnir.core.v1.RunnirCore/ClearDispatchHistory"
-	RunnirCore_LinkDispatchRun_FullMethodName           = "/runnir.core.v1.RunnirCore/LinkDispatchRun"
-	RunnirCore_GetJobLog_FullMethodName                 = "/runnir.core.v1.RunnirCore/GetJobLog"
-	RunnirCore_SaveJobLog_FullMethodName                = "/runnir.core.v1.RunnirCore/SaveJobLog"
-	RunnirCore_PrepareRunAction_FullMethodName          = "/runnir.core.v1.RunnirCore/PrepareRunAction"
-	RunnirCore_ConfirmRunAction_FullMethodName          = "/runnir.core.v1.RunnirCore/ConfirmRunAction"
-	RunnirCore_GetToolReadiness_FullMethodName          = "/runnir.core.v1.RunnirCore/GetToolReadiness"
-	RunnirCore_PrepareLocalRun_FullMethodName           = "/runnir.core.v1.RunnirCore/PrepareLocalRun"
-	RunnirCore_ConfirmLocalRun_FullMethodName           = "/runnir.core.v1.RunnirCore/ConfirmLocalRun"
-	RunnirCore_GetLocalRunOutput_FullMethodName         = "/runnir.core.v1.RunnirCore/GetLocalRunOutput"
-	RunnirCore_CancelExecution_FullMethodName           = "/runnir.core.v1.RunnirCore/CancelExecution"
-	RunnirCore_ParseEnvFile_FullMethodName              = "/runnir.core.v1.RunnirCore/ParseEnvFile"
-	RunnirCore_ListEnvFiles_FullMethodName              = "/runnir.core.v1.RunnirCore/ListEnvFiles"
-	RunnirCore_ListEnvironments_FullMethodName          = "/runnir.core.v1.RunnirCore/ListEnvironments"
-	RunnirCore_SubscribeMcpRequests_FullMethodName      = "/runnir.core.v1.RunnirCore/SubscribeMcpRequests"
-	RunnirCore_AnswerMcpRequest_FullMethodName          = "/runnir.core.v1.RunnirCore/AnswerMcpRequest"
-	RunnirCore_ClaimMcpRequest_FullMethodName           = "/runnir.core.v1.RunnirCore/ClaimMcpRequest"
+	RunnirCore_HealthCheck_FullMethodName                = "/runnir.core.v1.RunnirCore/HealthCheck"
+	RunnirCore_OpenRepository_FullMethodName             = "/runnir.core.v1.RunnirCore/OpenRepository"
+	RunnirCore_GetFolderWorkspaceId_FullMethodName       = "/runnir.core.v1.RunnirCore/GetFolderWorkspaceId"
+	RunnirCore_CloseRepository_FullMethodName            = "/runnir.core.v1.RunnirCore/CloseRepository"
+	RunnirCore_RefreshRepository_FullMethodName          = "/runnir.core.v1.RunnirCore/RefreshRepository"
+	RunnirCore_GetWorkspaceActivity_FullMethodName       = "/runnir.core.v1.RunnirCore/GetWorkspaceActivity"
+	RunnirCore_RefreshWorkspaceActivity_FullMethodName   = "/runnir.core.v1.RunnirCore/RefreshWorkspaceActivity"
+	RunnirCore_LoadOlderRuns_FullMethodName              = "/runnir.core.v1.RunnirCore/LoadOlderRuns"
+	RunnirCore_SearchRuns_FullMethodName                 = "/runnir.core.v1.RunnirCore/SearchRuns"
+	RunnirCore_SearchRunsOnGitHub_FullMethodName         = "/runnir.core.v1.RunnirCore/SearchRunsOnGitHub"
+	RunnirCore_SearchWorkspaces_FullMethodName           = "/runnir.core.v1.RunnirCore/SearchWorkspaces"
+	RunnirCore_ClearRunIndex_FullMethodName              = "/runnir.core.v1.RunnirCore/ClearRunIndex"
+	RunnirCore_GetStorageUsage_FullMethodName            = "/runnir.core.v1.RunnirCore/GetStorageUsage"
+	RunnirCore_ClearWorkspaceCache_FullMethodName        = "/runnir.core.v1.RunnirCore/ClearWorkspaceCache"
+	RunnirCore_DeleteWorkspaceData_FullMethodName        = "/runnir.core.v1.RunnirCore/DeleteWorkspaceData"
+	RunnirCore_DeleteRecoveryCopies_FullMethodName       = "/runnir.core.v1.RunnirCore/DeleteRecoveryCopies"
+	RunnirCore_SetStoragePreferences_FullMethodName      = "/runnir.core.v1.RunnirCore/SetStoragePreferences"
+	RunnirCore_GetAnalytics_FullMethodName               = "/runnir.core.v1.RunnirCore/GetAnalytics"
+	RunnirCore_SetAnalyticsLevel_FullMethodName          = "/runnir.core.v1.RunnirCore/SetAnalyticsLevel"
+	RunnirCore_RecordUsage_FullMethodName                = "/runnir.core.v1.RunnirCore/RecordUsage"
+	RunnirCore_ListWorkflows_FullMethodName              = "/runnir.core.v1.RunnirCore/ListWorkflows"
+	RunnirCore_ListLaunchPresets_FullMethodName          = "/runnir.core.v1.RunnirCore/ListLaunchPresets"
+	RunnirCore_ValidateWorkflows_FullMethodName          = "/runnir.core.v1.RunnirCore/ValidateWorkflows"
+	RunnirCore_SaveWorkflowFile_FullMethodName           = "/runnir.core.v1.RunnirCore/SaveWorkflowFile"
+	RunnirCore_CreateWorkflowFile_FullMethodName         = "/runnir.core.v1.RunnirCore/CreateWorkflowFile"
+	RunnirCore_RenameWorkflowFile_FullMethodName         = "/runnir.core.v1.RunnirCore/RenameWorkflowFile"
+	RunnirCore_InsertWorkflowConcurrency_FullMethodName  = "/runnir.core.v1.RunnirCore/InsertWorkflowConcurrency"
+	RunnirCore_StartWorkflow_FullMethodName              = "/runnir.core.v1.RunnirCore/StartWorkflow"
+	RunnirCore_SubscribeEvents_FullMethodName            = "/runnir.core.v1.RunnirCore/SubscribeEvents"
+	RunnirCore_SetGitHubCredential_FullMethodName        = "/runnir.core.v1.RunnirCore/SetGitHubCredential"
+	RunnirCore_ClearGitHubCredential_FullMethodName      = "/runnir.core.v1.RunnirCore/ClearGitHubCredential"
+	RunnirCore_CheckGitHubToken_FullMethodName           = "/runnir.core.v1.RunnirCore/CheckGitHubToken"
+	RunnirCore_GetGitHubTokenSetup_FullMethodName        = "/runnir.core.v1.RunnirCore/GetGitHubTokenSetup"
+	RunnirCore_ListPullRequests_FullMethodName           = "/runnir.core.v1.RunnirCore/ListPullRequests"
+	RunnirCore_ListWatchedRuns_FullMethodName            = "/runnir.core.v1.RunnirCore/ListWatchedRuns"
+	RunnirCore_GetGitHubOrigins_FullMethodName           = "/runnir.core.v1.RunnirCore/GetGitHubOrigins"
+	RunnirCore_ListGitHubRepositories_FullMethodName     = "/runnir.core.v1.RunnirCore/ListGitHubRepositories"
+	RunnirCore_ListGitHubWorkflows_FullMethodName        = "/runnir.core.v1.RunnirCore/ListGitHubWorkflows"
+	RunnirCore_GetGitHubRepository_FullMethodName        = "/runnir.core.v1.RunnirCore/GetGitHubRepository"
+	RunnirCore_ListWorkflowRuns_FullMethodName           = "/runnir.core.v1.RunnirCore/ListWorkflowRuns"
+	RunnirCore_ListRunJobs_FullMethodName                = "/runnir.core.v1.RunnirCore/ListRunJobs"
+	RunnirCore_GetRunWorkflow_FullMethodName             = "/runnir.core.v1.RunnirCore/GetRunWorkflow"
+	RunnirCore_GetFlow_FullMethodName                    = "/runnir.core.v1.RunnirCore/GetFlow"
+	RunnirCore_ListGitHubRefs_FullMethodName             = "/runnir.core.v1.RunnirCore/ListGitHubRefs"
+	RunnirCore_DescribeWorkflowDispatch_FullMethodName   = "/runnir.core.v1.RunnirCore/DescribeWorkflowDispatch"
+	RunnirCore_PrepareWorkflowDispatch_FullMethodName    = "/runnir.core.v1.RunnirCore/PrepareWorkflowDispatch"
+	RunnirCore_ConfirmWorkflowDispatch_FullMethodName    = "/runnir.core.v1.RunnirCore/ConfirmWorkflowDispatch"
+	RunnirCore_ListDispatchHistory_FullMethodName        = "/runnir.core.v1.RunnirCore/ListDispatchHistory"
+	RunnirCore_ClearDispatchHistory_FullMethodName       = "/runnir.core.v1.RunnirCore/ClearDispatchHistory"
+	RunnirCore_LinkDispatchRun_FullMethodName            = "/runnir.core.v1.RunnirCore/LinkDispatchRun"
+	RunnirCore_GetJobLog_FullMethodName                  = "/runnir.core.v1.RunnirCore/GetJobLog"
+	RunnirCore_SaveJobLog_FullMethodName                 = "/runnir.core.v1.RunnirCore/SaveJobLog"
+	RunnirCore_PrepareRunAction_FullMethodName           = "/runnir.core.v1.RunnirCore/PrepareRunAction"
+	RunnirCore_ConfirmRunAction_FullMethodName           = "/runnir.core.v1.RunnirCore/ConfirmRunAction"
+	RunnirCore_GetToolReadiness_FullMethodName           = "/runnir.core.v1.RunnirCore/GetToolReadiness"
+	RunnirCore_PrepareLocalRun_FullMethodName            = "/runnir.core.v1.RunnirCore/PrepareLocalRun"
+	RunnirCore_ConfirmLocalRun_FullMethodName            = "/runnir.core.v1.RunnirCore/ConfirmLocalRun"
+	RunnirCore_GetLocalRunOutput_FullMethodName          = "/runnir.core.v1.RunnirCore/GetLocalRunOutput"
+	RunnirCore_CancelExecution_FullMethodName            = "/runnir.core.v1.RunnirCore/CancelExecution"
+	RunnirCore_ParseEnvFile_FullMethodName               = "/runnir.core.v1.RunnirCore/ParseEnvFile"
+	RunnirCore_ListEnvFiles_FullMethodName               = "/runnir.core.v1.RunnirCore/ListEnvFiles"
+	RunnirCore_ListEnvironments_FullMethodName           = "/runnir.core.v1.RunnirCore/ListEnvironments"
+	RunnirCore_ListDeployments_FullMethodName            = "/runnir.core.v1.RunnirCore/ListDeployments"
+	RunnirCore_ListEnvironmentDeployments_FullMethodName = "/runnir.core.v1.RunnirCore/ListEnvironmentDeployments"
+	RunnirCore_SubscribeMcpRequests_FullMethodName       = "/runnir.core.v1.RunnirCore/SubscribeMcpRequests"
+	RunnirCore_AnswerMcpRequest_FullMethodName           = "/runnir.core.v1.RunnirCore/AnswerMcpRequest"
+	RunnirCore_ClaimMcpRequest_FullMethodName            = "/runnir.core.v1.RunnirCore/ClaimMcpRequest"
 )
 
 // RunnirCoreClient is the client API for RunnirCore service.
@@ -304,6 +306,12 @@ type RunnirCoreClient interface {
 	// job may run in any of them. GitHub out of reach leaves its own out.
 	// NOT_FOUND for an unknown repository.
 	ListEnvironments(ctx context.Context, in *ListEnvironmentsRequest, opts ...grpc.CallOption) (*ListEnvironmentsResponse, error)
+	// Each environment of the repository on GitHub, in GitHub's order (at
+	// most 30), with its latest deployment. Read when asked, kept in memory
+	// for a minute.
+	ListDeployments(ctx context.Context, in *ListDeploymentsRequest, opts ...grpc.CallOption) (*ListDeploymentsResponse, error)
+	// One environment's deployments, newest first, 30 a page.
+	ListEnvironmentDeployments(ctx context.Context, in *ListEnvironmentDeploymentsRequest, opts ...grpc.CallOption) (*ListEnvironmentDeploymentsResponse, error)
 	// The calls MCP clients make through McpBridge, for the app to answer
 	// (docs/superpowers/specs/2026-11-08-mcp-value-sets-design.md). One
 	// subscriber at a time; a new one replaces the previous. Secret values
@@ -956,6 +964,26 @@ func (c *runnirCoreClient) ListEnvironments(ctx context.Context, in *ListEnviron
 	return out, nil
 }
 
+func (c *runnirCoreClient) ListDeployments(ctx context.Context, in *ListDeploymentsRequest, opts ...grpc.CallOption) (*ListDeploymentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListDeploymentsResponse)
+	err := c.cc.Invoke(ctx, RunnirCore_ListDeployments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runnirCoreClient) ListEnvironmentDeployments(ctx context.Context, in *ListEnvironmentDeploymentsRequest, opts ...grpc.CallOption) (*ListEnvironmentDeploymentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListEnvironmentDeploymentsResponse)
+	err := c.cc.Invoke(ctx, RunnirCore_ListEnvironmentDeployments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *runnirCoreClient) SubscribeMcpRequests(ctx context.Context, in *SubscribeMcpRequestsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[McpRequest], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &RunnirCore_ServiceDesc.Streams[1], RunnirCore_SubscribeMcpRequests_FullMethodName, cOpts...)
@@ -1207,6 +1235,12 @@ type RunnirCoreServer interface {
 	// job may run in any of them. GitHub out of reach leaves its own out.
 	// NOT_FOUND for an unknown repository.
 	ListEnvironments(context.Context, *ListEnvironmentsRequest) (*ListEnvironmentsResponse, error)
+	// Each environment of the repository on GitHub, in GitHub's order (at
+	// most 30), with its latest deployment. Read when asked, kept in memory
+	// for a minute.
+	ListDeployments(context.Context, *ListDeploymentsRequest) (*ListDeploymentsResponse, error)
+	// One environment's deployments, newest first, 30 a page.
+	ListEnvironmentDeployments(context.Context, *ListEnvironmentDeploymentsRequest) (*ListEnvironmentDeploymentsResponse, error)
 	// The calls MCP clients make through McpBridge, for the app to answer
 	// (docs/superpowers/specs/2026-11-08-mcp-value-sets-design.md). One
 	// subscriber at a time; a new one replaces the previous. Secret values
@@ -1415,6 +1449,12 @@ func (UnimplementedRunnirCoreServer) ListEnvFiles(context.Context, *ListEnvFiles
 }
 func (UnimplementedRunnirCoreServer) ListEnvironments(context.Context, *ListEnvironmentsRequest) (*ListEnvironmentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListEnvironments not implemented")
+}
+func (UnimplementedRunnirCoreServer) ListDeployments(context.Context, *ListDeploymentsRequest) (*ListDeploymentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDeployments not implemented")
+}
+func (UnimplementedRunnirCoreServer) ListEnvironmentDeployments(context.Context, *ListEnvironmentDeploymentsRequest) (*ListEnvironmentDeploymentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListEnvironmentDeployments not implemented")
 }
 func (UnimplementedRunnirCoreServer) SubscribeMcpRequests(*SubscribeMcpRequestsRequest, grpc.ServerStreamingServer[McpRequest]) error {
 	return status.Error(codes.Unimplemented, "method SubscribeMcpRequests not implemented")
@@ -2555,6 +2595,42 @@ func _RunnirCore_ListEnvironments_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RunnirCore_ListDeployments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListDeploymentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunnirCoreServer).ListDeployments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunnirCore_ListDeployments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunnirCoreServer).ListDeployments(ctx, req.(*ListDeploymentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RunnirCore_ListEnvironmentDeployments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEnvironmentDeploymentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunnirCoreServer).ListEnvironmentDeployments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunnirCore_ListEnvironmentDeployments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunnirCoreServer).ListEnvironmentDeployments(ctx, req.(*ListEnvironmentDeploymentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _RunnirCore_SubscribeMcpRequests_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(SubscribeMcpRequestsRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -2852,6 +2928,14 @@ var RunnirCore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListEnvironments",
 			Handler:    _RunnirCore_ListEnvironments_Handler,
+		},
+		{
+			MethodName: "ListDeployments",
+			Handler:    _RunnirCore_ListDeployments_Handler,
+		},
+		{
+			MethodName: "ListEnvironmentDeployments",
+			Handler:    _RunnirCore_ListEnvironmentDeployments_Handler,
 		},
 		{
 			MethodName: "AnswerMcpRequest",
