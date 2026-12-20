@@ -113,6 +113,17 @@ import Testing
                         actor: "eugene", htmlURL: nil, createdAt: nil, updatedAt: nil, runAttempt: 1)
     }
 
+    @Test func aWaitingRunIsAskedForAgainWithTime() {
+        func job(_ status: String) -> CoreRunJob {
+            CoreRunJob(id: 2, name: "deploy", status: status, conclusion: nil, startedAt: nil, completedAt: nil, htmlURL: nil, steps: [],
+                       workflowJobID: "deploy")
+        }
+        #expect(RunGraph.waits(run: workflowRun(status: "queued"), jobs: nil))
+        #expect(RunGraph.waits(run: workflowRun(status: "in_progress"), jobs: [job("in_progress"), job("queued")]))
+        #expect(!RunGraph.waits(run: workflowRun(status: "in_progress"), jobs: [job("in_progress")]), "every job started")
+        #expect(!RunGraph.waits(run: workflowRun(status: "completed"), jobs: nil), "a finished run waits for nothing")
+    }
+
     @Test func theWaitsAreAskedForAgainWhenAJobStartsOrWaits() {
         let run = workflowRun(status: "in_progress")
         func job(_ status: String) -> CoreRunJob {

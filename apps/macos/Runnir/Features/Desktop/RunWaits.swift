@@ -66,6 +66,16 @@ extension RunGraph {
         return wait.note.isEmpty ? "Waiting for the group \(wait.group)." : "Waiting for the group \(wait.group). \(wait.note)"
     }
 
+    /// How often the reasons of a waiting run are asked for again.
+    static let waitRefresh: Duration = .seconds(60)
+
+    /// The run, or a job of it, has not started: its reasons may change
+    /// with time alone.
+    static func waits(run: CoreWorkflowRun, jobs: [CoreRunJob]?) -> Bool {
+        guard run.outcome.isActive else { return false }
+        return run.status != "in_progress" || (jobs ?? []).contains { $0.outcome == .queued }
+    }
+
     static func waitPanelTitle(job: String) -> String { "Why \(job) is waiting" }
 
     /// The panel's sentence under a waiting node.

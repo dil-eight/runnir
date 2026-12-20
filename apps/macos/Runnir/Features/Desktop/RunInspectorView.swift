@@ -318,12 +318,18 @@ struct RunInspectorView: View {
             RunGraphView(model: layer, run: run).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         // The workflow file is the file at the run's commit; it is asked for
-        // again for the reasons of the jobs the attempt shown skipped.
+        // again for the reasons of the jobs the attempt shown skipped, and
+        // every minute while the run or a job of it waits, for reasons that
+        // come with time (a long queue, an incident).
         .task(id: RunGraph.workflowRequest(run: run, jobs: layer.runID == run.id ? layer.jobs?.items : nil)) {
             layer.show(run: run.id)
-            let workflow = await hub.runWorkflow(workspaceID: workspaceID, runID: run.id, runAttempt: run.runAttempt)
-            guard !Task.isCancelled, layer.runID == run.id else { return }
-            layer.apply(workflow: workflow)
+            while !Task.isCancelled {
+                let workflow = await hub.runWorkflow(workspaceID: workspaceID, runID: run.id, runAttempt: run.runAttempt)
+                guard !Task.isCancelled, layer.runID == run.id else { return }
+                layer.apply(workflow: workflow)
+                guard RunGraph.waits(run: run, jobs: layer.jobs?.items) else { return }
+                try? await Task.sleep(for: RunGraph.waitRefresh)
+            }
         }
         // The jobs are read again whenever the run changes.
         .task(id: "\(run.id)-\(run.status)-\(run.runAttempt)-\(run.updatedAt?.timeIntervalSince1970 ?? 0)") {
