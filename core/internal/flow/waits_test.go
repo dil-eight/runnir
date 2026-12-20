@@ -187,3 +187,41 @@ func TestWhyJobsWait(t *testing.T) {
 		t.Fatalf("left out = %+v", waits)
 	}
 }
+
+func TestWorkflowAndJobGroupsShareOneNamespace(t *testing.T) {
+	run := WaitingRun{ID: 900, Status: "pending", Facts: mainFacts()}
+	// The waiting run's workflow group is held by a job of another run.
+	byJob := Parse(".github/workflows/release.yml", []byte(`on: push
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    concurrency: deploy-${{ github.ref }}
+    steps: [{run: make}]
+`))
+	waiting := Parse(".github/workflows/deploy.yml", []byte(`on: push
+concurrency: deploy-${{ github.ref }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    concurrency: ship-${{ github.ref }}
+    steps: [{run: make}]
+`))
+	other := ActiveRun{ID: 812, Number: 812, Workflow: "Release", Branch: "main", File: byJob, Facts: mainFacts(), Holding: []string{"ship"}}
+	if got, _ := ExplainWaits(waiting, run, nil, []ActiveRun{other}, waitsNow); got == nil || got.Holder == nil || got.Holder.RunID != 812 {
+		t.Fatalf("a job's group holds a workflow: %+v", got)
+	}
+	// A job waits for a group another run holds at the workflow level.
+	byRun := Parse(".github/workflows/ship.yml", []byte(`on: push
+concurrency: ship-${{ github.ref }}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps: [{run: make}]
+`))
+	holder := ActiveRun{ID: 813, Number: 813, Workflow: "Ship", Branch: "main", File: byRun, Facts: mainFacts()}
+	going := WaitingRun{ID: 900, Status: "in_progress", Facts: mainFacts()}
+	_, waits := ExplainWaits(waiting, going, []WaitingJob{{Name: "build", Status: "pending"}}, []ActiveRun{holder}, waitsNow)
+	if len(waits) != 1 || waits[0].Holder == nil || waits[0].Holder.RunID != 813 {
+		t.Fatalf("a workflow's group holds a job: %+v", waits)
+	}
+}
