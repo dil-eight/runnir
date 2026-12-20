@@ -74,8 +74,18 @@ func TestAllBlocksGiveEveryScope(t *testing.T) {
 	if level, _ := read.Level("id-token"); level != None {
 		t.Fatalf("read-all id-token = %v: id-token is write or none", level)
 	}
-	if level, _ := Resolve(Block{}, block(t, "write-all")).Level("contents"); level != Write {
-		t.Fatalf("write-all = %v", level)
+	if level, _ := read.Level("copilot-requests"); level != None {
+		t.Fatalf("read-all copilot-requests = %v: it is write or none", level)
+	}
+	if level, _ := read.Level("vulnerability-alerts"); level != Read {
+		t.Fatalf("read-all vulnerability-alerts = %v", level)
+	}
+	write := Resolve(Block{}, block(t, "write-all"))
+	for scope, want := range map[string]Level{"contents": Write, "artifact-metadata": Write, "code-quality": Write,
+		"copilot-requests": Write, "id-token": Write, "vulnerability-alerts": Read} {
+		if level, _ := write.Level(scope); level != want {
+			t.Fatalf("write-all %s = %v, want %v", scope, level, want)
+		}
 	}
 	if level, known := Resolve(block(t, "{}"), Block{}).Level("contents"); level != None || !known {
 		t.Fatalf("{} = %v, %v", level, known)
@@ -133,5 +143,25 @@ func TestOnlyALocalCalledFileIsRead(t *testing.T) {
 		if got := LocalPath(uses); got != want {
 			t.Fatalf("LocalPath(%q) = %q", uses, got)
 		}
+	}
+}
+
+func TestACalledWriteAllWorkflowAgainstAReadAllCaller(t *testing.T) {
+	caller := Resolve(block(t, "read-all"), Block{})
+	got := Check(caller, "./.github/workflows/release.yml", []Effective{Resolve(block(t, "write-all"), Block{})}, true)
+	var missing []string
+	for _, m := range got.Missing {
+		if m.Asked != Write || m.Given > Read {
+			t.Fatalf("missing %+v", m)
+		}
+		missing = append(missing, m.Scope)
+	}
+	// Every scope but vulnerability-alerts, which is read at most.
+	want := []string{
+		"actions", "artifact-metadata", "attestations", "checks", "code-quality", "contents", "copilot-requests",
+		"deployments", "discussions", "id-token", "issues", "packages", "pages", "pull-requests", "security-events", "statuses",
+	}
+	if !reflect.DeepEqual(missing, want) {
+		t.Fatalf("missing = %v", missing)
 	}
 }
