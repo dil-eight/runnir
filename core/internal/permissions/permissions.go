@@ -33,10 +33,27 @@ func (l Level) String() string {
 	}
 }
 
-// Scopes are the scopes GitHub knows, for read-all and write-all.
+// Scopes are the scopes GitHub's workflow syntax lists, for read-all and
+// write-all.
 var Scopes = []string{
-	"actions", "attestations", "checks", "contents", "deployments", "discussions", "id-token", "issues", "models",
-	"packages", "pages", "pull-requests", "repository-projects", "security-events", "statuses",
+	"actions", "artifact-metadata", "attestations", "checks", "code-quality", "contents", "copilot-requests",
+	"deployments", "discussions", "id-token", "issues", "packages", "pages", "pull-requests", "security-events",
+	"statuses", "vulnerability-alerts",
+}
+
+// allLevel is what read-all or write-all gives a scope: id-token and
+// copilot-requests are write or none, so read-all gives them none;
+// vulnerability-alerts is read or none, so write-all gives it read.
+func allLevel(all Level, scope string) Level {
+	switch scope {
+	case "id-token", "copilot-requests":
+		if all == Read {
+			return None
+		}
+	case "vulnerability-alerts":
+		return Read
+	}
+	return all
 }
 
 // Block is one permissions: block as written.
@@ -131,19 +148,16 @@ func Resolve(workflow, job Block) Effective {
 func (e Effective) Known() bool { return e.Source == SourceJob || e.Source == SourceWorkflow }
 
 // Level is the scope's access; known is false for the default and an
-// unknown block. read-all gives id-token nothing: it is write or none.
+// unknown block.
 func (e Effective) Level(scope string) (Level, bool) {
 	if !e.Known() {
 		return None, false
 	}
 	switch e.All {
 	case "read-all":
-		if scope == "id-token" {
-			return None, true
-		}
-		return Read, true
+		return allLevel(Read, scope), true
 	case "write-all":
-		return Write, true
+		return allLevel(Write, scope), true
 	case "none":
 		return None, true
 	}
