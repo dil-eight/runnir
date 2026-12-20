@@ -45,6 +45,8 @@ type Options struct {
 	ClientSecret []byte
 	// GitHubBaseURL overrides https://api.github.com, for tests.
 	GitHubBaseURL string
+	// GitHubStatusURL overrides githubstatus.com's summary, for tests.
+	GitHubStatusURL string
 	// EventBuffer is the per-subscriber event queue length.
 	EventBuffer int
 	// MaxExecutions is the number of concurrent workflow executions. The
@@ -190,6 +192,7 @@ func build(options Options) (*parts, error) {
 		analytics:        ledger,
 		analyticsSending: sending,
 		mcp:              mcpRequests,
+		statusPage:       &github.StatusPage{URL: options.GitHubStatusURL},
 	}
 	return &parts{core: core, bus: bus, executions: executions, mcpRequests: mcpRequests, close: func() {
 		for i := len(closers) - 1; i >= 0; i-- {

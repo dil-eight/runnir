@@ -760,6 +760,67 @@ nonisolated enum Runnir_Core_V1_SkipKind: SwiftProtobuf.Enum, Swift.CaseIterable
 
 }
 
+nonisolated enum Runnir_Core_V1_WaitKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  typealias RawValue = Int
+  case unspecified // = 0
+
+  /// Its concurrency group is held: by the run named, or by one Runnir has
+  /// not read; or the group reads what Runnir does not know.
+  case concurrency // = 1
+
+  /// An environment waits for approval.
+  case approval // = 2
+
+  /// Its runs-on names no GitHub-hosted runner.
+  case selfHosted // = 3
+
+  /// GitHub does not say why, and the file does not tell.
+  case notKnown // = 4
+
+  /// githubstatus.com reports an incident with GitHub Actions.
+  case incident // = 5
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unspecified
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .concurrency
+    case 2: self = .approval
+    case 3: self = .selfHosted
+    case 4: self = .notKnown
+    case 5: self = .incident
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .concurrency: return 1
+    case .approval: return 2
+    case .selfHosted: return 3
+    case .notKnown: return 4
+    case .incident: return 5
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static let allCases: [Runnir_Core_V1_WaitKind] = [
+    .unspecified,
+    .concurrency,
+    .approval,
+    .selfHosted,
+    .notKnown,
+    .incident,
+  ]
+
+}
+
 nonisolated enum Runnir_Core_V1_ScenarioKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   typealias RawValue = Int
   case unspecified // = 0
@@ -4140,47 +4201,83 @@ nonisolated struct Runnir_Core_V1_GetRunWorkflowRequest: Sendable {
   /// them on every request.
   var runAttempt: Int64 = 0
 
+  /// Also ask githubstatus.com whether GitHub Actions has an incident while
+  /// the run waits (Settings › Runs, B36). Never for an Enterprise server.
+  var checkGithubStatus: Bool = false
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 }
 
-nonisolated struct Runnir_Core_V1_GetRunWorkflowResponse: Sendable {
+nonisolated struct Runnir_Core_V1_GetRunWorkflowResponse: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   var status: Runnir_Core_V1_GitHubStatus {
-    get {_status ?? Runnir_Core_V1_GitHubStatus()}
-    set {_status = newValue}
+    get {_storage._status ?? Runnir_Core_V1_GitHubStatus()}
+    set {_uniqueStorage()._status = newValue}
   }
   /// Returns true if `status` has been explicitly set.
-  var hasStatus: Bool {self._status != nil}
+  var hasStatus: Bool {_storage._status != nil}
   /// Clears the value of `status`. Subsequent reads from it will return its default value.
-  mutating func clearStatus() {self._status = nil}
+  mutating func clearStatus() {_uniqueStorage()._status = nil}
 
   /// ".github/workflows/<file>", empty when it was not found.
-  var workflowPath: String = String()
+  var workflowPath: String {
+    get {_storage._workflowPath}
+    set {_uniqueStorage()._workflowPath = newValue}
+  }
 
-  var jobs: [Runnir_Core_V1_Job] = []
+  var jobs: [Runnir_Core_V1_Job] {
+    get {_storage._jobs}
+    set {_uniqueStorage()._jobs = newValue}
+  }
 
   /// Why there are no jobs; empty when the file was read and parsed.
-  var problem: String = String()
+  var problem: String {
+    get {_storage._problem}
+    set {_uniqueStorage()._problem = newValue}
+  }
 
   /// Why each job the run skipped was skipped, and the jobs a finished run
   /// has no job for, in the file's order (B35). Empty when the run or its
   /// jobs could not be read.
-  var skips: [Runnir_Core_V1_JobSkip] = []
+  var skips: [Runnir_Core_V1_JobSkip] {
+    get {_storage._skips}
+    set {_uniqueStorage()._skips = newValue}
+  }
 
   /// Which file GitHub ran when it is not the one read: a pull request's
   /// merged with its base, pull_request_target's of the base branch.
-  var sourceNote: String = String()
+  var sourceNote: String {
+    get {_storage._sourceNote}
+    set {_uniqueStorage()._sourceNote = newValue}
+  }
+
+  /// Why the run has not started, for the line above its graph (B36);
+  /// unset when it started or finished, or when GitHub does not say why yet.
+  var runWait: Runnir_Core_V1_RunWait {
+    get {_storage._runWait ?? Runnir_Core_V1_RunWait()}
+    set {_uniqueStorage()._runWait = newValue}
+  }
+  /// Returns true if `runWait` has been explicitly set.
+  var hasRunWait: Bool {_storage._runWait != nil}
+  /// Clears the value of `runWait`. Subsequent reads from it will return its default value.
+  mutating func clearRunWait() {_uniqueStorage()._runWait = nil}
+
+  /// Why each job of the file that waits has not started, one a job.
+  var waits: [Runnir_Core_V1_JobWait] {
+    get {_storage._waits}
+    set {_uniqueStorage()._waits = newValue}
+  }
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _status: Runnir_Core_V1_GitHubStatus? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 nonisolated struct Runnir_Core_V1_ConditionValue: Sendable {
@@ -4229,6 +4326,117 @@ nonisolated struct Runnir_Core_V1_JobSkip: Sendable {
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+}
+
+nonisolated struct Runnir_Core_V1_RunWait: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var kind: Runnir_Core_V1_WaitKind = .unspecified
+
+  /// The concurrency group as the run makes it; as written when it reads
+  /// what Runnir does not know, named in unknown.
+  var group: String = String()
+
+  /// The run that holds the group; 0 when none Runnir read does.
+  var holderRunID: Int64 = 0
+
+  var holderRunNumber: Int64 = 0
+
+  var holderWorkflow: String = String()
+
+  var holderBranch: String = String()
+
+  var unknown: [String] = []
+
+  var incidentTitle: String = String()
+
+  var incidentURL: String = String()
+
+  /// A sentence when the kind alone does not say enough.
+  var note: String = String()
+
+  /// Since when GitHub has not started it; unset when not known.
+  var queuedSince: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_queuedSince ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_queuedSince = newValue}
+  }
+  /// Returns true if `queuedSince` has been explicitly set.
+  var hasQueuedSince: Bool {self._queuedSince != nil}
+  /// Clears the value of `queuedSince`. Subsequent reads from it will return its default value.
+  mutating func clearQueuedSince() {self._queuedSince = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _queuedSince: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+}
+
+nonisolated struct Runnir_Core_V1_WaitEnvironment: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var name: String = String()
+
+  /// The signed-in user may approve it.
+  var canApprove: Bool = false
+
+  /// Who may approve it: a user's login, a team's name.
+  var reviewers: [String] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+nonisolated struct Runnir_Core_V1_JobWait: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The job's id in the workflow file.
+  var jobID: String = String()
+
+  var kind: Runnir_Core_V1_WaitKind = .unspecified
+
+  /// As in RunWait, for a job-level concurrency group.
+  var group: String = String()
+
+  var holderRunID: Int64 = 0
+
+  var holderRunNumber: Int64 = 0
+
+  var holderWorkflow: String = String()
+
+  var holderBranch: String = String()
+
+  var unknown: [String] = []
+
+  /// For APPROVAL: the environments waiting; empty when they could not be read.
+  var environments: [Runnir_Core_V1_WaitEnvironment] = []
+
+  /// Its runs-on as written.
+  var labels: [String] = []
+
+  var queuedSince: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_queuedSince ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_queuedSince = newValue}
+  }
+  /// Returns true if `queuedSince` has been explicitly set.
+  var hasQueuedSince: Bool {self._queuedSince != nil}
+  /// Clears the value of `queuedSince`. Subsequent reads from it will return its default value.
+  mutating func clearQueuedSince() {self._queuedSince = nil}
+
+  var note: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _queuedSince: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
 nonisolated struct Runnir_Core_V1_GetFlowRequest: Sendable {
@@ -7279,6 +7487,10 @@ nonisolated extension Runnir_Core_V1_RunStatusGroup: SwiftProtobuf._ProtoNamePro
 
 nonisolated extension Runnir_Core_V1_SkipKind: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SKIP_KIND_UNSPECIFIED\0\u{1}SKIP_KIND_NEEDS\0\u{1}SKIP_KIND_CONDITION_FALSE\0\u{1}SKIP_KIND_NOT_KNOWN\0\u{1}SKIP_KIND_NOT_IN_RUN\0")
+}
+
+nonisolated extension Runnir_Core_V1_WaitKind: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0WAIT_KIND_UNSPECIFIED\0\u{1}WAIT_KIND_CONCURRENCY\0\u{1}WAIT_KIND_APPROVAL\0\u{1}WAIT_KIND_SELF_HOSTED\0\u{1}WAIT_KIND_NOT_KNOWN\0\u{1}WAIT_KIND_INCIDENT\0")
 }
 
 nonisolated extension Runnir_Core_V1_ScenarioKind: SwiftProtobuf._ProtoNameProviding {
@@ -11075,7 +11287,7 @@ nonisolated extension Runnir_Core_V1_ListRunJobsRequest: SwiftProtobuf.Message, 
 
 nonisolated extension Runnir_Core_V1_GetRunWorkflowRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetRunWorkflowRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}repository_id\0\u{3}run_id\0\u{3}github_repository\0\u{3}github_server\0\u{3}run_attempt\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}repository_id\0\u{3}run_id\0\u{3}github_repository\0\u{3}github_server\0\u{3}run_attempt\0\u{3}check_github_status\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11088,6 +11300,7 @@ nonisolated extension Runnir_Core_V1_GetRunWorkflowRequest: SwiftProtobuf.Messag
       case 3: try { try decoder.decodeSingularStringField(value: &self.githubRepository) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.githubServer) }()
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.runAttempt) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.checkGithubStatus) }()
       default: break
       }
     }
@@ -11109,6 +11322,9 @@ nonisolated extension Runnir_Core_V1_GetRunWorkflowRequest: SwiftProtobuf.Messag
     if self.runAttempt != 0 {
       try visitor.visitSingularInt64Field(value: self.runAttempt, fieldNumber: 5)
     }
+    if self.checkGithubStatus != false {
+      try visitor.visitSingularBoolField(value: self.checkGithubStatus, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11118,6 +11334,7 @@ nonisolated extension Runnir_Core_V1_GetRunWorkflowRequest: SwiftProtobuf.Messag
     if lhs.githubRepository != rhs.githubRepository {return false}
     if lhs.githubServer != rhs.githubServer {return false}
     if lhs.runAttempt != rhs.runAttempt {return false}
+    if lhs.checkGithubStatus != rhs.checkGithubStatus {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11125,58 +11342,118 @@ nonisolated extension Runnir_Core_V1_GetRunWorkflowRequest: SwiftProtobuf.Messag
 
 nonisolated extension Runnir_Core_V1_GetRunWorkflowResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetRunWorkflowResponse"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{3}workflow_path\0\u{1}jobs\0\u{1}problem\0\u{1}skips\0\u{3}source_note\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{3}workflow_path\0\u{1}jobs\0\u{1}problem\0\u{1}skips\0\u{3}source_note\0\u{3}run_wait\0\u{1}waits\0")
+
+  fileprivate class _StorageClass {
+    var _status: Runnir_Core_V1_GitHubStatus? = nil
+    var _workflowPath: String = String()
+    var _jobs: [Runnir_Core_V1_Job] = []
+    var _problem: String = String()
+    var _skips: [Runnir_Core_V1_JobSkip] = []
+    var _sourceNote: String = String()
+    var _runWait: Runnir_Core_V1_RunWait? = nil
+    var _waits: [Runnir_Core_V1_JobWait] = []
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _status = source._status
+      _workflowPath = source._workflowPath
+      _jobs = source._jobs
+      _problem = source._problem
+      _skips = source._skips
+      _sourceNote = source._sourceNote
+      _runWait = source._runWait
+      _waits = source._waits
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._status) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.workflowPath) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.jobs) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.problem) }()
-      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.skips) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.sourceNote) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._status) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._workflowPath) }()
+        case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._jobs) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._problem) }()
+        case 5: try { try decoder.decodeRepeatedMessageField(value: &_storage._skips) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._sourceNote) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._runWait) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._waits) }()
+        default: break
+        }
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._status {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if !self.workflowPath.isEmpty {
-      try visitor.visitSingularStringField(value: self.workflowPath, fieldNumber: 2)
-    }
-    if !self.jobs.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.jobs, fieldNumber: 3)
-    }
-    if !self.problem.isEmpty {
-      try visitor.visitSingularStringField(value: self.problem, fieldNumber: 4)
-    }
-    if !self.skips.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.skips, fieldNumber: 5)
-    }
-    if !self.sourceNote.isEmpty {
-      try visitor.visitSingularStringField(value: self.sourceNote, fieldNumber: 6)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._status {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      if !_storage._workflowPath.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._workflowPath, fieldNumber: 2)
+      }
+      if !_storage._jobs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._jobs, fieldNumber: 3)
+      }
+      if !_storage._problem.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._problem, fieldNumber: 4)
+      }
+      if !_storage._skips.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._skips, fieldNumber: 5)
+      }
+      if !_storage._sourceNote.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._sourceNote, fieldNumber: 6)
+      }
+      try { if let v = _storage._runWait {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      if !_storage._waits.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._waits, fieldNumber: 8)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Runnir_Core_V1_GetRunWorkflowResponse, rhs: Runnir_Core_V1_GetRunWorkflowResponse) -> Bool {
-    if lhs._status != rhs._status {return false}
-    if lhs.workflowPath != rhs.workflowPath {return false}
-    if lhs.jobs != rhs.jobs {return false}
-    if lhs.problem != rhs.problem {return false}
-    if lhs.skips != rhs.skips {return false}
-    if lhs.sourceNote != rhs.sourceNote {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._status != rhs_storage._status {return false}
+        if _storage._workflowPath != rhs_storage._workflowPath {return false}
+        if _storage._jobs != rhs_storage._jobs {return false}
+        if _storage._problem != rhs_storage._problem {return false}
+        if _storage._skips != rhs_storage._skips {return false}
+        if _storage._sourceNote != rhs_storage._sourceNote {return false}
+        if _storage._runWait != rhs_storage._runWait {return false}
+        if _storage._waits != rhs_storage._waits {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11276,6 +11553,219 @@ nonisolated extension Runnir_Core_V1_JobSkip: SwiftProtobuf.Message, SwiftProtob
     if lhs.condition != rhs.condition {return false}
     if lhs.values != rhs.values {return false}
     if lhs.unknown != rhs.unknown {return false}
+    if lhs.note != rhs.note {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_RunWait: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".RunWait"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}group\0\u{3}holder_run_id\0\u{3}holder_run_number\0\u{3}holder_workflow\0\u{3}holder_branch\0\u{1}unknown\0\u{3}incident_title\0\u{3}incident_url\0\u{1}note\0\u{3}queued_since\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.group) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.holderRunID) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.holderRunNumber) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.holderWorkflow) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.holderBranch) }()
+      case 7: try { try decoder.decodeRepeatedStringField(value: &self.unknown) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.incidentTitle) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.incidentURL) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.note) }()
+      case 11: try { try decoder.decodeSingularMessageField(value: &self._queuedSince) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.group.isEmpty {
+      try visitor.visitSingularStringField(value: self.group, fieldNumber: 2)
+    }
+    if self.holderRunID != 0 {
+      try visitor.visitSingularInt64Field(value: self.holderRunID, fieldNumber: 3)
+    }
+    if self.holderRunNumber != 0 {
+      try visitor.visitSingularInt64Field(value: self.holderRunNumber, fieldNumber: 4)
+    }
+    if !self.holderWorkflow.isEmpty {
+      try visitor.visitSingularStringField(value: self.holderWorkflow, fieldNumber: 5)
+    }
+    if !self.holderBranch.isEmpty {
+      try visitor.visitSingularStringField(value: self.holderBranch, fieldNumber: 6)
+    }
+    if !self.unknown.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.unknown, fieldNumber: 7)
+    }
+    if !self.incidentTitle.isEmpty {
+      try visitor.visitSingularStringField(value: self.incidentTitle, fieldNumber: 8)
+    }
+    if !self.incidentURL.isEmpty {
+      try visitor.visitSingularStringField(value: self.incidentURL, fieldNumber: 9)
+    }
+    if !self.note.isEmpty {
+      try visitor.visitSingularStringField(value: self.note, fieldNumber: 10)
+    }
+    try { if let v = self._queuedSince {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_RunWait, rhs: Runnir_Core_V1_RunWait) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.group != rhs.group {return false}
+    if lhs.holderRunID != rhs.holderRunID {return false}
+    if lhs.holderRunNumber != rhs.holderRunNumber {return false}
+    if lhs.holderWorkflow != rhs.holderWorkflow {return false}
+    if lhs.holderBranch != rhs.holderBranch {return false}
+    if lhs.unknown != rhs.unknown {return false}
+    if lhs.incidentTitle != rhs.incidentTitle {return false}
+    if lhs.incidentURL != rhs.incidentURL {return false}
+    if lhs.note != rhs.note {return false}
+    if lhs._queuedSince != rhs._queuedSince {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_WaitEnvironment: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".WaitEnvironment"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}can_approve\0\u{1}reviewers\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.canApprove) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.reviewers) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if self.canApprove != false {
+      try visitor.visitSingularBoolField(value: self.canApprove, fieldNumber: 2)
+    }
+    if !self.reviewers.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.reviewers, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_WaitEnvironment, rhs: Runnir_Core_V1_WaitEnvironment) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.canApprove != rhs.canApprove {return false}
+    if lhs.reviewers != rhs.reviewers {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_JobWait: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".JobWait"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}job_id\0\u{1}kind\0\u{1}group\0\u{3}holder_run_id\0\u{3}holder_run_number\0\u{3}holder_workflow\0\u{3}holder_branch\0\u{1}unknown\0\u{1}environments\0\u{1}labels\0\u{3}queued_since\0\u{1}note\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.jobID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.group) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.holderRunID) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.holderRunNumber) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.holderWorkflow) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.holderBranch) }()
+      case 8: try { try decoder.decodeRepeatedStringField(value: &self.unknown) }()
+      case 9: try { try decoder.decodeRepeatedMessageField(value: &self.environments) }()
+      case 10: try { try decoder.decodeRepeatedStringField(value: &self.labels) }()
+      case 11: try { try decoder.decodeSingularMessageField(value: &self._queuedSince) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.note) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.jobID.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobID, fieldNumber: 1)
+    }
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 2)
+    }
+    if !self.group.isEmpty {
+      try visitor.visitSingularStringField(value: self.group, fieldNumber: 3)
+    }
+    if self.holderRunID != 0 {
+      try visitor.visitSingularInt64Field(value: self.holderRunID, fieldNumber: 4)
+    }
+    if self.holderRunNumber != 0 {
+      try visitor.visitSingularInt64Field(value: self.holderRunNumber, fieldNumber: 5)
+    }
+    if !self.holderWorkflow.isEmpty {
+      try visitor.visitSingularStringField(value: self.holderWorkflow, fieldNumber: 6)
+    }
+    if !self.holderBranch.isEmpty {
+      try visitor.visitSingularStringField(value: self.holderBranch, fieldNumber: 7)
+    }
+    if !self.unknown.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.unknown, fieldNumber: 8)
+    }
+    if !self.environments.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.environments, fieldNumber: 9)
+    }
+    if !self.labels.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.labels, fieldNumber: 10)
+    }
+    try { if let v = self._queuedSince {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    } }()
+    if !self.note.isEmpty {
+      try visitor.visitSingularStringField(value: self.note, fieldNumber: 12)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_JobWait, rhs: Runnir_Core_V1_JobWait) -> Bool {
+    if lhs.jobID != rhs.jobID {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.group != rhs.group {return false}
+    if lhs.holderRunID != rhs.holderRunID {return false}
+    if lhs.holderRunNumber != rhs.holderRunNumber {return false}
+    if lhs.holderWorkflow != rhs.holderWorkflow {return false}
+    if lhs.holderBranch != rhs.holderBranch {return false}
+    if lhs.unknown != rhs.unknown {return false}
+    if lhs.environments != rhs.environments {return false}
+    if lhs.labels != rhs.labels {return false}
+    if lhs._queuedSince != rhs._queuedSince {return false}
     if lhs.note != rhs.note {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

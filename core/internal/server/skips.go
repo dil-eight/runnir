@@ -17,17 +17,17 @@ import (
 // attempt; until then the run and its jobs are read on each request. When
 // they cannot be read, the reasons told last for the attempt stand.
 func (s *service) explainSkips(ctx context.Context, request *corev1.GetRunWorkflowRequest, target githubRepo, key workflowFileKey,
-	file workflowFile, fresh bool) ([]*corev1.JobSkip, string) {
+	file workflowFile, fresh bool) ([]*corev1.JobSkip, string, *runRead) {
 	kept, attempt := file.skips, request.GetRunAttempt()
 	known := kept != nil && attempt > 0 && attempt <= kept.attempt
 	if known && kept.final {
-		return kept.skips, kept.note
+		return kept.skips, kept.note, nil
 	}
-	last := func() ([]*corev1.JobSkip, string) {
+	last := func() ([]*corev1.JobSkip, string, *runRead) {
 		if known {
-			return kept.skips, kept.note
+			return kept.skips, kept.note, nil
 		}
-		return nil, ""
+		return nil, "", nil
 	}
 	run := file.run
 	if !fresh {
@@ -60,11 +60,12 @@ func (s *service) explainSkips(ctx context.Context, request *corev1.GetRunWorkfl
 	}
 	repository := store.SourceOf(target.account.Server.ID, target.owner, target.name).Repository
 	var defaultBranch string
+	var savedRuns []github.Run
 	var pull *github.RepositoryPullRequest
 	var refs func() (map[string]bool, map[string]bool)
 	if rt != nil {
 		if saved, err := rt.Saved(ctx); err == nil {
-			defaultBranch = saved.DefaultBranch
+			defaultBranch, savedRuns = saved.DefaultBranch, saved.Runs
 			for i, p := range saved.PullRequests {
 				if len(run.PullRequests) > 0 && p.Number == run.PullRequests[0] {
 					pull = &saved.PullRequests[i]
@@ -80,8 +81,9 @@ func (s *service) explainSkips(ctx context.Context, request *corev1.GetRunWorkfl
 	for _, j := range jobs {
 		runJobs = append(runJobs, flow.RunJob{Name: j.Name, Result: runJobResult(j)})
 	}
+	facts := runFacts(run, repository, defaultBranch, pull, refs)
 	var out []*corev1.JobSkip
-	for _, skip := range flow.ExplainSkips(file.workflow, runFacts(run, repository, defaultBranch, pull, refs), runJobs) {
+	for _, skip := range flow.ExplainSkips(file.workflow, facts, runJobs) {
 		out = append(out, skipMessage(skip))
 	}
 	note := flow.SourceNote(run.Event)
@@ -90,7 +92,8 @@ func (s *service) explainSkips(ctx context.Context, request *corev1.GetRunWorkfl
 		latest.skips = &runSkips{attempt: max(run.RunAttempt, 1), final: run.Status == "completed" && jobsOf(run, jobs), skips: out, note: note}
 		s.workflowFiles.put(key, latest)
 	}
-	return out, note
+	return out, note, &runRead{run: run, jobs: jobs, saved: savedRuns, facts: facts, repository: repository,
+		defaultBranch: defaultBranch, refs: refs}
 }
 
 // runFacts is what a run tells its jobs' conditions: its event and refs,
@@ -101,6 +104,7 @@ func runFacts(run github.Run, repository, defaultBranch string, pull *github.Rep
 	ctx := flow.Context{
 		"github.event_name": run.Event, "github.actor": run.Actor, "github.workflow": run.Name,
 		"github.run_attempt": strconv.FormatInt(run.RunAttempt, 10),
+		"github.run_id":      strconv.FormatInt(run.ID, 10), "github.run_number": strconv.FormatInt(run.RunNumber, 10),
 	}
 	if repository != "" {
 		ctx["github.repository"] = repository

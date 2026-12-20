@@ -1129,6 +1129,9 @@ message GetRunWorkflowRequest {
   // are kept for its attempt; a later attempt reads them again, and 0 reads
   // them on every request.
   int64 run_attempt = 5;
+  // Also ask githubstatus.com whether GitHub Actions has an incident while
+  // the run waits (Settings › Runs, B36). Never for an Enterprise server.
+  bool check_github_status = 6;
 }
 
 message GetRunWorkflowResponse {
@@ -1145,6 +1148,11 @@ message GetRunWorkflowResponse {
   // Which file GitHub ran when it is not the one read: a pull request's
   // merged with its base, pull_request_target's of the base branch.
   string source_note = 6;
+  // Why the run has not started, for the line above its graph (B36);
+  // unset when it started or finished, or when GitHub does not say why yet.
+  RunWait run_wait = 7;
+  // Why each job of the file that waits has not started, one a job.
+  repeated JobWait waits = 8;
 }
 
 enum SkipKind {
@@ -1182,6 +1190,67 @@ message JobSkip {
   repeated string unknown = 7;
   // A sentence for NOT_KNOWN when GitHub disagrees, and for NOT_IN_RUN.
   string note = 8;
+}
+
+enum WaitKind {
+  WAIT_KIND_UNSPECIFIED = 0;
+  // Its concurrency group is held: by the run named, or by one Runnir has
+  // not read; or the group reads what Runnir does not know.
+  WAIT_KIND_CONCURRENCY = 1;
+  // An environment waits for approval.
+  WAIT_KIND_APPROVAL = 2;
+  // Its runs-on names no GitHub-hosted runner.
+  WAIT_KIND_SELF_HOSTED = 3;
+  // GitHub does not say why, and the file does not tell.
+  WAIT_KIND_NOT_KNOWN = 4;
+  // githubstatus.com reports an incident with GitHub Actions.
+  WAIT_KIND_INCIDENT = 5;
+}
+
+message RunWait {
+  WaitKind kind = 1;
+  // The concurrency group as the run makes it; as written when it reads
+  // what Runnir does not know, named in unknown.
+  string group = 2;
+  // The run that holds the group; 0 when none Runnir read does.
+  int64 holder_run_id = 3;
+  int64 holder_run_number = 4;
+  string holder_workflow = 5;
+  string holder_branch = 6;
+  repeated string unknown = 7;
+  string incident_title = 8;
+  string incident_url = 9;
+  // A sentence when the kind alone does not say enough.
+  string note = 10;
+  // Since when GitHub has not started it; unset when not known.
+  google.protobuf.Timestamp queued_since = 11;
+}
+
+message WaitEnvironment {
+  string name = 1;
+  // The signed-in user may approve it.
+  bool can_approve = 2;
+  // Who may approve it: a user's login, a team's name.
+  repeated string reviewers = 3;
+}
+
+message JobWait {
+  // The job's id in the workflow file.
+  string job_id = 1;
+  WaitKind kind = 2;
+  // As in RunWait, for a job-level concurrency group.
+  string group = 3;
+  int64 holder_run_id = 4;
+  int64 holder_run_number = 5;
+  string holder_workflow = 6;
+  string holder_branch = 7;
+  repeated string unknown = 8;
+  // For APPROVAL: the environments waiting; empty when they could not be read.
+  repeated WaitEnvironment environments = 9;
+  // Its runs-on as written.
+  repeated string labels = 10;
+  google.protobuf.Timestamp queued_since = 11;
+  string note = 12;
 }
 
 message GetFlowRequest {
