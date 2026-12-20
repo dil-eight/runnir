@@ -225,3 +225,25 @@ jobs:
 		t.Fatalf("a workflow's group holds a job: %+v", waits)
 	}
 }
+
+func TestAMatrixJobTellsTheWaitOfTheEntryThatSaysMost(t *testing.T) {
+	w := Parse(".github/workflows/deploy.yml", []byte(`on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    concurrency: test-${{ github.ref }}
+    strategy: {matrix: {n: [1, 2]}}
+    steps: [{run: make}]
+`))
+	run := WaitingRun{ID: 900, Status: "in_progress", Facts: mainFacts()}
+	holder := ActiveRun{ID: 812, Number: 812, Workflow: "Deploy", Branch: "main", File: w, Facts: mainFacts(), Holding: []string{"test"}}
+	for _, since := range []time.Time{waitsNow.Add(-time.Minute), waitsNow.Add(-10 * time.Minute)} {
+		_, waits := ExplainWaits(w, run, []WaitingJob{
+			{Name: "test (1)", Status: "queued", QueuedSince: since},
+			{Name: "test (2)", Status: "pending", QueuedSince: since},
+		}, []ActiveRun{holder}, waitsNow)
+		if len(waits) != 1 || waits[0].Kind != WaitConcurrency || waits[0].Holder == nil || waits[0].Holder.RunID != 812 {
+			t.Fatalf("queued %v ago = %+v", waitsNow.Sub(since), waits)
+		}
+	}
+}
