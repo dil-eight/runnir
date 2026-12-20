@@ -242,8 +242,33 @@ jobs:
 			{Name: "test (1)", Status: "queued", QueuedSince: since},
 			{Name: "test (2)", Status: "pending", QueuedSince: since},
 		}, []ActiveRun{holder}, waitsNow)
-		if len(waits) != 1 || waits[0].Kind != WaitConcurrency || waits[0].Holder == nil || waits[0].Holder.RunID != 812 {
+		// The queued entry has entered the group, so it is the one holding it.
+		if len(waits) != 1 || waits[0].Kind != WaitConcurrency || waits[0].Holder != nil || waits[0].Note != SameRun {
 			t.Fatalf("queued %v ago = %+v", waitsNow.Sub(since), waits)
 		}
+	}
+}
+
+func TestAJobOfTheRunItselfMayHoldTheGroup(t *testing.T) {
+	w := Parse(".github/workflows/deploy.yml", []byte(`on: push
+jobs:
+  first:
+    runs-on: ubuntu-latest
+    concurrency: deploy-${{ github.ref }}
+    steps: [{run: make}]
+  second:
+    runs-on: ubuntu-latest
+    concurrency: deploy-${{ github.ref }}
+    steps: [{run: make}]
+`))
+	run := WaitingRun{ID: 900, Status: "in_progress", Facts: mainFacts()}
+	_, waits := ExplainWaits(w, run, []WaitingJob{{Name: "first", Status: "in_progress"}, {Name: "second", Status: "pending"}}, nil, waitsNow)
+	if len(waits) != 1 || waits[0].JobID != "second" || waits[0].Holder != nil || waits[0].Note != SameRun {
+		t.Fatalf("a sibling holds = %+v", waits)
+	}
+	// Once the sibling finished, it holds nothing.
+	_, waits = ExplainWaits(w, run, []WaitingJob{{Name: "first", Status: "completed"}, {Name: "second", Status: "pending"}}, nil, waitsNow)
+	if len(waits) != 1 || waits[0].Note != NotHeld {
+		t.Fatalf("a finished sibling = %+v", waits)
 	}
 }

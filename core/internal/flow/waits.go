@@ -82,6 +82,8 @@ const (
 	NotHeld = "No run Runnir has read holds this group; it may be an older run or one of another workflow."
 	// ByExpression: a job's runs-on is an expression.
 	ByExpression = "Its runs-on is set by an expression, so Runnir cannot tell which runner it waits for."
+	// SameRun: another job of the run itself holds the group.
+	SameRun = "Another job of this run holds this group."
 )
 
 // ExplainWaits says why the run, and each job of the file whose run jobs
@@ -95,7 +97,7 @@ func ExplainWaits(w Workflow, run WaitingRun, jobs []WaitingJob, others []Active
 	var runWait *Wait
 	switch {
 	case run.Status == "pending" && w.Concurrency != "":
-		wait := held("", w.Concurrency, run, others)
+		wait := held("", w.Concurrency, run, others, nil)
 		runWait = &wait
 	case run.Status == "pending":
 		runWait = &Wait{Kind: WaitNotKnown, Note: "GitHub holds the run before it starts, yet the file at this commit has no concurrency group: " + differs}
@@ -107,16 +109,23 @@ func ExplainWaits(w Workflow, run WaitingRun, jobs []WaitingJob, others []Active
 		names[i] = j.Name
 	}
 	waiting := map[string][]WaitingJob{}
+	// The run itself, as a holder of its jobs' groups: a job that goes on
+	// may hold the group another job of the run, or entry of its matrix,
+	// waits for.
+	self := ActiveRun{ID: run.ID, File: w, Facts: run.Facts, Holding: []string{}}
 	for i, id := range RunJobNodes(w, names) {
 		if id != "" && (jobs[i].Status == "queued" || jobs[i].Status == "pending") {
 			waiting[id] = append(waiting[id], jobs[i])
+		}
+		if s := jobs[i].Status; id != "" && (s == "queued" || s == "waiting" || s == "in_progress") && !slices.Contains(self.Holding, id) {
+			self.Holding = append(self.Holding, id)
 		}
 	}
 	var out []Wait
 	for _, j := range w.Jobs {
 		var best *Wait
 		for _, job := range waiting[j.ID] {
-			if wait, ok := jobWait(j, job, run, others, now); ok && (best == nil || waitRank[wait.Kind] > waitRank[best.Kind]) {
+			if wait, ok := jobWait(j, job, run, others, &self, now); ok && (best == nil || waitRank[wait.Kind] > waitRank[best.Kind]) {
 				best = &wait
 			}
 		}
@@ -130,13 +139,13 @@ func ExplainWaits(w Workflow, run WaitingRun, jobs []WaitingJob, others []Active
 // waitRank orders the waits of one job's run jobs by how much they say.
 var waitRank = map[WaitKind]int{WaitNotKnown: 1, WaitSelfHosted: 2, WaitConcurrency: 3}
 
-func jobWait(j Job, job WaitingJob, run WaitingRun, others []ActiveRun, now time.Time) (Wait, bool) {
+func jobWait(j Job, job WaitingJob, run WaitingRun, others []ActiveRun, self *ActiveRun, now time.Time) (Wait, bool) {
 	if job.Status == "pending" {
 		if j.Concurrency == "" {
 			return Wait{JobID: j.ID, Kind: WaitNotKnown, QueuedSince: job.QueuedSince,
 				Note: "GitHub holds it before it starts, yet the file at this commit gives it no concurrency group: " + differs}, true
 		}
-		wait := held(j.ID, j.Concurrency, run, others)
+		wait := held(j.ID, j.Concurrency, run, others, self)
 		wait.QueuedSince = job.QueuedSince
 		return wait, true
 	}
@@ -157,10 +166,11 @@ func jobWait(j Job, job WaitingJob, run WaitingRun, others []ActiveRun, now time
 	return wait, true
 }
 
-// held is a wait for a concurrency group: the other run whose group, as
-// groups gives it, is the same (GitHub compares groups without regard to
-// case), or what Runnir lacks to tell.
-func held(jobID, group string, run WaitingRun, others []ActiveRun) Wait {
+// held is a wait for a concurrency group: a job of the run itself that
+// goes on (self, for a job's wait), else the other run that holds the same
+// group (GitHub compares groups without regard to case), or what Runnir
+// lacks to tell.
+func held(jobID, group string, run WaitingRun, others []ActiveRun, self *ActiveRun) Wait {
 	wait := Wait{JobID: jobID, Kind: WaitConcurrency, Group: group}
 	text := Interpolate(group, run.Facts.Context)
 	if !text.Known {
@@ -171,6 +181,14 @@ func held(jobID, group string, run WaitingRun, others []ActiveRun) Wait {
 		return wait
 	}
 	wait.Group = text.Value
+	if self != nil {
+		for _, g := range jobGroups(*self) {
+			if t := Interpolate(g, self.Facts.Context); t.Known && strings.EqualFold(t.Value, text.Value) {
+				wait.Note = SameRun
+				return wait
+			}
+		}
+	}
 	for _, o := range others {
 		if o.ID == run.ID {
 			continue
