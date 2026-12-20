@@ -94,7 +94,7 @@ func ExplainWaits(w Workflow, run WaitingRun, jobs []WaitingJob, others []Active
 	var runWait *Wait
 	switch {
 	case run.Status == "pending" && w.Concurrency != "":
-		wait := held("", w.Concurrency, run, others, func(o ActiveRun) []string { return []string{o.File.Concurrency} })
+		wait := held("", w.Concurrency, run, others)
 		runWait = &wait
 	case run.Status == "pending":
 		runWait = &Wait{Kind: WaitNotKnown, Note: "GitHub holds the run before it starts, yet the file at this commit has no concurrency group: " + differs}
@@ -128,7 +128,7 @@ func jobWait(j Job, job WaitingJob, run WaitingRun, others []ActiveRun, now time
 			return Wait{JobID: j.ID, Kind: WaitNotKnown, QueuedSince: job.QueuedSince,
 				Note: "GitHub holds it before it starts, yet the file at this commit gives it no concurrency group: " + differs}, true
 		}
-		wait := held(j.ID, j.Concurrency, run, others, jobGroups)
+		wait := held(j.ID, j.Concurrency, run, others)
 		wait.QueuedSince = job.QueuedSince
 		return wait, true
 	}
@@ -152,7 +152,7 @@ func jobWait(j Job, job WaitingJob, run WaitingRun, others []ActiveRun, now time
 // held is a wait for a concurrency group: the other run whose group, as
 // groups gives it, is the same (GitHub compares groups without regard to
 // case), or what Runnir lacks to tell.
-func held(jobID, group string, run WaitingRun, others []ActiveRun, groups func(ActiveRun) []string) Wait {
+func held(jobID, group string, run WaitingRun, others []ActiveRun) Wait {
 	wait := Wait{JobID: jobID, Kind: WaitConcurrency, Group: group}
 	text := Interpolate(group, run.Facts.Context)
 	if !text.Known {
@@ -167,7 +167,7 @@ func held(jobID, group string, run WaitingRun, others []ActiveRun, groups func(A
 		if o.ID == run.ID {
 			continue
 		}
-		for _, g := range groups(o) {
+		for _, g := range heldGroups(o) {
 			if g == "" {
 				continue
 			}
@@ -179,6 +179,13 @@ func held(jobID, group string, run WaitingRun, others []ActiveRun, groups func(A
 	}
 	wait.Note = NotHeld
 	return wait
+}
+
+// heldGroups are the groups another run holds: its workflow's, and those of
+// its jobs that go on. GitHub keeps one namespace for both levels, so a
+// workflow may wait for a job's group and a job for a workflow's.
+func heldGroups(o ActiveRun) []string {
+	return append([]string{o.File.Concurrency}, jobGroups(o)...)
 }
 
 // jobGroups are the job-level groups of a run's file that its jobs hold:
