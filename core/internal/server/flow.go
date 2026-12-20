@@ -140,9 +140,11 @@ func (s *service) GetFlow(ctx context.Context, request *corev1.GetFlowRequest) (
 			Why: lane.Why, ParseError: lane.ParseError,
 		}
 		for _, j := range lane.Jobs {
+			own, called := flow.JobPermissions(byPath[lane.Path], j.Job, byPath)
 			message.Jobs = append(message.Jobs, &corev1.FlowJob{
 				Id: j.ID, Name: j.Name, Needs: j.Needs, Column: int32(j.Column), Matrix: int32(j.Matrix), Environment: j.Environment,
 				Condition: j.Condition, Skipped: j.Skipped, Manual: j.Manual, ManualInputs: j.ManualInputs, Uses: j.Uses,
+				Permissions: jobPermissionsMessage(own, called),
 			})
 		}
 		if id, ok := ids[lane.Path]; ok {
