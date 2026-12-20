@@ -110,9 +110,33 @@ func (s *service) activeRuns(ctx context.Context, target githubRepo, read *runRe
 			continue
 		}
 		out = append(out, flow.ActiveRun{ID: r.ID, Number: r.RunNumber, Workflow: r.Name, Branch: r.Branch, File: file.workflow,
-			Facts: runFacts(r, read.repository, read.defaultBranch, nil, read.refs)})
+			Facts: runFacts(r, read.repository, read.defaultBranch, nil, read.refs), Holding: s.holdingJobs(ctx, target, r.ID, file.workflow)})
 	}
 	return out
+}
+
+// holdingJobs are the jobs of another run that hold their job-level group:
+// queued, waiting or in progress. Its jobs are read only when its file has
+// a job-level group; nil when it has none or they cannot be read.
+func (s *service) holdingJobs(ctx context.Context, target githubRepo, runID int64, w flow.Workflow) []string {
+	if !slices.ContainsFunc(w.Jobs, func(j flow.Job) bool { return j.Concurrency != "" }) {
+		return nil
+	}
+	jobs, err := target.account.Client.Jobs(ctx, target.owner, target.name, runID)
+	if err != nil {
+		return nil
+	}
+	names := make([]string, len(jobs))
+	for i, j := range jobs {
+		names[i] = j.Name
+	}
+	holding := []string{}
+	for i, id := range flow.RunJobNodes(w, names) {
+		if s := jobs[i].Status; id != "" && (s == "queued" || s == "waiting" || s == "in_progress") && !slices.Contains(holding, id) {
+			holding = append(holding, id)
+		}
+	}
+	return holding
 }
 
 // approvals are the waits of the jobs GitHub holds for an environment's

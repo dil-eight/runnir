@@ -96,6 +96,11 @@ func (f *fakeWaitsGitHub) handler(t *testing.T) http.HandlerFunc {
 			_, _ = w.Write([]byte(`{"total_count":6,"workflow_runs":[` + strings.Join(list, ",") + `]}`))
 		case path == "/repos/o/r/actions/runs/901/jobs":
 			_, _ = w.Write([]byte(jobs901))
+		case path == "/repos/o/r/actions/runs/812/jobs":
+			// 812 holds release; its build finished.
+			_, _ = w.Write([]byte(`{"total_count":2,"jobs":[
+{"id":11,"run_id":812,"run_attempt":1,"name":"build","status":"completed","conclusion":"success","started_at":"2026-01-01T00:00:00Z"},
+{"id":15,"run_id":812,"run_attempt":1,"name":"release","status":"in_progress","started_at":"2026-01-01T00:00:00Z"}]}`))
 		case strings.HasPrefix(path, "/repos/o/r/actions/runs/") && strings.HasSuffix(path, "/jobs"):
 			_, _ = w.Write([]byte(`{"total_count":0,"jobs":[]}`))
 		case path == "/repos/o/r/actions/runs/901/pending_deployments":
