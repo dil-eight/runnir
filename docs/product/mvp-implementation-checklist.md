@@ -157,7 +157,7 @@ From the [field research](../research/github-actions-pain-points.md) of 2026-10-
 | B51 | P1 / v0.1 | Say when Runnir was replaced on disk while it runs, and offer Quit and Reopen | B50 | The check against the disk, the notice in Import, Locate and opening a workspace, a refused bookmark told apart from a folder without access, the MCP refusal and Quit and Reopen covered by tests |
 | B52 | P1 / v0.1 | A disk image of each tagged app for downloads, next to the zip the updates read | B48, B50 | `scripts/make-dmg.sh` builds, signs, notarizes and staples it from the stapled app; the release workflow publishes it and the asset check covers it; refusal tests in CI; a test dmg accepted by Apple and Gatekeeper |
 
-Open decisions for these: the GitHub status check in B36 is off by default, switched on in Settings, and never used for Enterprise servers; B37 asks for "Deployments: read" only when the feature is first used.
+Open decisions for these: the GitHub status check in B36 is off by default, switched on in Settings, and never used for Enterprise servers; B37 makes "Deployments: read" a required permission, reported like "Pull requests: read" ([spec](../superpowers/specs/2026-12-20-what-is-deployed-design.md)).
 
 ## Dependencies And Open Decisions
 
