@@ -1,6 +1,7 @@
 package flow
 
 import (
+	"slices"
 	"strings"
 	"time"
 )
@@ -70,6 +71,10 @@ type ActiveRun struct {
 	Workflow, Branch string
 	File             Workflow
 	Facts            RunFacts
+	// Holding are the ids in File of its jobs that are queued, waiting or
+	// in progress: only they hold a job-level group. Nil when its jobs
+	// were not read; then it holds no job-level group Runnir can name.
+	Holding []string
 }
 
 const (
@@ -176,11 +181,13 @@ func held(jobID, group string, run WaitingRun, others []ActiveRun, groups func(A
 	return wait
 }
 
-// jobGroups are the job-level groups of a run's file.
+// jobGroups are the job-level groups of a run's file that its jobs hold:
+// a job that finished, was skipped or has not entered its group yet holds
+// nothing.
 func jobGroups(o ActiveRun) []string {
 	var out []string
 	for _, j := range o.File.Jobs {
-		if j.Concurrency != "" {
+		if j.Concurrency != "" && slices.Contains(o.Holding, j.ID) {
 			out = append(out, j.Concurrency)
 		}
 	}

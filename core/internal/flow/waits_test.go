@@ -125,7 +125,7 @@ func TestWhyARunWaits(t *testing.T) {
 func TestWhyJobsWait(t *testing.T) {
 	w := Parse(".github/workflows/deploy.yml", []byte(waitsFile))
 	run := WaitingRun{ID: 900, Status: "in_progress", Facts: mainFacts()}
-	holder := ActiveRun{ID: 812, Number: 812, Workflow: "Deploy", Branch: "main", File: w, Facts: mainFacts()}
+	holder := ActiveRun{ID: 812, Number: 812, Workflow: "Deploy", Branch: "main", File: w, Facts: mainFacts(), Holding: []string{"gpu"}}
 	recent, old := waitsNow.Add(-time.Minute), waitsNow.Add(-10*time.Minute)
 	_, waits := ExplainWaits(w, run, []WaitingJob{
 		{Name: "build", Status: "queued", QueuedSince: recent},
@@ -151,6 +151,22 @@ func TestWhyJobsWait(t *testing.T) {
 	}
 	if waits[0].JobID != "gpu" || waits[1].JobID != "big" || waits[2].JobID != "matrix" {
 		t.Fatalf("not in the file's order: %+v", waits)
+	}
+
+	// A run whose job of the group finished, or whose jobs were not read,
+	// holds nothing; the run whose job goes on does.
+	done := holder
+	done.Holding = []string{}
+	unread := holder
+	unread.ID, unread.Holding = 813, nil
+	running := holder
+	running.ID, running.Number = 814, 814
+	gpu := []WaitingJob{{Name: "gpu", Status: "pending", QueuedSince: recent}}
+	if _, waits := ExplainWaits(w, run, gpu, []ActiveRun{done, unread}, waitsNow); len(waits) != 1 || waits[0].Holder != nil || waits[0].Note != NotHeld {
+		t.Fatalf("finished or unread holder = %+v", waits)
+	}
+	if _, waits := ExplainWaits(w, run, gpu, []ActiveRun{done, unread, running}, waitsNow); len(waits) != 1 || waits[0].Holder == nil || waits[0].Holder.RunID != 814 {
+		t.Fatalf("the run whose job goes on = %+v", waits)
 	}
 
 	// A hosted job queued long is not known, with nothing to add.
