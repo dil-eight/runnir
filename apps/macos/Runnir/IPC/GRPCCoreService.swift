@@ -996,6 +996,47 @@ struct GRPCCoreService: CoreServicing {
                               branches: response.branches, tags: response.tags)
     }
 
+    func listDeployments(target: CoreGitHubTarget) async throws -> CoreDeployments {
+        let response = try await call {
+            try await client.listDeployments(.with { $0.target(target) }, options: Self.options(Self.callTimeout))
+        }
+        return CoreDeployments(access: Self.map(response.status),
+                               environments: response.environments.map {
+                                   CoreEnvironmentDeployment(name: $0.name, latest: $0.hasLatest ? Self.deployment($0.latest) : nil)
+                               },
+                               moreEnvironments: response.moreEnvironments)
+    }
+
+    func listEnvironmentDeployments(target: CoreGitHubTarget, environment: String, page: Int) async throws -> CoreDeploymentPage {
+        let response = try await call {
+            try await client.listEnvironmentDeployments(.with {
+                $0.target(target)
+                $0.environment = environment
+                $0.page = Int32(clamping: page)
+            }, options: Self.options(Self.callTimeout))
+        }
+        return CoreDeploymentPage(access: Self.map(response.status), deployments: response.deployments.map(Self.deployment),
+                                  more: response.more)
+    }
+
+    static func deployment(_ message: Runnir_Core_V1_Deployment) -> CoreDeployment {
+        let state: CoreDeploymentState = switch message.state {
+        case .success: .success
+        case .failure: .failure
+        case .error: .error
+        case .inProgress: .inProgress
+        case .queued: .queued
+        case .pending: .pending
+        case .inactive: .inactive
+        default: .unknown
+        }
+        return CoreDeployment(id: message.id, sha: message.sha, ref: message.ref, creator: message.creator,
+                              createdAt: message.hasCreatedAt ? message.createdAt.date : nil, state: state,
+                              stateAt: message.hasStateAt ? message.stateAt.date : nil, description: message.description_p,
+                              runID: message.runID > 0 ? message.runID : nil, url: webURL(message.url),
+                              runURL: message.runID > 0 ? webURL(message.runURL) : nil)
+    }
+
     func describeWorkflowDispatch(target: CoreGitHubTarget, workflowPath: String, ref: String) async throws -> CoreDispatchDefinition {
         let response = try await call {
             try await client.describeWorkflowDispatch(.with {
@@ -1640,5 +1681,7 @@ extension Runnir_Core_V1_ListGitHubWorkflowsRequest: GitHubTargetRequest {}
 extension Runnir_Core_V1_GetGitHubRepositoryRequest: GitHubTargetRequest {}
 extension Runnir_Core_V1_ListWorkflowRunsRequest: GitHubTargetRequest {}
 extension Runnir_Core_V1_ListGitHubRefsRequest: GitHubTargetRequest {}
+extension Runnir_Core_V1_ListDeploymentsRequest: GitHubTargetRequest {}
+extension Runnir_Core_V1_ListEnvironmentDeploymentsRequest: GitHubTargetRequest {}
 extension Runnir_Core_V1_DescribeWorkflowDispatchRequest: GitHubTargetRequest {}
 extension Runnir_Core_V1_PrepareWorkflowDispatchRequest: GitHubTargetRequest {}

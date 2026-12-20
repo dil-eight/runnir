@@ -22,6 +22,12 @@ final class FakeCore: CoreServicing, @unchecked Sendable {
     private var continuations: [AsyncThrowingStream<CoreEvent, any Error>.Continuation] = []
     private var _serverCredentialCalls: [(token: String?, server: String)] = []
     private var runsResults: [String: CoreGitHubResult<CoreWorkflowRun>] = [:]
+    private var deploymentsResult = CoreDeployments(access: .ok, environments: [], moreEnvironments: false)
+    private var deploymentPages: [Int: CoreDeploymentPage] = [:]
+    private var _deploymentPageCalls: [String] = []
+    var deploymentPageCalls: [String] { lock.withLock { _deploymentPageCalls } }
+    func setDeployments(_ result: CoreDeployments) { lock.withLock { deploymentsResult = result } }
+    func setDeploymentPage(_ page: CoreDeploymentPage, page number: Int) { lock.withLock { deploymentPages[number] = page } }
     private var _runsCalls: [String] = []
     private var jobsResult = CoreGitHubResult<CoreRunJob>(access: .ok, items: [])
     var runsCalls: [String] { lock.withLock { _runsCalls } }
@@ -149,6 +155,17 @@ final class FakeCore: CoreServicing, @unchecked Sendable {
         lock.withLock { _dispatchTargets.append(Self.key(target)) }
         return 
         CoreGitHubRefs(access: .ok, defaultBranch: "main", branches: ["main", "feature"], tags: ["v1.0"])
+    }
+
+    func listDeployments(target: CoreGitHubTarget) async throws -> CoreDeployments {
+        lock.withLock { deploymentsResult }
+    }
+
+    func listEnvironmentDeployments(target: CoreGitHubTarget, environment: String, page: Int) async throws -> CoreDeploymentPage {
+        lock.withLock {
+            _deploymentPageCalls.append("\(environment)#\(page)")
+            return deploymentPages[page] ?? CoreDeploymentPage(access: .ok, deployments: [], more: false)
+        }
     }
     func describeWorkflowDispatch(target: CoreGitHubTarget, workflowPath: String, ref: String) async throws -> CoreDispatchDefinition {
         lock.withLock {

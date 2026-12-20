@@ -619,6 +619,18 @@ final class CoreHub {
             ?? CoreGitHubRefs(access: .unavailable, defaultBranch: "", branches: [], tags: [])
     }
 
+    /// The workspace repository's environments with their latest deployments.
+    func deployments(workspaceID: UUID) async -> CoreDeployments {
+        await ask(.workspace(workspaceID)) { try await $0.listDeployments(target: $1) }
+            ?? CoreDeployments(access: .unavailable, environments: [], moreEnvironments: false)
+    }
+
+    /// One page (from 1) of an environment's deployments.
+    func environmentDeployments(workspaceID: UUID, environment: String, page: Int) async -> CoreDeploymentPage {
+        await ask(.workspace(workspaceID)) { try await $0.listEnvironmentDeployments(target: $1, environment: environment, page: page) }
+            ?? CoreDeploymentPage(access: .unavailable, deployments: [], more: false)
+    }
+
     func describeDispatch(workspaceID: UUID, workflowPath: String, ref: String) async -> CoreDispatchDefinition {
         await describeDispatch(target: .workspace(workspaceID), workflowPath: workflowPath, ref: ref)
     }

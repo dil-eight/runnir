@@ -77,6 +77,8 @@ private struct FakeService: CoreServicing {
     func flow(repositoryID: String, scenario: CoreScenario?) async throws -> CoreFlow { throw CoreServiceError.unavailable }
     func gitHubRepository(target: CoreGitHubTarget) async throws -> CoreGitHubRepository { .failed(.ok) }
     func listGitHubRefs(target: CoreGitHubTarget) async throws -> CoreGitHubRefs { CoreGitHubRefs(access: .ok, defaultBranch: "main", branches: ["main"], tags: []) }
+    func listDeployments(target: CoreGitHubTarget) async throws -> CoreDeployments { throw CoreServiceError.unavailable }
+    func listEnvironmentDeployments(target: CoreGitHubTarget, environment: String, page: Int) async throws -> CoreDeploymentPage { throw CoreServiceError.unavailable }
     func describeWorkflowDispatch(target: CoreGitHubTarget, workflowPath: String, ref: String) async throws -> CoreDispatchDefinition {
         CoreDispatchDefinition(access: .ok, dispatchable: false, inputs: [], parseError: nil)
     }
