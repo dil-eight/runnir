@@ -867,7 +867,8 @@ struct GRPCCoreService: CoreServicing {
                     jobs: lane.jobs.map {
                         CoreFlowJob(id: $0.id, name: $0.name, needs: $0.needs, column: Int($0.column), matrix: Int($0.matrix),
                                     environment: $0.environment, condition: $0.condition, skipped: $0.skipped, manual: $0.manual,
-                                    manualInputs: $0.manualInputs, uses: $0.uses)
+                                    manualInputs: $0.manualInputs, uses: $0.uses,
+                                    permissions: $0.hasPermissions ? Self.permissions($0.permissions) : nil)
                     },
                     run: lane.hasRun ? Self.map(lane.run) : nil, statusesFrom: lane.statusesFrom, parseError: lane.parseError)
             },
@@ -1017,6 +1018,35 @@ struct GRPCCoreService: CoreServicing {
         }
         return CoreDeploymentPage(access: Self.map(response.status), deployments: response.deployments.map(Self.deployment),
                                   more: response.more)
+    }
+
+    static func permissions(_ message: Runnir_Core_V1_JobPermissions) -> CoreJobPermissions {
+        func level(_ level: Runnir_Core_V1_PermissionLevel) -> CoreJobPermissions.Level {
+            switch level {
+            case .read: .read
+            case .write: .write
+            default: .none
+            }
+        }
+        let source: CoreJobPermissions.Source = switch message.source {
+        case .job: .job
+        case .workflow: .workflow
+        case .unknown: .unknown
+        default: .repositoryDefault
+        }
+        let scopes = message.scopes.map { CoreJobPermissions.Scope(scope: $0.scope, level: level($0.level)) }
+        guard message.hasCalled else { return CoreJobPermissions(source: source, scopes: scopes, all: message.all, called: nil) }
+        let state: CoreJobPermissions.CalledState = switch message.called.state {
+        case .read: .read
+        case .remote: .remote
+        case .unreadable: .unreadable
+        default: .callerUnknown
+        }
+        let called = CoreJobPermissions.Called(
+            state: state,
+            asked: message.called.asked.map { CoreJobPermissions.Scope(scope: $0.scope, level: level($0.level)) },
+            missing: message.called.missing.map { CoreJobPermissions.Missing(scope: $0.scope, asked: level($0.asked), given: level($0.given)) })
+        return CoreJobPermissions(source: source, scopes: scopes, all: message.all, called: called)
     }
 
     static func deployment(_ message: Runnir_Core_V1_Deployment) -> CoreDeployment {
