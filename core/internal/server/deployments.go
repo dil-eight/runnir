@@ -63,9 +63,12 @@ func (c *answerCache[T]) put(key string, answer T, now time.Time) {
 	c.entries[key] = cachedAnswer[T]{answer: answer, read: now}
 }
 
-// deploymentKey names a repository on its server for the caches.
+// deploymentKey names a repository on its server, and the credential's
+// generation, for the caches: an answer read with one token is never given
+// after a sign-out or a change of token.
 func deploymentKey(target githubRepo) string {
-	return target.account.Server.ID + "|" + strings.ToLower(target.owner+"/"+target.name)
+	return target.account.Server.ID + "|" + strconv.FormatUint(target.account.Credential.Generation(), 10) + "|" +
+		strings.ToLower(target.owner+"/"+target.name)
 }
 
 // ListDeployments lists the repository's environments with the latest

@@ -66,6 +66,9 @@ final class DeploymentsModel {
     private(set) var historyPhase: Phase = .loaded
     private(set) var moreHistory = false
     @ObservationIgnored private var nextPage = 1
+    /// Counts openings and closings of a history: an answer read for an
+    /// earlier one is dropped, even for an environment of the same name.
+    @ObservationIgnored private var opening = 0
     @ObservationIgnored private let read: () async -> CoreDeployments
     @ObservationIgnored private let readPage: (String, Int) async -> CoreDeploymentPage
 
@@ -89,6 +92,7 @@ final class DeploymentsModel {
 
     /// Opens an environment's history at its first page.
     func open(_ environment: String) async {
+        opening += 1
         selected = environment
         history = []
         moreHistory = false
@@ -97,6 +101,7 @@ final class DeploymentsModel {
     }
 
     func close() {
+        opening += 1
         selected = nil
         history = []
         moreHistory = false
@@ -108,9 +113,10 @@ final class DeploymentsModel {
     /// by the next call.
     func loadMore() async {
         guard let environment = selected else { return }
+        let asked = opening
         historyPhase = .loading
         let page = await readPage(environment, nextPage)
-        guard selected == environment else { return }
+        guard opening == asked else { return }
         guard page.access == .ok else {
             historyPhase = .failed(page.access)
             return
