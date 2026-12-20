@@ -276,3 +276,15 @@ func TestTheStatusPageIsNeverAskedForAnEnterpriseServer(t *testing.T) {
 		t.Fatal("an Enterprise server never asks")
 	}
 }
+
+func TestAnApprovalIsTheWaitOfAJobWhoseOtherEntryWaitsForARunner(t *testing.T) {
+	found := []*corev1.JobWait{
+		{JobId: "deploy", Kind: corev1.WaitKind_WAIT_KIND_SELF_HOSTED},
+		{JobId: "gpu", Kind: corev1.WaitKind_WAIT_KIND_SELF_HOSTED},
+	}
+	approvals := []*corev1.JobWait{{JobId: "deploy", Kind: corev1.WaitKind_WAIT_KIND_APPROVAL}}
+	got := mergeWaits(found, approvals)
+	if len(got) != 2 || got[0].JobId != "gpu" || got[1].JobId != "deploy" || got[1].Kind != corev1.WaitKind_WAIT_KIND_APPROVAL {
+		t.Fatalf("waits = %v", got)
+	}
+}

@@ -51,11 +51,11 @@ func (s *service) explainWaits(ctx context.Context, request *corev1.GetRunWorkfl
 		others = s.activeRuns(ctx, target, read)
 	}
 	runWait, waits := flow.ExplainWaits(file.workflow, run, jobs, others, time.Now())
-	var out []*corev1.JobWait
+	var found []*corev1.JobWait
 	for _, w := range waits {
-		out = append(out, jobWaitMessage(w))
+		found = append(found, jobWaitMessage(w))
 	}
-	out = append(out, s.approvals(ctx, target, file.workflow, read)...)
+	out := mergeWaits(found, s.approvals(ctx, target, file.workflow, read))
 	var line *corev1.RunWait
 	if runWait != nil {
 		line = runWaitMessage(*runWait)
@@ -67,6 +67,19 @@ func (s *service) explainWaits(ctx context.Context, request *corev1.GetRunWorkfl
 		}
 	}
 	return line, out
+}
+
+// mergeWaits keeps one wait a job: a job whose matrix entries wait for an
+// environment's approval tells that, the wait the user can act on, in
+// place of what another entry of it waits for.
+func mergeWaits(found, approvals []*corev1.JobWait) []*corev1.JobWait {
+	out := make([]*corev1.JobWait, 0, len(found)+len(approvals))
+	for _, w := range found {
+		if !slices.ContainsFunc(approvals, func(a *corev1.JobWait) bool { return a.JobId == w.JobId }) {
+			out = append(out, w)
+		}
+	}
+	return append(out, approvals...)
 }
 
 // wantsStatus: the user turned the check on and the server is github.com;
