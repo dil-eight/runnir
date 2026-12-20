@@ -38,7 +38,6 @@ struct DeploymentsView: View {
     // MARK: Environments
 
     @ViewBuilder private var environments: some View {
-        Text("Deployments").font(.system(size: 17, weight: .semibold))
         switch model.phase {
         case .loading:
             ProgressView().controlSize(.small)
@@ -77,7 +76,7 @@ struct DeploymentsView: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(environment.name).font(.system(size: 13, weight: .medium))
-                        Text(environment.latest.map(summary) ?? "Nothing deployed yet")
+                        Text(environment.latest.map { summary($0) } ?? "Nothing deployed yet")
                             .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                     }
                     Spacer(minLength: 0)
@@ -124,7 +123,7 @@ struct DeploymentsView: View {
             RunOutcomeIcon(outcome: DeploymentText.outcome(deployment.state))
             VStack(alignment: .leading, spacing: 3) {
                 Text(DeploymentText.commit(deployment)).font(.system(size: 13, weight: .medium, design: .monospaced))
-                Text(summary(deployment)).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
+                Text(summary(deployment, commit: false)).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 if !deployment.description.isEmpty {
                     Text(deployment.description).font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
@@ -137,9 +136,11 @@ struct DeploymentsView: View {
 
     // MARK: Parts
 
-    /// "Deployed · abc1234 · main · by octocat · 5 minutes ago"
-    private func summary(_ deployment: CoreDeployment) -> String {
-        var parts = [DeploymentText.label(deployment.state), DeploymentText.commit(deployment)]
+    /// "Deployed · abc1234 · main · by octocat · 5 minutes ago"; without the
+    /// commit where the row already shows it.
+    private func summary(_ deployment: CoreDeployment, commit: Bool = true) -> String {
+        var parts = [DeploymentText.label(deployment.state)]
+        if commit { parts.append(DeploymentText.commit(deployment)) }
         if !deployment.creator.isEmpty { parts.append("by \(deployment.creator)") }
         if let date = deployment.stateAt ?? deployment.createdAt { parts.append(date.formatted(.relative(presentation: .named))) }
         return parts.joined(separator: " · ")
