@@ -188,7 +188,7 @@ func TestTokenSetupFollowsTheServerVersion(t *testing.T) {
 	version = `{"installed_version":"3.21.0"}`
 	current, err := client.GetGitHubTokenSetup(ctx, &corev1.GetGitHubTokenSetupRequest{Server: server})
 	if err != nil || current.Kind != corev1.GithubCredentialKind_GITHUB_CREDENTIAL_KIND_FINE_GRAINED ||
-		!strings.Contains(current.Url, "/settings/personal-access-tokens/new?name=Runnir") || len(current.Requirements) != 3 {
+		!strings.Contains(current.Url, "/settings/personal-access-tokens/new?name=Runnir") || len(current.Requirements) != 4 {
 		t.Fatalf("3.21 = %v, %v", current, err)
 	}
 	dotcom, err := client.GetGitHubTokenSetup(ctx, &corev1.GetGitHubTokenSetupRequest{})

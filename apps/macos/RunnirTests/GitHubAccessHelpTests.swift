@@ -207,7 +207,7 @@ struct GitHubTokenSetupTests {
     }
 
     @Test func everyKeyTheCoreSendsHasATranslatableText() {
-        for key in ["actions", "contents", "pull_requests", "repo"] {
+        for key in ["actions", "contents", "pull_requests", "deployments", "repo"] {
             let requirement = CoreGitHubRequirement(key: key, title: key, access: .read, why: "core why", breaks: "core breaks")
             #expect(GitHubRequirementText.why(requirement) != "core why", "\(key) why")
             #expect(GitHubRequirementText.breaks(requirement) != "core breaks", "\(key) breaks")

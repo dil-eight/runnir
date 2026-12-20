@@ -215,7 +215,7 @@ func TestPullRequestsOverGRPC(t *testing.T) {
 			_, _ = w.Write([]byte(`{"workflow_runs":[{"id":1,"workflow_id":9,"status":"in_progress","html_url":"https://github.com/o/r/actions/runs/1"}]}`))
 		case r.URL.Path == "/user/installations":
 			_, _ = w.Write([]byte(`{"total_count":2,"installations":[
-				{"id":1,"account":{"login":"me","type":"User"},"repository_selection":"all","permissions":{"actions":"write","contents":"read","metadata":"read","pull_requests":"read"}},
+				{"id":1,"account":{"login":"me","type":"User"},"repository_selection":"all","permissions":{"actions":"write","contents":"read","deployments":"read","metadata":"read","pull_requests":"read"}},
 				{"id":2,"account":{"login":"team","type":"Organization"},"repository_selection":"all","html_url":"https://github.com/organizations/team/settings/installations/2","permissions":{"actions":"write","contents":"read","metadata":"read"}}]}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
