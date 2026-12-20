@@ -119,7 +119,7 @@ struct ThemeTokenTests {
 
 struct DesktopStateTests {
     @Test func sidebarMatchesPenWithoutRemovingLegacyDestinations() {
-        #expect(AppSection.sidebarSections == [.dashboard, .workflows, .runs, .secrets, .workspace])
+        #expect(AppSection.sidebarSections == [.dashboard, .workflows, .runs, .deployments, .secrets, .workspace])
         #expect(AppSection.dashboard.title == "Overview")
         #expect(AppSection.secrets.title == "Secrets and Variables")
         #expect(AppSection.allCases.contains(.repositories))

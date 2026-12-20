@@ -1348,6 +1348,15 @@ struct DesktopWorkspaceView: View {
             } else {
                 coreUnavailable
             }
+        case .deployments:
+            if let session, let hub = desktop.core {
+                DeploymentsView(session: session, hub: hub, github: desktop.github, showRun: { id in
+                    state.selectedRunID = id
+                    state.selectedSection = .runs
+                })
+            } else {
+                coreUnavailable
+            }
         case .runs:
             if let session, let hub = desktop.core {
                 WorkspaceRunsView(session: session, hub: hub, github: desktop.github,

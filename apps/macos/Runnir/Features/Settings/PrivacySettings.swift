@@ -225,6 +225,7 @@ extension AppSection {
         case .dashboard: .screenOverviewPage
         case .workflows: .screenWorkflowsList
         case .runs: .screenRunsList
+        case .deployments: .screenDeploymentsList
         case .secrets: .screenSecretsValues
         case .workspace: workspaceTab.usageEvent
         case .repositories, .artifacts: nil
