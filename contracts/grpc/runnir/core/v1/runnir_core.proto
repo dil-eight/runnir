@@ -234,6 +234,12 @@ service RunnirCore {
   // job may run in any of them. GitHub out of reach leaves its own out.
   // NOT_FOUND for an unknown repository.
   rpc ListEnvironments(ListEnvironmentsRequest) returns (ListEnvironmentsResponse);
+  // Each environment of the repository on GitHub, in GitHub's order (at
+  // most 30), with its latest deployment. Read when asked, kept in memory
+  // for a minute.
+  rpc ListDeployments(ListDeploymentsRequest) returns (ListDeploymentsResponse);
+  // One environment's deployments, newest first, 30 a page.
+  rpc ListEnvironmentDeployments(ListEnvironmentDeploymentsRequest) returns (ListEnvironmentDeploymentsResponse);
   // The calls MCP clients make through McpBridge, for the app to answer
   // (docs/superpowers/specs/2026-11-08-mcp-value-sets-design.md). One
   // subscriber at a time; a new one replaces the previous. Secret values
@@ -2494,6 +2500,78 @@ message ListEnvironmentsResponse {
   repeated string names = 1;
 }
 
+message ListDeploymentsRequest {
+  string repository_id = 1;
+  // "owner/name" on the server github_server names, used instead of
+  // repository_id for a repository without a local clone.
+  string github_repository = 2;
+  // Server id for github_repository; empty is github.com.
+  string github_server = 3;
+}
+
+message ListDeploymentsResponse {
+  GitHubStatus status = 1;
+  repeated EnvironmentDeployment environments = 2;
+  // GitHub has more than the environments listed.
+  bool more_environments = 3;
+}
+
+message EnvironmentDeployment {
+  string name = 1;
+  // Unset when nothing was deployed to it.
+  Deployment latest = 2;
+}
+
+message ListEnvironmentDeploymentsRequest {
+  string repository_id = 1;
+  string github_repository = 2;
+  string github_server = 3;
+  string environment = 4;
+  // From 1; 0 is 1.
+  int32 page = 5;
+}
+
+message ListEnvironmentDeploymentsResponse {
+  GitHubStatus status = 1;
+  repeated Deployment deployments = 2;
+  // The page was full: the next one may hold more.
+  bool more = 3;
+}
+
+// The latest status of a deployment, as GitHub names it.
+enum DeploymentState {
+  // GitHub has no status for it.
+  DEPLOYMENT_STATE_UNSPECIFIED = 0;
+  DEPLOYMENT_STATE_SUCCESS = 1;
+  DEPLOYMENT_STATE_FAILURE = 2;
+  DEPLOYMENT_STATE_ERROR = 3;
+  DEPLOYMENT_STATE_IN_PROGRESS = 4;
+  DEPLOYMENT_STATE_QUEUED = 5;
+  DEPLOYMENT_STATE_PENDING = 6;
+  // A newer deployment to the environment replaced it.
+  DEPLOYMENT_STATE_INACTIVE = 7;
+}
+
+message Deployment {
+  int64 id = 1;
+  string sha = 2;
+  string ref = 3;
+  // Login of who created it; empty when GitHub has none.
+  string creator = 4;
+  google.protobuf.Timestamp created_at = 5;
+  DeploymentState state = 6;
+  // When the latest status was set.
+  google.protobuf.Timestamp state_at = 7;
+  string description = 8;
+  // The run the latest status links to on this repository's server; 0 when
+  // it links to none.
+  int64 run_id = 9;
+  // The environment's address the latest status gives; may be empty.
+  string url = 10;
+  // The run's page on GitHub when run_id is set.
+  string run_url = 11;
+}
+
 enum AnalyticsLevel {
   ANALYTICS_LEVEL_UNSPECIFIED = 0;
   // Nothing is counted or sent.
@@ -2610,6 +2688,8 @@ enum UsageEvent {
   USAGE_EVENT_ASYNC_CI_DETECTED_DRONE = 62;
   USAGE_EVENT_ASYNC_CI_DETECTED_BUILDKITE = 63;
   USAGE_EVENT_ASYNC_CI_DETECTED_TEAMCITY = 64;
+  // B37: the Deployments section.
+  USAGE_EVENT_SCREEN_DEPLOYMENTS_LIST = 65;
 }
 
 // Another CI system a repository without GitHub Actions workflows uses,
