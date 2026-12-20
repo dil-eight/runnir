@@ -32,9 +32,9 @@ struct DeploymentsView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // A new sign-in or token reads again, so Connect GitHub ends on the
-        // deployments rather than on the notice it was asked from.
-        .task(id: hub.credentialGeneration) { await model.reload() }
+        // The repository opening in the Core (a restored window) and a new
+        // sign-in or token read again, so neither ends on a stale notice.
+        .task(id: "\(session.phase == .ready)|\(session.coreID ?? "")|\(hub.credentialGeneration)") { await model.reload() }
     }
 
     // MARK: Environments
