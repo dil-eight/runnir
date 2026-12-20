@@ -82,7 +82,9 @@ type Text struct {
 // Interpolate replaces each ${{ }} in text with its value for the context,
 // as GitHub makes a concurrency group: null is empty, a number has no
 // trailing zeros. An expression that reads what the context does not
-// have, or that Runnir cannot read, leaves the text not known.
+// have, or that Runnir cannot read, leaves the text not known, even when
+// the rest decides it: `inputs.env || github.ref` is true whatever the
+// input holds, but its value is the input's when it has one.
 func Interpolate(text string, ctx Context) Text {
 	out := Text{Known: true}
 	var b strings.Builder
@@ -115,7 +117,7 @@ func Interpolate(text string, ctx Context) Text {
 				out.Unsupported = append(out.Unsupported, u)
 			}
 		}
-		if p.failed || p.pos != len(p.tokens) || v.unknown {
+		if p.failed || p.pos != len(p.tokens) || v.unknown || len(p.unknown) > 0 || len(p.unsupported) > 0 {
 			out.Known = false
 		} else {
 			b.WriteString(str(v.value))

@@ -54,7 +54,7 @@ func TestConcurrencyAndRunsOnAreRead(t *testing.T) {
 }
 
 func TestAGroupIsMadeFromTheRunsFacts(t *testing.T) {
-	ctx := Context{"github.workflow": "Deploy", "github.ref": "refs/heads/main", "github.event.pull_request.number": float64(12)}
+	ctx := Context{"github.workflow": "Deploy", "github.ref": "refs/heads/main", "github.head_ref": "", "github.event.pull_request.number": float64(12)}
 	if got := Interpolate("${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}", ctx); !got.Known || got.Value != "Deploy-12" {
 		t.Fatalf("group = %+v", got)
 	}
@@ -64,6 +64,10 @@ func TestAGroupIsMadeFromTheRunsFacts(t *testing.T) {
 	got := Interpolate("deploy-${{ inputs.env }}-${{ vars.REGION }}", ctx)
 	if got.Known || strings.Join(got.Unknown, ",") != "inputs.env,vars.REGION" {
 		t.Fatalf("unknown = %+v", got)
+	}
+	// The ref decides that the expression is true, not which value it has.
+	if got := Interpolate("deploy-${{ inputs.env || github.ref }}", ctx); got.Known || strings.Join(got.Unknown, ",") != "inputs.env" {
+		t.Fatalf("an unknown operand leaves the value unknown: %+v", got)
 	}
 	if got := Interpolate("plain", nil); !got.Known || got.Value != "plain" {
 		t.Fatalf("plain = %+v", got)
