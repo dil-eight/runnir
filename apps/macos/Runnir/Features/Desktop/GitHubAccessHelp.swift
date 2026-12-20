@@ -17,14 +17,21 @@ struct GitHubAccessHelp: Equatable, Identifiable {
         case run
         /// Cancel or re-run a run.
         case change
+        /// See what is deployed in each environment.
+        case deployments
 
         var phrase: String {
             switch self {
             case .read: "see workflows and runs"
             case .run: "start workflows"
             case .change: "cancel or re-run runs"
+            case .deployments: "see what is deployed"
             }
         }
+
+        /// Whether it changes something on GitHub, which needs write access
+        /// to the repository and Actions write.
+        var writes: Bool { self == .run || self == .change }
     }
 
     enum Fix: Equatable {
@@ -104,16 +111,16 @@ struct GitHubAccessHelp: Equatable, Identifiable {
                                     fix: .giveAccess(installationURL))
         case .permissionMissing:
             if let blocker = installationBlocker(details?.installation, purpose: purpose, refused: true) { return blocker }
-            if purpose != .read, details?.canPush == false { return noWriteAccess(name, purpose: purpose) }
+            if purpose.writes, details?.canPush == false { return noWriteAccess(name, purpose: purpose) }
             return GitHubAccessHelp(title: "GitHub did not allow this",
                                     message: "Runnir Desktop or your GitHub account lacks a permission to \(purpose.phrase) in \(name). Check the app's permissions on GitHub, or ask a maintainer of \(name) for access.",
                                     fix: .reviewPermissions(details?.installation?.htmlURL ?? installationURL))
         case .rateLimited(let until):
             let when = until.map { " after \($0.formatted(date: .omitted, time: .shortened))" } ?? " in a moment"
-            let shown = purpose == .read ? "What is shown is from the last read. " : "Nothing was sent. "
+            let shown = !purpose.writes ? "What is shown is from the last read. " : "Nothing was sent. "
             return GitHubAccessHelp(title: "GitHub is limiting requests", message: "\(shown)Try again\(when).", fix: .retry)
         case .unavailable:
-            let shown = purpose == .read ? "What is shown is from the last read. " : "Nothing was sent. "
+            let shown = !purpose.writes ? "What is shown is from the last read. " : "Nothing was sent. "
             return GitHubAccessHelp(title: "GitHub could not be reached", message: "\(shown)Check the connection and try again.", fix: .retry)
         }
     }
@@ -173,7 +180,7 @@ struct GitHubAccessHelp: Equatable, Identifiable {
                 : "For private repositories the token needs the repo scope; an organization that uses single sign-on also needs the token authorized for it."
             return GitHubAccessHelp(title: "This token can't see \(name)", message: message, fix: .editToken(settings))
         case .permissionMissing:
-            if purpose != .read, details?.canPush == false { return noWriteAccess(name, purpose: purpose) }
+            if purpose.writes, details?.canPush == false { return noWriteAccess(name, purpose: purpose) }
             // The rights themselves are the Core's list; the token form that
             // asks for all of them is the Create Token button.
             let message = "To \(purpose.phrase) in \(name), the token lacks a permission Runnir needs. Sign out, then connect again with a new token: Create Token on GitHub opens a form with every permission filled in."
@@ -193,7 +200,7 @@ struct GitHubAccessHelp: Equatable, Identifiable {
     static func blocker(for purpose: Purpose, repository: String, details: CoreGitHubRepository?) -> GitHubAccessHelp? {
         guard let details, details.access == .ok else { return nil }
         if let blocker = installationBlocker(details.installation, purpose: purpose, refused: false) { return blocker }
-        if purpose != .read, !details.canPush { return noWriteAccess(repository, purpose: purpose) }
+        if purpose.writes, !details.canPush { return noWriteAccess(repository, purpose: purpose) }
         return nil
     }
 
@@ -202,7 +209,7 @@ struct GitHubAccessHelp: Equatable, Identifiable {
     static func blocker(for purpose: Purpose, repository: CoreGitHubAccountRepository,
                         installation: CoreGitHubInstallation?) -> GitHubAccessHelp? {
         if let blocker = installationBlocker(installation, purpose: purpose, refused: false) { return blocker }
-        if purpose != .read, !repository.canPush { return noWriteAccess(repository.fullName, purpose: purpose) }
+        if purpose.writes, !repository.canPush { return noWriteAccess(repository.fullName, purpose: purpose) }
         return nil
     }
 
@@ -219,7 +226,7 @@ struct GitHubAccessHelp: Equatable, Identifiable {
                                     fix: .reviewPermissions(installation.htmlURL ?? installationURL))
         }
         guard !installation.missingPermissions.isEmpty else { return nil }
-        let needed = refused || (purpose != .read && installation.missingPermissions.contains { $0.hasPrefix("actions") })
+        let needed = refused || (purpose.writes && installation.missingPermissions.contains { $0.hasPrefix("actions") })
         return needed ? pendingPermissions(installation, purpose: purpose) : nil
     }
 
