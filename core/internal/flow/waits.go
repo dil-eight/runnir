@@ -89,7 +89,8 @@ const (
 // host, or a wait longer than LongQueue Runnir cannot explain. A wait for
 // approval is GitHub's to say and is left out, as are jobs that started and
 // jobs no job of the file claims. The jobs' waits come in the file's order,
-// one a job: that of its first run job that waits.
+// one a job: of its run jobs that wait (a matrix has several), the one that
+// says most, a concurrency group before a runner before not known.
 func ExplainWaits(w Workflow, run WaitingRun, jobs []WaitingJob, others []ActiveRun, now time.Time) (*Wait, []Wait) {
 	var runWait *Wait
 	switch {
@@ -105,22 +106,29 @@ func ExplainWaits(w Workflow, run WaitingRun, jobs []WaitingJob, others []Active
 	for i, j := range jobs {
 		names[i] = j.Name
 	}
-	first := map[string]WaitingJob{}
+	waiting := map[string][]WaitingJob{}
 	for i, id := range RunJobNodes(w, names) {
-		if _, seen := first[id]; id != "" && !seen && (jobs[i].Status == "queued" || jobs[i].Status == "pending") {
-			first[id] = jobs[i]
+		if id != "" && (jobs[i].Status == "queued" || jobs[i].Status == "pending") {
+			waiting[id] = append(waiting[id], jobs[i])
 		}
 	}
 	var out []Wait
 	for _, j := range w.Jobs {
-		if job, ok := first[j.ID]; ok {
-			if wait, ok := jobWait(j, job, run, others, now); ok {
-				out = append(out, wait)
+		var best *Wait
+		for _, job := range waiting[j.ID] {
+			if wait, ok := jobWait(j, job, run, others, now); ok && (best == nil || waitRank[wait.Kind] > waitRank[best.Kind]) {
+				best = &wait
 			}
+		}
+		if best != nil {
+			out = append(out, *best)
 		}
 	}
 	return runWait, out
 }
+
+// waitRank orders the waits of one job's run jobs by how much they say.
+var waitRank = map[WaitKind]int{WaitNotKnown: 1, WaitSelfHosted: 2, WaitConcurrency: 3}
 
 func jobWait(j Job, job WaitingJob, run WaitingRun, others []ActiveRun, now time.Time) (Wait, bool) {
 	if job.Status == "pending" {
