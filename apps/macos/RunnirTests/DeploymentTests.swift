@@ -163,6 +163,33 @@ import Testing
         #expect(model.selected == nil && model.history.isEmpty)
     }
 
+    @Test func anAnswerForAnEarlierOpeningIsDropped() async {
+        final class Gate: @unchecked Sendable {
+            var held: CheckedContinuation<Void, Never>?
+            var asked: [String] = []
+        }
+        let gate = Gate()
+        let model = DeploymentsModel(read: { CoreDeployments(access: .ok, environments: [], moreEnvironments: false) },
+                                     readPage: { environment, number in
+                                         gate.asked.append("\(environment)#\(number)")
+                                         if gate.asked.count == 1 {
+                                             await withCheckedContinuation { gate.held = $0 }
+                                             return self.page([1], more: true)
+                                         }
+                                         return self.page([Int64(100 + gate.asked.count)], more: true)
+                                     })
+        let slow = Task { await model.open("production") }
+        #expect(await eventually { gate.held != nil })
+        model.close()
+        await model.open("production")
+        gate.held?.resume()
+        await slow.value
+        #expect(model.history.map(\.id) == [102])
+        await model.loadMore()
+        #expect(model.history.map(\.id) == [102, 103])
+        #expect(gate.asked == ["production#1", "production#1", "production#2"])
+    }
+
     @Test func aFailedHistoryPageKeepsWhatWasRead() async {
         var fail = false
         let model = DeploymentsModel(read: { CoreDeployments(access: .ok, environments: [], moreEnvironments: false) },

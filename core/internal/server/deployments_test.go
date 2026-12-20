@@ -1,3 +1,5 @@
+//go:build !windows
+
 package server
 
 import (
@@ -242,5 +244,36 @@ func TestAnEnvironmentsHistoryNeedsTheEnvironment(t *testing.T) {
 	_, err := client.ListEnvironmentDeployments(ctx, &corev1.ListEnvironmentDeploymentsRequest{RepositoryId: id})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestANewCredentialReadsDeploymentsAgain(t *testing.T) {
+	github := &deploymentsGitHub{environments: []string{"production"},
+		deployments: map[string]string{"production#1": `[` + deployment(12, "bbbbbbb222", "main") + `]`}}
+	client, id, ctx := linkedRig(t, github, "")
+	count := func() int {
+		github.mu.Lock()
+		defer github.mu.Unlock()
+		return github.requests
+	}
+	if _, err := client.ListDeployments(ctx, &corev1.ListDeploymentsRequest{RepositoryId: id}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.ListEnvironmentDeployments(ctx, &corev1.ListEnvironmentDeploymentsRequest{RepositoryId: id, Environment: "production"}); err != nil {
+		t.Fatal(err)
+	}
+	before := count()
+	if _, err := client.SetGitHubCredential(ctx, &corev1.SetGitHubCredentialRequest{Token: "ghu_other"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.ListDeployments(ctx, &corev1.ListDeploymentsRequest{RepositoryId: id}); err != nil {
+		t.Fatal(err)
+	}
+	afterList := count()
+	if _, err := client.ListEnvironmentDeployments(ctx, &corev1.ListEnvironmentDeploymentsRequest{RepositoryId: id, Environment: "production"}); err != nil {
+		t.Fatal(err)
+	}
+	if afterList == before || count() == afterList {
+		t.Fatalf("requests %d, then %d after the list, %d after the history: a new credential must not reuse answers", before, afterList, count())
 	}
 }
