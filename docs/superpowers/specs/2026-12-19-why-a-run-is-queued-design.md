@@ -1,6 +1,6 @@
 # Why a run is queued (B36)
 
-Status: design approved on 2026-12-19. Backlog: B36 in the [MVP checklist](../../product/mvp-implementation-checklist.md). Builds on the run graph (B41, [spec](2026-10-26-run-graph-inspector-design.md)), the reasons of skipped jobs (B35, [spec](2026-10-27-why-a-job-was-skipped-design.md)) and the confirmed run actions of B13. Not drawn in `runnir.pen` yet.
+Status: built on 2026-12-19 ([plan](../plans/2026-12-19-why-a-run-is-queued.md)). Backlog: B36 in the [MVP checklist](../../product/mvp-implementation-checklist.md). Builds on the run graph (B41, [spec](2026-10-26-run-graph-inspector-design.md)), the reasons of skipped jobs (B35, [spec](2026-10-27-why-a-job-was-skipped-design.md)) and the confirmed run actions of B13. Not drawn in `runnir.pen` yet.
 
 ## Problem
 
