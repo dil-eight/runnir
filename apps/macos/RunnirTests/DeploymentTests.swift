@@ -190,6 +190,27 @@ import Testing
         #expect(gate.asked == ["production#1", "production#1", "production#2"])
     }
 
+    @Test func aReloadReadsTheEnvironmentsAndTheOpenHistoryAgain() async {
+        var access = CoreGitHubAccess.signedOut
+        var asked: [String] = []
+        let model = DeploymentsModel(read: {
+            CoreDeployments(access: access, environments: access == .ok ? [CoreEnvironmentDeployment(name: "production", latest: self.latest)] : [],
+                            moreEnvironments: false)
+        }, readPage: { environment, number in
+            asked.append("\(environment)#\(number)")
+            return self.page([Int64(asked.count)], more: false)
+        })
+        await model.reload()
+        #expect(model.phase == .failed(.signedOut))
+        access = .ok
+        await model.reload()
+        #expect(model.phase == .loaded && model.environments.map(\.name) == ["production"])
+        await model.open("production")
+        await model.reload()
+        #expect(model.selected == "production" && model.history.map(\.id) == [2])
+        #expect(asked == ["production#1", "production#1"])
+    }
+
     @Test func aFailedHistoryPageKeepsWhatWasRead() async {
         var fail = false
         let model = DeploymentsModel(read: { CoreDeployments(access: .ok, environments: [], moreEnvironments: false) },
