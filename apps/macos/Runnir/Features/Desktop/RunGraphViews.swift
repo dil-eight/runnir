@@ -353,7 +353,7 @@ struct RunGraphView: View {
     /// A node's wait while it has not started; nil once it starts, even
     /// before the waits are read again.
     private func waitShown(for node: RunGraph.Node) -> CoreRunWait? {
-        guard run.outcome.isActive, (node.outcome ?? .queued) == .queued else { return nil }
+        guard RunGraph.stillWaits(node, runActive: run.outcome.isActive) else { return nil }
         return model.workflow?.wait(for: node.id)
     }
 

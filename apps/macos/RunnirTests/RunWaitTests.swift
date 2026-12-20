@@ -124,6 +124,21 @@ import Testing
         #expect(!RunGraph.waits(run: workflowRun(status: "completed"), jobs: nil), "a finished run waits for nothing")
     }
 
+    @Test func aMatrixNodeWaitsWhileOneOfItsJobsWaits() {
+        func job(_ id: Int64, _ status: String, _ conclusion: String? = nil) -> CoreRunJob {
+            CoreRunJob(id: id, name: "deploy (\(id))", status: status, conclusion: conclusion, startedAt: nil, completedAt: nil,
+                       htmlURL: nil, steps: [], workflowJobID: "deploy")
+        }
+        let running = RunGraph.Node(id: "deploy", name: "deploy", jobs: [job(1, "in_progress"), job(2, "waiting")])
+        let failed = RunGraph.Node(id: "deploy", name: "deploy", jobs: [job(1, "completed", "failure"), job(2, "queued")])
+        let started = RunGraph.Node(id: "deploy", name: "deploy", jobs: [job(1, "in_progress"), job(2, "completed", "success")])
+        #expect(RunGraph.stillWaits(running, runActive: true))
+        #expect(RunGraph.stillWaits(failed, runActive: true))
+        #expect(RunGraph.stillWaits(RunGraph.Node(id: "deploy", name: "deploy", jobs: []), runActive: true), "no job yet")
+        #expect(!RunGraph.stillWaits(started, runActive: true))
+        #expect(!RunGraph.stillWaits(running, runActive: false), "a finished run waits for nothing")
+    }
+
     @Test func theWaitsAreAskedForAgainWhenAJobStartsOrWaits() {
         let run = workflowRun(status: "in_progress")
         func job(_ status: String) -> CoreRunJob {

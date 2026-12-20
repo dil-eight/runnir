@@ -76,6 +76,12 @@ extension RunGraph {
         return run.status != "in_progress" || (jobs ?? []).contains { $0.outcome == .queued }
     }
 
+    /// A node of a run that goes on has a job not started yet: one of a
+    /// matrix may wait while another runs or failed.
+    static func stillWaits(_ node: Node, runActive: Bool) -> Bool {
+        runActive && (node.jobs.isEmpty || node.jobs.contains { $0.outcome == .queued })
+    }
+
     static func waitPanelTitle(job: String) -> String { "Why \(job) is waiting" }
 
     /// The panel's sentence under a waiting node.
