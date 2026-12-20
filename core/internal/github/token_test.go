@@ -76,6 +76,8 @@ func TestAFineGrainedTokenIsReadInItsFirstRepository(t *testing.T) {
 			_, _ = w.Write([]byte(`{"total_count":0,"workflow_runs":[]}`))
 		case "/repos/o/r/pulls":
 			_, _ = w.Write([]byte(`[]`))
+		case "/repos/o/r/deployments":
+			_, _ = w.Write([]byte(`[]`))
 		case "/repos/o/r/branches":
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(`{"message":"Resource not accessible by personal access token"}`))
@@ -87,12 +89,12 @@ func TestAFineGrainedTokenIsReadInItsFirstRepository(t *testing.T) {
 	if err != nil || check.Kind != TokenFineGrained || check.Repositories != 2 || check.Suitable {
 		t.Fatalf("check = %+v, %v", check, err)
 	}
-	want := "GitHub accepts the token=ok, Repository access=ok, Actions=unknown, Contents=missing, Pull requests=ok, Single sign-on=missing"
+	want := "GitHub accepts the token=ok, Repository access=ok, Actions=unknown, Contents=missing, Pull requests=ok, Deployments=ok, Single sign-on=missing"
 	if got := states(check); got != want {
 		t.Fatalf("states = %s", got)
 	}
-	if !strings.Contains(check.Checks[5].Detail, "https://github.com/orgs/o/sso") {
-		t.Fatalf("sso = %q", check.Checks[5].Detail)
+	if !strings.Contains(check.Checks[6].Detail, "https://github.com/orgs/o/sso") {
+		t.Fatalf("sso = %q", check.Checks[6].Detail)
 	}
 }
 
@@ -105,7 +107,7 @@ func TestAFineGrainedTokenWithoutRepositoriesIsNotSuitable(t *testing.T) {
 		_, _ = w.Write([]byte(`[]`))
 	})
 	check, err := client.CheckToken(context.Background(), "github_pat_empty")
-	if err != nil || check.Suitable || states(check) != "GitHub accepts the token=ok, Repository access=missing, Actions=unknown, Contents=unknown, Pull requests=unknown" {
+	if err != nil || check.Suitable || states(check) != "GitHub accepts the token=ok, Repository access=missing, Actions=unknown, Contents=unknown, Pull requests=unknown, Deployments=unknown" {
 		t.Fatalf("check = %+v, %v", check, err)
 	}
 }

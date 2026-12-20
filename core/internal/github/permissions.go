@@ -64,6 +64,9 @@ var FineGrainedRequirements = []Requirement{
 	{Key: "pull_requests", Title: "Pull requests", Access: AccessRead, probe: "/pulls",
 		Why:    "Show pull requests and the runs they started.",
 		Breaks: "Pull requests and their runs are not shown."},
+	{Key: "deployments", Title: "Deployments", Access: AccessRead, probe: "/deployments",
+		Why:    "Show what is deployed in each environment.",
+		Breaks: "What is deployed in each environment is not shown."},
 }
 
 // ClassicRequirements are the scopes of a classic token.

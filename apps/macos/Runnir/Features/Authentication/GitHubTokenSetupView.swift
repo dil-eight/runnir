@@ -12,6 +12,7 @@ enum GitHubRequirementText {
         case "actions": String(localized: "Read workflows, runs and logs, and start, cancel and re-run them.")
         case "contents": String(localized: "Read branches and workflow files.")
         case "pull_requests": String(localized: "Show pull requests and the runs they started.")
+        case "deployments": String(localized: "Show what is deployed in each environment.")
         case "repo": String(localized: "Read Actions in public and private repositories, and start, cancel and re-run workflows.")
         default: requirement.why
         }
@@ -22,6 +23,7 @@ enum GitHubRequirementText {
         case "actions": String(localized: "Workflows, runs and logs are not shown, and nothing can be started, cancelled or re-run.")
         case "contents": String(localized: "Branches and workflow files cannot be read, so workflows cannot be listed or started.")
         case "pull_requests": String(localized: "Pull requests and their runs are not shown.")
+        case "deployments": String(localized: "What is deployed in each environment is not shown.")
         case "repo": String(localized: "Actions in private repositories cannot be read, and workflows cannot be started, cancelled or re-run.")
         default: requirement.breaks
         }
