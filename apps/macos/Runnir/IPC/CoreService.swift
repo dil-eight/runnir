@@ -261,6 +261,10 @@ protocol CoreServicing: Sendable {
     /// The pipeline of the change in a scenario; nil scenario: the default one.
     func flow(repositoryID: String, scenario: CoreScenario?) async throws -> CoreFlow
     func listGitHubRefs(target: CoreGitHubTarget) async throws -> CoreGitHubRefs
+    /// Each environment of the repository on GitHub with its latest deployment.
+    func listDeployments(target: CoreGitHubTarget) async throws -> CoreDeployments
+    /// One page (from 1) of an environment's deployments, newest first.
+    func listEnvironmentDeployments(target: CoreGitHubTarget, environment: String, page: Int) async throws -> CoreDeploymentPage
     func describeWorkflowDispatch(target: CoreGitHubTarget, workflowPath: String, ref: String) async throws -> CoreDispatchDefinition
     /// Validates a dispatch in the Core; nothing is sent to GitHub yet.
     func prepareWorkflowDispatch(target: CoreGitHubTarget, workflowID: Int64, ref: String, inputs: [String: String]) async throws -> CorePreparedDispatch
