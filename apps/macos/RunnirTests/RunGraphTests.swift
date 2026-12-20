@@ -178,14 +178,14 @@ import Testing
     @Test func escapeClosesThePanelOnlyInItsOwnWindowAndNotOverAField() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
         let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
-        #expect(SkippedJobPanel.escapeCloses(in: window, host: window))
-        #expect(!SkippedJobPanel.escapeCloses(in: other, host: window), "another window or a sheet keeps its Escape")
-        #expect(!SkippedJobPanel.escapeCloses(in: window, host: nil))
+        #expect(JobReasonPanel.escapeCloses(in: window, host: window))
+        #expect(!JobReasonPanel.escapeCloses(in: other, host: window), "another window or a sheet keeps its Escape")
+        #expect(!JobReasonPanel.escapeCloses(in: window, host: nil))
         let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
         window.contentView?.addSubview(field)
         window.makeFirstResponder(field)
-        #expect(!SkippedJobPanel.escapeCloses(in: window, host: window), "a field being edited keeps its Escape")
+        #expect(!JobReasonPanel.escapeCloses(in: window, host: window), "a field being edited keeps its Escape")
         field.isEditable = false
-        #expect(SkippedJobPanel.escapeCloses(in: window, host: window), "text that can only be selected does not")
+        #expect(JobReasonPanel.escapeCloses(in: window, host: window), "text that can only be selected does not")
     }
 }
