@@ -1,6 +1,7 @@
 package github
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -63,6 +64,8 @@ type PendingDeployment struct {
 	Environment   string
 	// CanApprove: the signed-in user is one of its required reviewers.
 	CanApprove bool
+	// Reviewers may approve it: a user's login, a team's name.
+	Reviewers []string
 }
 
 // PendingDeployments lists the environments a waiting run needs approved.
@@ -76,13 +79,25 @@ func (c *Client) PendingDeployments(ctx context.Context, owner, name string, run
 			Name string `json:"name"`
 		} `json:"environment"`
 		CanApprove bool `json:"current_user_can_approve"`
+		Reviewers  []struct {
+			Reviewer struct {
+				Login string `json:"login"`
+				Name  string `json:"name"`
+			} `json:"reviewer"`
+		} `json:"reviewers"`
 	}
 	if err := c.get(ctx, repoPath(owner, name, fmt.Sprintf("/actions/runs/%d/pending_deployments", runID)), nil, &body); err != nil {
 		return nil, err
 	}
 	out := make([]PendingDeployment, 0, len(body))
 	for _, item := range body {
-		out = append(out, PendingDeployment{EnvironmentID: item.Environment.ID, Environment: item.Environment.Name, CanApprove: item.CanApprove})
+		deployment := PendingDeployment{EnvironmentID: item.Environment.ID, Environment: item.Environment.Name, CanApprove: item.CanApprove}
+		for _, r := range item.Reviewers {
+			if who := cmp.Or(r.Reviewer.Login, r.Reviewer.Name); who != "" {
+				deployment.Reviewers = append(deployment.Reviewers, who)
+			}
+		}
+		out = append(out, deployment)
 	}
 	return out, nil
 }
