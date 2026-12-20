@@ -461,6 +461,45 @@ struct CoreJobSkip: Equatable, Sendable {
     let note: String
 }
 
+/// Why a run, or a job of it, has not started, as the Core read it from the
+/// file at the run's commit, the active runs, GitHub and, when turned on,
+/// githubstatus.com (B36).
+enum CoreWaitKind: Equatable, Sendable { case concurrency, approval, selfHosted, notKnown, incident }
+
+/// The run that holds a concurrency group.
+struct CoreWaitHolder: Equatable, Sendable {
+    let runID: Int64
+    let runNumber: Int64
+    let workflow: String
+    let branch: String
+}
+
+/// An environment a job waits for, and who may approve it.
+struct CoreWaitEnvironment: Equatable, Sendable {
+    let name: String
+    /// The signed-in user may approve it.
+    let canApprove: Bool
+    let reviewers: [String]
+}
+
+/// A wait of the whole run (empty `jobID`) or of one job of the file.
+struct CoreRunWait: Equatable, Sendable {
+    var jobID = ""
+    let kind: CoreWaitKind
+    /// The concurrency group as the run makes it; as written when it reads
+    /// what Runnir does not know, named in `unknown`.
+    var group = ""
+    var holder: CoreWaitHolder?
+    var unknown: [String] = []
+    var environments: [CoreWaitEnvironment] = []
+    /// The job's runs-on as written.
+    var labels: [String] = []
+    var queuedSince: Date?
+    var incidentTitle = ""
+    var incidentURL: URL?
+    var note = ""
+}
+
 struct CoreRunWorkflow: Equatable, Sendable {
     let access: CoreGitHubAccess
     let path: String
@@ -471,8 +510,14 @@ struct CoreRunWorkflow: Equatable, Sendable {
     var skips: [CoreJobSkip] = []
     /// Which file GitHub ran when it is not the one read; empty when it is.
     var sourceNote = ""
+    /// Why the run has not started, for the line above its graph (B36).
+    var runWait: CoreRunWait?
+    /// Why each job of the file that waits has not started.
+    var waits: [CoreRunWait] = []
 
     func skip(for jobID: String) -> CoreJobSkip? { skips.first { $0.jobID == jobID } }
+
+    func wait(for jobID: String) -> CoreRunWait? { waits.first { $0.jobID == jobID } }
 
     static func failed(_ access: CoreGitHubAccess) -> CoreRunWorkflow {
         CoreRunWorkflow(access: access, path: "", jobs: [], problem: "")

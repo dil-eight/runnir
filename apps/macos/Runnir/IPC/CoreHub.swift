@@ -845,10 +845,14 @@ final class CoreHub {
     }
 
     /// The jobs of the workflow file one run used, with their needs, for the
-    /// run's graph, and why the attempt shown skipped its jobs. Without jobs
-    /// and with a problem when the file cannot be read.
-    func runWorkflow(workspaceID: UUID, runID: Int64, runAttempt: Int64) async -> CoreRunWorkflow {
-        await ask(workspace: workspaceID) { try await $0.getRunWorkflow(repositoryID: $1, runID: runID, runAttempt: runAttempt) } ?? .failed(.unavailable)
+    /// run's graph, why the attempt shown skipped its jobs, and why it or its
+    /// jobs wait (B36). Without jobs and with a problem when the file cannot
+    /// be read.
+    func runWorkflow(workspaceID: UUID, runID: Int64, runAttempt: Int64,
+                     checkGitHubStatus: Bool = RunWaitSettings.checkGitHubStatus()) async -> CoreRunWorkflow {
+        await ask(workspace: workspaceID) {
+            try await $0.getRunWorkflow(repositoryID: $1, runID: runID, runAttempt: runAttempt, checkGitHubStatus: checkGitHubStatus)
+        } ?? .failed(.unavailable)
     }
 
     /// The pipeline of the workspace's change in a scenario (nil: the

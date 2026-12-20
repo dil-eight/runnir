@@ -907,18 +907,20 @@ struct GRPCCoreService: CoreServicing {
         }
     }
 
-    func getRunWorkflow(repositoryID: String, runID: Int64, runAttempt: Int64) async throws -> CoreRunWorkflow {
+    func getRunWorkflow(repositoryID: String, runID: Int64, runAttempt: Int64, checkGitHubStatus: Bool) async throws -> CoreRunWorkflow {
         let response = try await call {
             try await client.getRunWorkflow(.with {
                 $0.repositoryID = repositoryID
                 $0.runID = runID
                 $0.runAttempt = runAttempt
+                $0.checkGithubStatus = checkGitHubStatus
             }, options: Self.options(Self.callTimeout))
         }
         return CoreRunWorkflow(
             access: Self.map(response.status), path: response.workflowPath,
             jobs: response.jobs.map { CoreJob(id: $0.id, name: $0.name, needs: $0.needs, manual: $0.manual, manualInputs: $0.manualInputs) },
-            problem: response.problem, skips: response.skips.compactMap(Self.map), sourceNote: response.sourceNote)
+            problem: response.problem, skips: response.skips.compactMap(Self.map), sourceNote: response.sourceNote,
+            runWait: response.hasRunWait ? Self.map(response.runWait) : nil, waits: response.waits.compactMap(Self.map))
     }
 
     static func map(_ skip: Runnir_Core_V1_JobSkip) -> CoreJobSkip? {
@@ -932,6 +934,40 @@ struct GRPCCoreService: CoreServicing {
         }
         return CoreJobSkip(jobID: skip.jobID, kind: kind, need: skip.need, needResult: skip.needResult, condition: skip.condition,
                            values: skip.values.map { .init(name: $0.name, value: $0.value) }, unknown: skip.unknown, note: skip.note)
+    }
+
+    static func map(_ kind: Runnir_Core_V1_WaitKind) -> CoreWaitKind? {
+        let mapped: CoreWaitKind
+        switch kind {
+        case .concurrency: mapped = .concurrency
+        case .approval: mapped = .approval
+        case .selfHosted: mapped = .selfHosted
+        case .notKnown: mapped = .notKnown
+        case .incident: mapped = .incident
+        default: return nil
+        }
+        return mapped
+    }
+
+    static func holder(_ runID: Int64, _ number: Int64, _ workflow: String, _ branch: String) -> CoreWaitHolder? {
+        runID > 0 ? CoreWaitHolder(runID: runID, runNumber: number, workflow: workflow, branch: branch) : nil
+    }
+
+    static func map(_ wait: Runnir_Core_V1_RunWait) -> CoreRunWait? {
+        guard let kind = map(wait.kind) else { return nil }
+        return CoreRunWait(kind: kind, group: wait.group,
+                           holder: holder(wait.holderRunID, wait.holderRunNumber, wait.holderWorkflow, wait.holderBranch),
+                           unknown: wait.unknown, queuedSince: wait.hasQueuedSince ? wait.queuedSince.date : nil,
+                           incidentTitle: wait.incidentTitle, incidentURL: URL(string: wait.incidentURL), note: wait.note)
+    }
+
+    static func map(_ wait: Runnir_Core_V1_JobWait) -> CoreRunWait? {
+        guard let kind = map(wait.kind) else { return nil }
+        return CoreRunWait(jobID: wait.jobID, kind: kind, group: wait.group,
+                           holder: holder(wait.holderRunID, wait.holderRunNumber, wait.holderWorkflow, wait.holderBranch),
+                           unknown: wait.unknown,
+                           environments: wait.environments.map { CoreWaitEnvironment(name: $0.name, canApprove: $0.canApprove, reviewers: $0.reviewers) },
+                           labels: wait.labels, queuedSince: wait.hasQueuedSince ? wait.queuedSince.date : nil, note: wait.note)
     }
 
     static func map(_ job: Runnir_Core_V1_RunJob) -> CoreRunJob {
