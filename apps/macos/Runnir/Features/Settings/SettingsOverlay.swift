@@ -157,6 +157,7 @@ struct SettingsOverlay: View {
                 if let launch = desktop.launchAtLogin { LaunchAtLoginSettingsSection(launch: launch) }
             case .runs:
                 ManualRunSettingsSection()
+                RunWaitSettingsSection()
             case .notifications:
                 NotificationSettingsSection()
             case .pullRequests:
