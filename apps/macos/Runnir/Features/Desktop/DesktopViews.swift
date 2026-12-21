@@ -796,9 +796,9 @@ struct DesktopWorkspaceView: View {
             // A line found by the global search: its file, then the line.
             guard let request = state.editorLineRequest else { return }
             state.editorLineRequest = nil
-            if files.selected?.relativePath != request.path {
-                guard await openAndLoad(LocalWorkflowFile(relativePath: request.path)) else { return }
-            }
+            // Also for the file already open, which may still be loading:
+            // the line is revealed once its text is in the editor.
+            guard await openAndLoad(LocalWorkflowFile(relativePath: request.path)) else { return }
             files.reveal(line: request.line)
         }
         .sheet(item: Binding(get: { state.localRunRequest }, set: { state.localRunRequest = $0 })) { request in
