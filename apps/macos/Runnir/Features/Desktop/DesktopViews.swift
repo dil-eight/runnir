@@ -1126,8 +1126,17 @@ struct DesktopWorkspaceView: View {
 
     private var localRun: LocalRunModel? { session?.localRun }
 
+    /// The run the Local run tab shows: a chosen past run, else the current
+    /// one; nil while a summary or the spinner is shown.
+    private var displayedLocalRun: LocalRunModel? {
+        let history = state.localRunHistory
+        if let viewed = history.viewed { return viewed }
+        if history.chosenID != nil { return nil }
+        return localRun
+    }
+
     @ViewBuilder private var localRunButtons: some View {
-        if state.workspaceTab == .localRun, let run = localRun {
+        if state.workspaceTab == .localRun, let run = displayedLocalRun {
             if run.isFinished {
                 Button { state.localRunRequest = .again(run.plan) } label: {
                     Label("Run Again...", systemImage: "arrow.clockwise")
