@@ -324,6 +324,12 @@ struct CoreWorkspaceHits: Equatable, Identifiable, Sendable {
     var workflowsMatched = 0
     var localRuns: [CoreSearchedLocalRun] = []
     var localRunsMatched = 0
+    var jobs: [CoreSearchedJob] = []
+    var jobsMatched = 0
+    var fileLines: [CoreSearchedFileLine] = []
+    var fileLinesMatched = 0
+    /// Why the folder's workflow files could not be searched; nil when they were.
+    var filesProblem: String?
 
     var isEmpty: Bool { runsMatched + pullRequestsMatched + workflowsMatched + localRunsMatched == 0 }
 }
@@ -354,6 +360,38 @@ struct CoreSearchedLocalRun: Equatable, Identifiable, Sendable {
     let state: String
     let message: String
     let startedAt: Date?
+}
+
+/// A job of a workflow file the global search found.
+struct CoreSearchedJob: Equatable, Sendable {
+    let workflowPath: String
+    let workflowName: String
+    let jobID: String
+    let jobName: String
+    /// Where its key is in the file, from 1; 0 when unknown.
+    let line: Int
+}
+
+/// A line of a workflow file the global search found.
+struct CoreSearchedFileLine: Equatable, Sendable {
+    let workflowPath: String
+    let line: Int
+    let text: String
+}
+
+/// One of a workspace's local runs, for the Local run tab's list.
+struct CoreListedLocalRun: Equatable, Identifiable, Sendable {
+    let executionID: String
+    var id: String { executionID }
+    let scenario: String
+    let workflowPaths: [String]
+    /// "queued", "running", "succeeded", "failed", "cancelled" or "interrupted".
+    let state: String
+    let message: String
+    let startedAt: Date?
+    let finishedAt: Date?
+    /// Runnir Core still holds its output.
+    let outputKept: Bool
 }
 
 struct CoreWorkspaceSearch: Equatable, Sendable {

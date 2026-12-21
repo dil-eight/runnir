@@ -182,7 +182,14 @@ struct GRPCCoreService: CoreServicing {
                 CoreSearchedLocalRun(executionID: $0.executionID, scenario: $0.scenario, workflowPaths: $0.workflowPaths, state: $0.state,
                                      message: $0.message, startedAt: $0.hasStartedAt ? $0.startedAt.date : nil)
             },
-            localRunsMatched: Int(hits.localRunsMatched))
+            localRunsMatched: Int(hits.localRunsMatched),
+            jobs: hits.jobs.map {
+                CoreSearchedJob(workflowPath: $0.workflowPath, workflowName: $0.workflowName, jobID: $0.jobID, jobName: $0.jobName, line: Int($0.line))
+            },
+            jobsMatched: Int(hits.jobsMatched),
+            fileLines: hits.fileLines.map { CoreSearchedFileLine(workflowPath: $0.workflowPath, line: Int($0.line), text: $0.text) },
+            fileLinesMatched: Int(hits.fileLinesMatched),
+            filesProblem: hits.filesProblem.isEmpty ? nil : hits.filesProblem)
     }
 
     /// A step reads up to 10 pages from GitHub, one after another.
@@ -1312,6 +1319,22 @@ struct GRPCCoreService: CoreServicing {
         try await call {
             try await client.listEnvironments(.with { $0.repositoryID = repositoryID }, options: Self.options(Self.callTimeout))
         }.names
+    }
+
+    func listLocalRuns(repositoryID: String, limit: Int) async throws -> [CoreListedLocalRun] {
+        let response = try await call {
+            try await client.listLocalRuns(.with {
+                $0.repositoryID = repositoryID
+                $0.limit = UInt32(clamping: max(0, limit))
+            }, options: Self.options(Self.callTimeout))
+        }
+        return response.runs.map(Self.map)
+    }
+
+    static func map(_ run: Runnir_Core_V1_ListedLocalRun) -> CoreListedLocalRun {
+        CoreListedLocalRun(executionID: run.executionID, scenario: run.scenario, workflowPaths: run.workflowPaths, state: run.state,
+                           message: run.message, startedAt: run.hasStartedAt ? run.startedAt.date : nil,
+                           finishedAt: run.hasFinishedAt ? run.finishedAt.date : nil, outputKept: run.outputKept)
     }
 
     func localRunOutput(executionID: String, after: UInt64) async throws -> CoreLocalRunOutput {

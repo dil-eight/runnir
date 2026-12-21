@@ -98,4 +98,32 @@ import Testing
         #expect(list.repositories[1].access == .notVisible && list.repositories[1].readAt == nil)
         #expect(list.pauses == ["": Date(timeIntervalSince1970: 2_000)])
     }
+
+    @Test func workspaceHitsMapJobsLinesAndTheFilesProblem() throws {
+        let id = UUID()
+        let hits = Runnir_Core_V1_WorkspaceSearchHits.with {
+            $0.workspaceID = id.uuidString.lowercased()
+            $0.jobs = [.with { $0.workflowPath = ".github/workflows/ci.yml"; $0.workflowName = "CI"; $0.jobID = "lint"; $0.jobName = "Lint"; $0.line = 4 }]
+            $0.jobsMatched = 3
+            $0.fileLines = [.with { $0.workflowPath = ".github/workflows/ci.yml"; $0.line = 7; $0.text = "- run: make lint" }]
+            $0.fileLinesMatched = 1
+            $0.filesProblem = "Its workflow files could not be read; names are searched only."
+        }
+        let mapped = try #require(GRPCCoreService.map(hits))
+        #expect(mapped.jobs == [CoreSearchedJob(workflowPath: ".github/workflows/ci.yml", workflowName: "CI", jobID: "lint", jobName: "Lint", line: 4)])
+        #expect(mapped.jobsMatched == 3 && mapped.fileLinesMatched == 1)
+        #expect(mapped.fileLines == [CoreSearchedFileLine(workflowPath: ".github/workflows/ci.yml", line: 7, text: "- run: make lint")])
+        #expect(mapped.filesProblem == "Its workflow files could not be read; names are searched only.")
+    }
+
+    @Test func listedLocalRunsMap() {
+        let run = GRPCCoreService.map(Runnir_Core_V1_ListedLocalRun.with {
+            $0.executionID = "exec_1"; $0.scenario = "Push to main"; $0.workflowPaths = [".github/workflows/ci.yml"]
+            $0.state = "failed"; $0.message = "Docker is not running"; $0.outputKept = true
+            $0.startedAt = .init(date: Date(timeIntervalSince1970: 100))
+        })
+        #expect(run == CoreListedLocalRun(executionID: "exec_1", scenario: "Push to main", workflowPaths: [".github/workflows/ci.yml"],
+                                          state: "failed", message: "Docker is not running", startedAt: Date(timeIntervalSince1970: 100),
+                                          finishedAt: nil, outputKept: true))
+    }
 }

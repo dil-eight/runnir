@@ -1246,6 +1246,12 @@ final class CoreHub {
         return "\(run.title) in \(URL(fileURLWithPath: path).lastPathComponent)"
     }
 
+    /// The workspace's local runs, newest first; nil when the Core cannot answer.
+    func listLocalRuns(workspaceID: UUID) async -> [CoreListedLocalRun]? {
+        guard let (service, coreID) = await serviceAndCoreID(workspaceID) else { return nil }
+        return try? await service.listLocalRuns(repositoryID: coreID, limit: 50)
+    }
+
     func localRunOutput(executionID: String, after: UInt64) async throws -> CoreLocalRunOutput {
         guard isReady, let service = try? await provider.service() else { throw CoreServiceError.unavailable }
         return try await service.localRunOutput(executionID: executionID, after: after)
