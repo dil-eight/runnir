@@ -339,10 +339,9 @@ final class GlobalSearchModel {
         let byWorkspace = Dictionary(answer.workspaces.map { ($0.workspaceID, $0) }, uniquingKeysWith: { first, _ in first })
         for id in order {
             guard let hits = byWorkspace[id], let name = names[id] else { continue }
-            if let problem = hits.problem {
-                unreadable.append((name, problem))
-                continue
-            }
+            // A saved database that could not be read leaves the files: their
+            // jobs and lines are still shown.
+            if let problem = hits.problem { unreadable.append((name, problem)) }
             if let filesProblem = hits.filesProblem { unreadable.append((name, filesProblem)) }
             rows += Self.results(from: hits, workspaceName: name, query: query, now: now())
         }

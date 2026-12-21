@@ -208,6 +208,19 @@ struct GlobalSearchTests {
         #expect(model.unreadable.contains { $0.name == "mobile-app" && $0.reason.contains("workflow files") })
     }
 
+    @Test func filesAreShownWhenTheSavedDataCannotBeRead() async {
+        let (model, provider, _) = await rig()
+        provider.core.workspaceSearchResult = CoreWorkspaceSearch(workspaces: [
+            CoreWorkspaceHits(workspaceID: current, isOpen: true, problem: "Its saved data could not be read now.",
+                              jobs: [CoreSearchedJob(workflowPath: ".github/workflows/ci.yml", workflowName: "CI", jobID: "lint", jobName: "", line: 4)],
+                              jobsMatched: 1),
+        ])
+        model.update(query: "lint")
+        _ = await eventually { model.status == .done }
+        #expect(model.unreadable.contains { $0.name == "mobile-app" })
+        #expect(model.results.contains { $0.kind == .job }, "the jobs found in the folder are kept")
+    }
+
     @Test func aSettingResultNamesItsItem() async {
         let (model, _, _) = await rig()
         model.update(query: "touch id")
