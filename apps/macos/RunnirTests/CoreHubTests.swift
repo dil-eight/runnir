@@ -680,6 +680,14 @@ final class FakeCore: CoreServicing, @unchecked Sendable {
             return CoreExecution(id: "exec_1", repositoryID: "repo", state: .running)
         }
     }
+    private var _listedLocalRuns: [CoreListedLocalRun] = []
+    var listedLocalRuns: [CoreListedLocalRun] {
+        get { lock.withLock { _listedLocalRuns } }
+        set { lock.withLock { _listedLocalRuns = newValue } }
+    }
+    func listLocalRuns(repositoryID: String, limit: Int) async throws -> [CoreListedLocalRun] {
+        lock.withLock { Array(_listedLocalRuns.prefix(limit)) }
+    }
     func localRunOutput(executionID: String, after: UInt64) async throws -> CoreLocalRunOutput {
         try lock.withLock {
             _outputRequests.append(after)

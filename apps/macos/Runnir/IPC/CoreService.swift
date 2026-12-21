@@ -316,6 +316,8 @@ protocol CoreServicing: Sendable {
     func environments(repositoryID: String) async throws -> [String]
     /// A local run's state and the output lines after `after`.
     func localRunOutput(executionID: String, after: UInt64) async throws -> CoreLocalRunOutput
+    /// A workspace's local runs, newest first, at most `limit`.
+    func listLocalRuns(repositoryID: String, limit: Int) async throws -> [CoreListedLocalRun]
     func cancelExecution(executionID: String) async throws
     /// The first element is `.ready`. The stream fails with
     /// `.resourceExhausted` when the subscriber falls behind and with
@@ -342,6 +344,10 @@ enum CoreGitHubTarget: Hashable, Sendable {
 }
 
 extension CoreServicing {
+    func listLocalRuns(repositoryID: String, limit: Int) async throws -> [CoreListedLocalRun] {
+        throw CoreServiceError.unavailable
+    }
+
     func mcpRequests() -> AsyncThrowingStream<CoreMcpRequest, any Error> {
         AsyncThrowingStream { $0.finish(throwing: CoreServiceError.unavailable) }
     }
