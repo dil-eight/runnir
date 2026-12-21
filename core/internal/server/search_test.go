@@ -3,9 +3,12 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -226,5 +229,48 @@ func TestSearchWorkspacesAnswersFromTheSavedDataOfEveryWorkspace(t *testing.T) {
 	}
 	if _, err := client.SearchWorkspaces(ctx, &corev1.SearchWorkspacesRequest{Query: "x", WorkspaceIds: []string{"not-an-id"}}); err == nil {
 		t.Fatal("an invalid workspace id is refused")
+	}
+}
+func TestSearchWorkspacesFindsJobsAndLinesOfTheFolder(t *testing.T) {
+	data := t.TempDir()
+	path := socketPath(t)
+	stop := startWith(t, path, Options{DataDir: data})
+	t.Cleanup(func() { _ = stop() })
+	client := connect(t, path)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	t.Cleanup(cancel)
+
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".github", "workflows"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := "name: CI\non: push\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: golangci-lint run\n"
+	if err := os.WriteFile(filepath.Join(root, ".github", "workflows", "ci.yml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	const open, gone = "5ce88ff0-5c16-43b3-8f20-8e33e852b019", "6ce88ff0-5c16-43b3-8f20-8e33e852b019"
+	if _, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: root, WorkspaceId: open}); err != nil {
+		t.Fatal(err)
+	}
+	found, err := client.SearchWorkspaces(ctx, &corev1.SearchWorkspacesRequest{Query: "lint", WorkspaceIds: []string{open, gone}})
+	if err != nil || len(found.Workspaces) != 2 {
+		t.Fatalf("found = %v, %v", found, err)
+	}
+	hits := found.Workspaces[0]
+	if hits.JobsMatched != 1 || hits.Jobs[0].JobId != "lint" || hits.Jobs[0].WorkflowName != "CI" || hits.Jobs[0].Line != 4 {
+		t.Fatalf("jobs = %v", hits.Jobs)
+	}
+	if hits.FileLinesMatched != 2 || hits.FileLines[1].Line != 7 || hits.FileLines[1].Text != "- run: golangci-lint run" {
+		t.Fatalf("lines = %v", hits.FileLines)
+	}
+	if hits.FilesProblem != "" {
+		t.Fatalf("problem = %q", hits.FilesProblem)
+	}
+	if found.Workspaces[1].FilesProblem == "" {
+		t.Fatal("a workspace without a folder says its files could not be read")
+	}
+	none, _ := client.SearchWorkspaces(ctx, &corev1.SearchWorkspacesRequest{Query: "branch:main", WorkspaceIds: []string{open}})
+	if len(none.Workspaces[0].Jobs)+len(none.Workspaces[0].FileLines) != 0 || none.Workspaces[0].FilesProblem != "" {
+		t.Fatalf("a qualifier-only query = %v", none.Workspaces[0])
 	}
 }

@@ -7209,54 +7209,118 @@ nonisolated struct Runnir_Core_V1_SearchWorkspacesResponse: Sendable {
   init() {}
 }
 
-nonisolated struct Runnir_Core_V1_WorkspaceSearchHits: Sendable {
+nonisolated struct Runnir_Core_V1_WorkspaceSearchHits: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var workspaceID: String = String()
+  var workspaceID: String {
+    get {_storage._workspaceID}
+    set {_uniqueStorage()._workspaceID = newValue}
+  }
 
   /// The workspace is open in this process; otherwise its data was read from
   /// disk as the last session left it.
-  var `open`: Bool = false
+  var `open`: Bool {
+    get {_storage._open}
+    set {_uniqueStorage()._open = newValue}
+  }
 
   /// "owner/name" of the saved data; empty when nothing was saved.
-  var repository: String = String()
+  var repository: String {
+    get {_storage._repository}
+    set {_uniqueStorage()._repository = newValue}
+  }
 
   /// When the saved data was last read from GitHub.
   var savedAt: SwiftProtobuf.Google_Protobuf_Timestamp {
-    get {_savedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
-    set {_savedAt = newValue}
+    get {_storage._savedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_uniqueStorage()._savedAt = newValue}
   }
   /// Returns true if `savedAt` has been explicitly set.
-  var hasSavedAt: Bool {self._savedAt != nil}
+  var hasSavedAt: Bool {_storage._savedAt != nil}
   /// Clears the value of `savedAt`. Subsequent reads from it will return its default value.
-  mutating func clearSavedAt() {self._savedAt = nil}
+  mutating func clearSavedAt() {_uniqueStorage()._savedAt = nil}
 
   /// Set when the workspace could not be searched, as text for the person.
-  var problem: String = String()
+  var problem: String {
+    get {_storage._problem}
+    set {_uniqueStorage()._problem = newValue}
+  }
 
-  var runs: [Runnir_Core_V1_WorkflowRun] = []
+  var runs: [Runnir_Core_V1_WorkflowRun] {
+    get {_storage._runs}
+    set {_uniqueStorage()._runs = newValue}
+  }
 
-  var runsMatched: UInt32 = 0
+  var runsMatched: UInt32 {
+    get {_storage._runsMatched}
+    set {_uniqueStorage()._runsMatched = newValue}
+  }
 
-  var pullRequests: [Runnir_Core_V1_SearchedPullRequest] = []
+  var pullRequests: [Runnir_Core_V1_SearchedPullRequest] {
+    get {_storage._pullRequests}
+    set {_uniqueStorage()._pullRequests = newValue}
+  }
 
-  var pullRequestsMatched: UInt32 = 0
+  var pullRequestsMatched: UInt32 {
+    get {_storage._pullRequestsMatched}
+    set {_uniqueStorage()._pullRequestsMatched = newValue}
+  }
 
-  var workflows: [Runnir_Core_V1_GitHubWorkflow] = []
+  var workflows: [Runnir_Core_V1_GitHubWorkflow] {
+    get {_storage._workflows}
+    set {_uniqueStorage()._workflows = newValue}
+  }
 
-  var workflowsMatched: UInt32 = 0
+  var workflowsMatched: UInt32 {
+    get {_storage._workflowsMatched}
+    set {_uniqueStorage()._workflowsMatched = newValue}
+  }
 
-  var localRuns: [Runnir_Core_V1_SearchedLocalRun] = []
+  var localRuns: [Runnir_Core_V1_SearchedLocalRun] {
+    get {_storage._localRuns}
+    set {_uniqueStorage()._localRuns = newValue}
+  }
 
-  var localRunsMatched: UInt32 = 0
+  var localRunsMatched: UInt32 {
+    get {_storage._localRunsMatched}
+    set {_uniqueStorage()._localRunsMatched = newValue}
+  }
+
+  /// Jobs of the workflow files in the workspace's folder, by id or name.
+  var jobs: [Runnir_Core_V1_SearchedJob] {
+    get {_storage._jobs}
+    set {_uniqueStorage()._jobs = newValue}
+  }
+
+  var jobsMatched: UInt32 {
+    get {_storage._jobsMatched}
+    set {_uniqueStorage()._jobsMatched = newValue}
+  }
+
+  /// Lines of those files.
+  var fileLines: [Runnir_Core_V1_SearchedFileLine] {
+    get {_storage._fileLines}
+    set {_uniqueStorage()._fileLines = newValue}
+  }
+
+  var fileLinesMatched: UInt32 {
+    get {_storage._fileLinesMatched}
+    set {_uniqueStorage()._fileLinesMatched = newValue}
+  }
+
+  /// Why the folder's files could not be searched; the other hits stay.
+  var filesProblem: String {
+    get {_storage._filesProblem}
+    set {_uniqueStorage()._filesProblem = newValue}
+  }
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _savedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// A pull request as the activity cache saved it.
@@ -7331,6 +7395,46 @@ nonisolated struct Runnir_Core_V1_SearchedLocalRun: Sendable {
   init() {}
 
   fileprivate var _startedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+}
+
+/// A job of a workflow file the global search found.
+nonisolated struct Runnir_Core_V1_SearchedJob: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var workflowPath: String = String()
+
+  var workflowName: String = String()
+
+  var jobID: String = String()
+
+  var jobName: String = String()
+
+  /// Where the job's key is in the file, from 1; 0 when unknown.
+  var line: UInt32 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// A line of a workflow file the global search found.
+nonisolated struct Runnir_Core_V1_SearchedFileLine: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var workflowPath: String = String()
+
+  var line: UInt32 = 0
+
+  /// The line without its indent, cut to 200 characters around the match.
+  var text: String = String()
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
 }
 
 nonisolated struct Runnir_Core_V1_ClearRunIndexRequest: Sendable {
@@ -16902,93 +17006,188 @@ nonisolated extension Runnir_Core_V1_SearchWorkspacesResponse: SwiftProtobuf.Mes
 
 nonisolated extension Runnir_Core_V1_WorkspaceSearchHits: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".WorkspaceSearchHits"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{1}open\0\u{1}repository\0\u{3}saved_at\0\u{1}problem\0\u{1}runs\0\u{3}runs_matched\0\u{3}pull_requests\0\u{3}pull_requests_matched\0\u{1}workflows\0\u{3}workflows_matched\0\u{3}local_runs\0\u{3}local_runs_matched\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workspace_id\0\u{1}open\0\u{1}repository\0\u{3}saved_at\0\u{1}problem\0\u{1}runs\0\u{3}runs_matched\0\u{3}pull_requests\0\u{3}pull_requests_matched\0\u{1}workflows\0\u{3}workflows_matched\0\u{3}local_runs\0\u{3}local_runs_matched\0\u{1}jobs\0\u{3}jobs_matched\0\u{3}file_lines\0\u{3}file_lines_matched\0\u{3}files_problem\0")
+
+  fileprivate class _StorageClass {
+    var _workspaceID: String = String()
+    var _open: Bool = false
+    var _repository: String = String()
+    var _savedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+    var _problem: String = String()
+    var _runs: [Runnir_Core_V1_WorkflowRun] = []
+    var _runsMatched: UInt32 = 0
+    var _pullRequests: [Runnir_Core_V1_SearchedPullRequest] = []
+    var _pullRequestsMatched: UInt32 = 0
+    var _workflows: [Runnir_Core_V1_GitHubWorkflow] = []
+    var _workflowsMatched: UInt32 = 0
+    var _localRuns: [Runnir_Core_V1_SearchedLocalRun] = []
+    var _localRunsMatched: UInt32 = 0
+    var _jobs: [Runnir_Core_V1_SearchedJob] = []
+    var _jobsMatched: UInt32 = 0
+    var _fileLines: [Runnir_Core_V1_SearchedFileLine] = []
+    var _fileLinesMatched: UInt32 = 0
+    var _filesProblem: String = String()
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _workspaceID = source._workspaceID
+      _open = source._open
+      _repository = source._repository
+      _savedAt = source._savedAt
+      _problem = source._problem
+      _runs = source._runs
+      _runsMatched = source._runsMatched
+      _pullRequests = source._pullRequests
+      _pullRequestsMatched = source._pullRequestsMatched
+      _workflows = source._workflows
+      _workflowsMatched = source._workflowsMatched
+      _localRuns = source._localRuns
+      _localRunsMatched = source._localRunsMatched
+      _jobs = source._jobs
+      _jobsMatched = source._jobsMatched
+      _fileLines = source._fileLines
+      _fileLinesMatched = source._fileLinesMatched
+      _filesProblem = source._filesProblem
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.`open`) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.repository) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._savedAt) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.problem) }()
-      case 6: try { try decoder.decodeRepeatedMessageField(value: &self.runs) }()
-      case 7: try { try decoder.decodeSingularUInt32Field(value: &self.runsMatched) }()
-      case 8: try { try decoder.decodeRepeatedMessageField(value: &self.pullRequests) }()
-      case 9: try { try decoder.decodeSingularUInt32Field(value: &self.pullRequestsMatched) }()
-      case 10: try { try decoder.decodeRepeatedMessageField(value: &self.workflows) }()
-      case 11: try { try decoder.decodeSingularUInt32Field(value: &self.workflowsMatched) }()
-      case 12: try { try decoder.decodeRepeatedMessageField(value: &self.localRuns) }()
-      case 13: try { try decoder.decodeSingularUInt32Field(value: &self.localRunsMatched) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._workspaceID) }()
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._open) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._repository) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._savedAt) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._problem) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._runs) }()
+        case 7: try { try decoder.decodeSingularUInt32Field(value: &_storage._runsMatched) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._pullRequests) }()
+        case 9: try { try decoder.decodeSingularUInt32Field(value: &_storage._pullRequestsMatched) }()
+        case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._workflows) }()
+        case 11: try { try decoder.decodeSingularUInt32Field(value: &_storage._workflowsMatched) }()
+        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._localRuns) }()
+        case 13: try { try decoder.decodeSingularUInt32Field(value: &_storage._localRunsMatched) }()
+        case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._jobs) }()
+        case 15: try { try decoder.decodeSingularUInt32Field(value: &_storage._jobsMatched) }()
+        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._fileLines) }()
+        case 17: try { try decoder.decodeSingularUInt32Field(value: &_storage._fileLinesMatched) }()
+        case 18: try { try decoder.decodeSingularStringField(value: &_storage._filesProblem) }()
+        default: break
+        }
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.workspaceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 1)
-    }
-    if self.`open` != false {
-      try visitor.visitSingularBoolField(value: self.`open`, fieldNumber: 2)
-    }
-    if !self.repository.isEmpty {
-      try visitor.visitSingularStringField(value: self.repository, fieldNumber: 3)
-    }
-    try { if let v = self._savedAt {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    if !self.problem.isEmpty {
-      try visitor.visitSingularStringField(value: self.problem, fieldNumber: 5)
-    }
-    if !self.runs.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.runs, fieldNumber: 6)
-    }
-    if self.runsMatched != 0 {
-      try visitor.visitSingularUInt32Field(value: self.runsMatched, fieldNumber: 7)
-    }
-    if !self.pullRequests.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.pullRequests, fieldNumber: 8)
-    }
-    if self.pullRequestsMatched != 0 {
-      try visitor.visitSingularUInt32Field(value: self.pullRequestsMatched, fieldNumber: 9)
-    }
-    if !self.workflows.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.workflows, fieldNumber: 10)
-    }
-    if self.workflowsMatched != 0 {
-      try visitor.visitSingularUInt32Field(value: self.workflowsMatched, fieldNumber: 11)
-    }
-    if !self.localRuns.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.localRuns, fieldNumber: 12)
-    }
-    if self.localRunsMatched != 0 {
-      try visitor.visitSingularUInt32Field(value: self.localRunsMatched, fieldNumber: 13)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._workspaceID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._workspaceID, fieldNumber: 1)
+      }
+      if _storage._open != false {
+        try visitor.visitSingularBoolField(value: _storage._open, fieldNumber: 2)
+      }
+      if !_storage._repository.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._repository, fieldNumber: 3)
+      }
+      try { if let v = _storage._savedAt {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      if !_storage._problem.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._problem, fieldNumber: 5)
+      }
+      if !_storage._runs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._runs, fieldNumber: 6)
+      }
+      if _storage._runsMatched != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._runsMatched, fieldNumber: 7)
+      }
+      if !_storage._pullRequests.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._pullRequests, fieldNumber: 8)
+      }
+      if _storage._pullRequestsMatched != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._pullRequestsMatched, fieldNumber: 9)
+      }
+      if !_storage._workflows.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._workflows, fieldNumber: 10)
+      }
+      if _storage._workflowsMatched != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._workflowsMatched, fieldNumber: 11)
+      }
+      if !_storage._localRuns.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._localRuns, fieldNumber: 12)
+      }
+      if _storage._localRunsMatched != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._localRunsMatched, fieldNumber: 13)
+      }
+      if !_storage._jobs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._jobs, fieldNumber: 14)
+      }
+      if _storage._jobsMatched != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._jobsMatched, fieldNumber: 15)
+      }
+      if !_storage._fileLines.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._fileLines, fieldNumber: 16)
+      }
+      if _storage._fileLinesMatched != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._fileLinesMatched, fieldNumber: 17)
+      }
+      if !_storage._filesProblem.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._filesProblem, fieldNumber: 18)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Runnir_Core_V1_WorkspaceSearchHits, rhs: Runnir_Core_V1_WorkspaceSearchHits) -> Bool {
-    if lhs.workspaceID != rhs.workspaceID {return false}
-    if lhs.`open` != rhs.`open` {return false}
-    if lhs.repository != rhs.repository {return false}
-    if lhs._savedAt != rhs._savedAt {return false}
-    if lhs.problem != rhs.problem {return false}
-    if lhs.runs != rhs.runs {return false}
-    if lhs.runsMatched != rhs.runsMatched {return false}
-    if lhs.pullRequests != rhs.pullRequests {return false}
-    if lhs.pullRequestsMatched != rhs.pullRequestsMatched {return false}
-    if lhs.workflows != rhs.workflows {return false}
-    if lhs.workflowsMatched != rhs.workflowsMatched {return false}
-    if lhs.localRuns != rhs.localRuns {return false}
-    if lhs.localRunsMatched != rhs.localRunsMatched {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._workspaceID != rhs_storage._workspaceID {return false}
+        if _storage._open != rhs_storage._open {return false}
+        if _storage._repository != rhs_storage._repository {return false}
+        if _storage._savedAt != rhs_storage._savedAt {return false}
+        if _storage._problem != rhs_storage._problem {return false}
+        if _storage._runs != rhs_storage._runs {return false}
+        if _storage._runsMatched != rhs_storage._runsMatched {return false}
+        if _storage._pullRequests != rhs_storage._pullRequests {return false}
+        if _storage._pullRequestsMatched != rhs_storage._pullRequestsMatched {return false}
+        if _storage._workflows != rhs_storage._workflows {return false}
+        if _storage._workflowsMatched != rhs_storage._workflowsMatched {return false}
+        if _storage._localRuns != rhs_storage._localRuns {return false}
+        if _storage._localRunsMatched != rhs_storage._localRunsMatched {return false}
+        if _storage._jobs != rhs_storage._jobs {return false}
+        if _storage._jobsMatched != rhs_storage._jobsMatched {return false}
+        if _storage._fileLines != rhs_storage._fileLines {return false}
+        if _storage._fileLinesMatched != rhs_storage._fileLinesMatched {return false}
+        if _storage._filesProblem != rhs_storage._filesProblem {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -17122,6 +17321,96 @@ nonisolated extension Runnir_Core_V1_SearchedLocalRun: SwiftProtobuf.Message, Sw
     if lhs.state != rhs.state {return false}
     if lhs.message != rhs.message {return false}
     if lhs._startedAt != rhs._startedAt {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_SearchedJob: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".SearchedJob"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workflow_path\0\u{3}workflow_name\0\u{3}job_id\0\u{3}job_name\0\u{1}line\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workflowPath) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.workflowName) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.jobID) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.jobName) }()
+      case 5: try { try decoder.decodeSingularUInt32Field(value: &self.line) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.workflowPath.isEmpty {
+      try visitor.visitSingularStringField(value: self.workflowPath, fieldNumber: 1)
+    }
+    if !self.workflowName.isEmpty {
+      try visitor.visitSingularStringField(value: self.workflowName, fieldNumber: 2)
+    }
+    if !self.jobID.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobID, fieldNumber: 3)
+    }
+    if !self.jobName.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobName, fieldNumber: 4)
+    }
+    if self.line != 0 {
+      try visitor.visitSingularUInt32Field(value: self.line, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_SearchedJob, rhs: Runnir_Core_V1_SearchedJob) -> Bool {
+    if lhs.workflowPath != rhs.workflowPath {return false}
+    if lhs.workflowName != rhs.workflowName {return false}
+    if lhs.jobID != rhs.jobID {return false}
+    if lhs.jobName != rhs.jobName {return false}
+    if lhs.line != rhs.line {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Runnir_Core_V1_SearchedFileLine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".SearchedFileLine"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}workflow_path\0\u{1}line\0\u{1}text\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.workflowPath) }()
+      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.line) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.workflowPath.isEmpty {
+      try visitor.visitSingularStringField(value: self.workflowPath, fieldNumber: 1)
+    }
+    if self.line != 0 {
+      try visitor.visitSingularUInt32Field(value: self.line, fieldNumber: 2)
+    }
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Runnir_Core_V1_SearchedFileLine, rhs: Runnir_Core_V1_SearchedFileLine) -> Bool {
+    if lhs.workflowPath != rhs.workflowPath {return false}
+    if lhs.line != rhs.line {return false}
+    if lhs.text != rhs.text {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

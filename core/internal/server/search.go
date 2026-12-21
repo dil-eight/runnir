@@ -8,7 +8,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	corev1 "runnir/core/internal/gen/runnir/core/v1"
+	"runnir/core/internal/parallel"
 	"runnir/core/internal/runsearch"
+	"runnir/core/internal/workflowsearch"
 	"runnir/core/internal/workspace"
 )
 
@@ -96,12 +98,21 @@ func (s *service) SearchWorkspaces(ctx context.Context, request *corev1.SearchWo
 		return nil, storageError(err)
 	}
 	out := &corev1.SearchWorkspacesResponse{Problems: q.Problems, Words: q.Words}
-	for _, w := range found {
+	files, problems := s.searchFolders(ctx, found, q, int(request.GetLimitPerKind()))
+	for i, w := range found {
 		hits := &corev1.WorkspaceSearchHits{
 			WorkspaceId: w.WorkspaceID, Open: w.Open, Repository: w.Repository, SavedAt: timestamp(w.SavedAt), Problem: w.Problem,
 			RunsMatched: uint32(w.RunsMatched), PullRequestsMatched: uint32(w.PullRequestsMatched),
 			WorkflowsMatched: uint32(w.WorkflowsMatched), LocalRunsMatched: uint32(w.LocalRunsMatched),
-			Runs: runMessages(w.Runs),
+			Runs: runMessages(w.Runs), FilesProblem: problems[i],
+			JobsMatched: uint32(files[i].JobsMatched), FileLinesMatched: uint32(files[i].LinesMatched),
+		}
+		for _, job := range files[i].Jobs {
+			hits.Jobs = append(hits.Jobs, &corev1.SearchedJob{WorkflowPath: job.Path, WorkflowName: job.WorkflowName,
+				JobId: job.JobID, JobName: job.JobName, Line: uint32(job.Line)})
+		}
+		for _, line := range files[i].Lines {
+			hits.FileLines = append(hits.FileLines, &corev1.SearchedFileLine{WorkflowPath: line.Path, Line: uint32(line.Line), Text: line.Text})
 		}
 		for _, p := range w.PullRequests {
 			hits.PullRequests = append(hits.PullRequests, &corev1.SearchedPullRequest{
@@ -121,4 +132,29 @@ func (s *service) SearchWorkspaces(ctx context.Context, request *corev1.SearchWo
 		out.Workspaces = append(out.Workspaces, hits)
 	}
 	return out, nil
+}
+
+// searchFolders searches the workflow files in each workspace's folder, as
+// the folder index names it, by the plain words of q. A folder that cannot
+// be read gives a problem; a query without words reads nothing.
+func (s *service) searchFolders(ctx context.Context, found []workspace.WorkspaceHits, q runsearch.Query, perKind int) ([]workflowsearch.Hits, []string) {
+	files := make([]workflowsearch.Hits, len(found))
+	problems := make([]string, len(found))
+	if len(q.Words) == 0 {
+		return files, problems
+	}
+	if perKind <= 0 {
+		perKind = workspace.DefaultKindLimit
+	}
+	perKind = min(perKind, workspace.MaxKindLimit)
+	parallel.Each(len(found), 4, func(i int) {
+		folder, ok, err := s.folders.FolderOf(found[i].WorkspaceID)
+		if err == nil && ok {
+			files[i], err = workflowsearch.Search(ctx, folder, q, perKind)
+		}
+		if err != nil || !ok {
+			problems[i] = "Its workflow files could not be read; names are searched only."
+		}
+	})
+	return files, problems
 }

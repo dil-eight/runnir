@@ -71,3 +71,23 @@ func TestIndexUnreadableFileIsAnError(t *testing.T) {
 		t.Fatal("a damaged index was overwritten")
 	}
 }
+
+func TestFolderOfFindsTheRecordedFolder(t *testing.T) {
+	index := OpenIndex(t.TempDir())
+	folder := t.TempDir()
+	id := "7ce88ff0-5c16-43b3-8f20-8e33e852b019"
+	if err := index.Record(folder, id); err != nil {
+		t.Fatal(err)
+	}
+	got, ok, err := index.FolderOf(id)
+	resolved, _ := filepath.EvalSymlinks(folder)
+	if err != nil || !ok || got != resolved {
+		t.Fatalf("FolderOf = %q, %v, %v", got, ok, err)
+	}
+	if _, ok, _ := index.FolderOf("8ce88ff0-5c16-43b3-8f20-8e33e852b019"); ok {
+		t.Fatal("an id without a folder has none")
+	}
+	if _, ok, _ := OpenIndex("").FolderOf(id); ok {
+		t.Fatal("an index in memory keeps nothing")
+	}
+}
