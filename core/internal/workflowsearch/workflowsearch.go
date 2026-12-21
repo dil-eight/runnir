@@ -120,7 +120,8 @@ func jobLine(lines []string, id string) int {
 // excerpt is the line without its indent, cut to maxText characters around
 // the first place word is in it.
 func excerpt(text, word string) string {
-	text = strings.TrimSpace(text)
+	// A file may hold bytes that are not UTF-8; protobuf strings must be.
+	text = strings.ToValidUTF8(strings.TrimSpace(text), "\uFFFD")
 	runes := []rune(text)
 	if len(runes) <= maxText {
 		return text

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"runnir/core/internal/runsearch"
 )
@@ -105,5 +106,13 @@ func TestLongLineIsCutAroundTheWord(t *testing.T) {
 func TestMissingFolderIsAnError(t *testing.T) {
 	if _, err := Search(context.Background(), filepath.Join(t.TempDir(), "gone"), runsearch.Parse("x"), 8); err == nil {
 		t.Fatal("a missing folder must be an error")
+	}
+}
+
+func TestShortLineWithBytesThatAreNotUTF8IsMadeValid(t *testing.T) {
+	root := folder(t, map[string]string{"ci.yml": "name: CI\n      - run: echo needle \xff\n"})
+	hits, _ := Search(context.Background(), root, runsearch.Parse("needle"), 8)
+	if len(hits.Lines) != 1 || !utf8.ValidString(hits.Lines[0].Text) || !strings.Contains(hits.Lines[0].Text, "needle") {
+		t.Fatalf("lines = %+v", hits.Lines)
 	}
 }
