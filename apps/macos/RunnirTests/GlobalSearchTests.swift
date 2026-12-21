@@ -19,7 +19,7 @@ struct GlobalSearchTests {
                         createdAt: Date(timeIntervalSince1970: 1_000_000), updatedAt: nil)
     }
 
-    private func rig() async -> (GlobalSearchModel, FakeProvider) {
+    private func rig() async -> (GlobalSearchModel, FakeProvider, CoreHub) {
         let provider = FakeProvider()
         let hub = CoreHub(provider: provider)
         hub.startMonitoring()
@@ -29,7 +29,7 @@ struct GlobalSearchTests {
         let records = [record(other, "web"), record(current, "mobile-app"), record(unreadable, "old")]
         let model = GlobalSearchModel(hub: hub, currentWorkspaceID: current, workspaces: { records })
         model.debounce = .milliseconds(5)
-        return (model, provider)
+        return (model, provider, hub)
     }
 
     private var answer: CoreWorkspaceSearch {
@@ -65,7 +65,7 @@ struct GlobalSearchTests {
     }
 
     @Test func theWordsTheCoreReadMarkTheResults() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         var search = answer
         search.words = ["login"]
         provider.core.workspaceSearchResult = search
@@ -80,7 +80,7 @@ struct GlobalSearchTests {
     }
 
     @Test func resultsAreGroupedByKindWithTheWindowsWorkspaceFirst() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         provider.core.workspaceSearchResult = answer
         model.update(query: "login")
         #expect(await eventually { model.status == .done })
@@ -99,7 +99,7 @@ struct GlobalSearchTests {
     }
 
     @Test func settingsAnswerAtOnceAndTheCoreAddsTheRest() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         provider.core.workspaceSearchResult = answer
         model.update(query: "notifications")
         #expect(model.results.contains { $0.kind == .setting }, "no wait for the Core")
@@ -108,7 +108,7 @@ struct GlobalSearchTests {
     }
 
     @Test func thisWorkspaceAsksTheCoreForOnlyItself() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         model.update(query: "login")
         #expect(await eventually { model.status == .done })
         #expect(Set(provider.core.workspaceSearchScopes.last ?? []) == [current, other, unreadable])
@@ -126,7 +126,7 @@ struct GlobalSearchTests {
     }
 
     @Test func theKeysMoveThroughTheVisibleResultsAndTabsNarrowThem() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         provider.core.workspaceSearchResult = answer
         model.update(query: "login")
         #expect(await eventually { model.status == .done })
@@ -145,7 +145,7 @@ struct GlobalSearchTests {
     }
 
     @Test func clearingTheQueryEndsTheSearch() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         provider.core.workspaceSearchResult = answer
         model.update(query: "login")
         #expect(await eventually { model.status == .done })
@@ -199,7 +199,7 @@ struct GlobalSearchTests {
     }
 
     @Test func aWorkspaceWhoseFilesCannotBeReadSaysSo() async {
-        let (model, provider) = await rig()
+        let (model, provider, _) = await rig()
         provider.core.workspaceSearchResult = CoreWorkspaceSearch(workspaces: [
             CoreWorkspaceHits(workspaceID: current, isOpen: true, filesProblem: "Its workflow files could not be read; names are searched only."),
         ])
@@ -209,7 +209,7 @@ struct GlobalSearchTests {
     }
 
     @Test func aSettingResultNamesItsItem() async {
-        let (model, _) = await rig()
+        let (model, _, _) = await rig()
         model.update(query: "touch id")
         #expect(model.results.contains { $0.destination == .setting(.runs, item: "touch-id") })
     }
@@ -223,5 +223,38 @@ struct GlobalSearchTests {
         let text = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
         let missing = SettingsIndex.items.map(\.id).filter { !text.contains(".settingsAnchor(\"\($0)\")") }
         #expect(missing.isEmpty, "Settings items without .settingsAnchor in their section: \(missing.joined(separator: ", "))")
+    }
+
+    @Test func theLocalRunListChoosesARunAndSaysWhenItsOutputIsGone() async {
+        let (_, provider, hub) = await rig()
+        provider.core.listedLocalRuns = [
+            CoreListedLocalRun(executionID: "new", scenario: "Push to main", workflowPaths: [".github/workflows/ci.yml"], state: "succeeded",
+                               message: "", startedAt: Date(), finishedAt: Date(), outputKept: false),
+            CoreListedLocalRun(executionID: "old", scenario: "Pull request → main", workflowPaths: [], state: "failed",
+                               message: "Docker is not running", startedAt: Date(timeIntervalSinceNow: -7200), finishedAt: nil, outputKept: false),
+        ]
+        let history = LocalRunHistoryModel()
+        await history.load(hub: hub, workspaceID: current)
+        #expect(history.runs.map(\.executionID) == ["new", "old"])
+        await history.choose("old", current: nil, hub: hub, workspaceID: current)
+        #expect(history.chosenID == "old" && history.viewed == nil && history.summary?.executionID == "old")
+        await history.choose(nil, current: nil, hub: hub, workspaceID: current)
+        #expect(history.chosenID == nil && history.summary == nil)
+        #expect(LocalRunHistoryModel.goneNote == "Runnir keeps the output of the last 20 local runs until Runnir Core restarts.")
+    }
+
+    @Test func aKeptRunIsReadFromTheCoreWithoutANotification() async {
+        let (_, provider, hub) = await rig()
+        provider.core.listedLocalRuns = [CoreListedLocalRun(executionID: "exec_1", scenario: "Push to main", workflowPaths: [], state: "failed",
+                                                            message: "", startedAt: Date(), finishedAt: Date(), outputKept: true)]
+        let plan = CoreLocalRunPlan.oneLane(".github/workflows/probe.yml", jobs: [CoreLocalRunJob(id: "probe", support: .supported, selected: true)])
+        provider.core.localOutputs = [CoreLocalRunOutput(
+            executionID: "exec_1", repositoryID: "repo", state: .failed, phase: .finished, lines: [], discarded: false,
+            lastSequence: 0, jobs: [], plan: plan, startedAt: Date(), finishedAt: Date(), exitCode: 1, message: nil, cleanupProblem: nil)]
+        let history = LocalRunHistoryModel()
+        await history.load(hub: hub, workspaceID: current)
+        await history.choose("exec_1", current: nil, hub: hub, workspaceID: current)
+        #expect(history.viewed?.executionID == "exec_1" && history.viewed?.isFinished == true)
+        #expect(history.viewed?.onFinish == nil, "a past run does not notify again")
     }
 }
