@@ -15255,8 +15255,16 @@ type WorkspaceSearchHits struct {
 	WorkflowsMatched    uint32                 `protobuf:"varint,11,opt,name=workflows_matched,json=workflowsMatched,proto3" json:"workflows_matched,omitempty"`
 	LocalRuns           []*SearchedLocalRun    `protobuf:"bytes,12,rep,name=local_runs,json=localRuns,proto3" json:"local_runs,omitempty"`
 	LocalRunsMatched    uint32                 `protobuf:"varint,13,opt,name=local_runs_matched,json=localRunsMatched,proto3" json:"local_runs_matched,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Jobs of the workflow files in the workspace's folder, by id or name.
+	Jobs        []*SearchedJob `protobuf:"bytes,14,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	JobsMatched uint32         `protobuf:"varint,15,opt,name=jobs_matched,json=jobsMatched,proto3" json:"jobs_matched,omitempty"`
+	// Lines of those files.
+	FileLines        []*SearchedFileLine `protobuf:"bytes,16,rep,name=file_lines,json=fileLines,proto3" json:"file_lines,omitempty"`
+	FileLinesMatched uint32              `protobuf:"varint,17,opt,name=file_lines_matched,json=fileLinesMatched,proto3" json:"file_lines_matched,omitempty"`
+	// Why the folder's files could not be searched; the other hits stay.
+	FilesProblem  string `protobuf:"bytes,18,opt,name=files_problem,json=filesProblem,proto3" json:"files_problem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WorkspaceSearchHits) Reset() {
@@ -15378,6 +15386,41 @@ func (x *WorkspaceSearchHits) GetLocalRunsMatched() uint32 {
 		return x.LocalRunsMatched
 	}
 	return 0
+}
+
+func (x *WorkspaceSearchHits) GetJobs() []*SearchedJob {
+	if x != nil {
+		return x.Jobs
+	}
+	return nil
+}
+
+func (x *WorkspaceSearchHits) GetJobsMatched() uint32 {
+	if x != nil {
+		return x.JobsMatched
+	}
+	return 0
+}
+
+func (x *WorkspaceSearchHits) GetFileLines() []*SearchedFileLine {
+	if x != nil {
+		return x.FileLines
+	}
+	return nil
+}
+
+func (x *WorkspaceSearchHits) GetFileLinesMatched() uint32 {
+	if x != nil {
+		return x.FileLinesMatched
+	}
+	return 0
+}
+
+func (x *WorkspaceSearchHits) GetFilesProblem() string {
+	if x != nil {
+		return x.FilesProblem
+	}
+	return ""
 }
 
 // A pull request as the activity cache saved it.
@@ -15578,6 +15621,146 @@ func (x *SearchedLocalRun) GetStartedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// A job of a workflow file the global search found.
+type SearchedJob struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	WorkflowPath string                 `protobuf:"bytes,1,opt,name=workflow_path,json=workflowPath,proto3" json:"workflow_path,omitempty"`
+	WorkflowName string                 `protobuf:"bytes,2,opt,name=workflow_name,json=workflowName,proto3" json:"workflow_name,omitempty"`
+	JobId        string                 `protobuf:"bytes,3,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
+	JobName      string                 `protobuf:"bytes,4,opt,name=job_name,json=jobName,proto3" json:"job_name,omitempty"`
+	// Where the job's key is in the file, from 1; 0 when unknown.
+	Line          uint32 `protobuf:"varint,5,opt,name=line,proto3" json:"line,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchedJob) Reset() {
+	*x = SearchedJob{}
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[177]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchedJob) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchedJob) ProtoMessage() {}
+
+func (x *SearchedJob) ProtoReflect() protoreflect.Message {
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[177]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchedJob.ProtoReflect.Descriptor instead.
+func (*SearchedJob) Descriptor() ([]byte, []int) {
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{177}
+}
+
+func (x *SearchedJob) GetWorkflowPath() string {
+	if x != nil {
+		return x.WorkflowPath
+	}
+	return ""
+}
+
+func (x *SearchedJob) GetWorkflowName() string {
+	if x != nil {
+		return x.WorkflowName
+	}
+	return ""
+}
+
+func (x *SearchedJob) GetJobId() string {
+	if x != nil {
+		return x.JobId
+	}
+	return ""
+}
+
+func (x *SearchedJob) GetJobName() string {
+	if x != nil {
+		return x.JobName
+	}
+	return ""
+}
+
+func (x *SearchedJob) GetLine() uint32 {
+	if x != nil {
+		return x.Line
+	}
+	return 0
+}
+
+// A line of a workflow file the global search found.
+type SearchedFileLine struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	WorkflowPath string                 `protobuf:"bytes,1,opt,name=workflow_path,json=workflowPath,proto3" json:"workflow_path,omitempty"`
+	Line         uint32                 `protobuf:"varint,2,opt,name=line,proto3" json:"line,omitempty"`
+	// The line without its indent, cut to 200 characters around the match.
+	Text          string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchedFileLine) Reset() {
+	*x = SearchedFileLine{}
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[178]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchedFileLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchedFileLine) ProtoMessage() {}
+
+func (x *SearchedFileLine) ProtoReflect() protoreflect.Message {
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[178]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchedFileLine.ProtoReflect.Descriptor instead.
+func (*SearchedFileLine) Descriptor() ([]byte, []int) {
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{178}
+}
+
+func (x *SearchedFileLine) GetWorkflowPath() string {
+	if x != nil {
+		return x.WorkflowPath
+	}
+	return ""
+}
+
+func (x *SearchedFileLine) GetLine() uint32 {
+	if x != nil {
+		return x.Line
+	}
+	return 0
+}
+
+func (x *SearchedFileLine) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
 type ClearRunIndexRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty: every workspace.
@@ -15588,7 +15771,7 @@ type ClearRunIndexRequest struct {
 
 func (x *ClearRunIndexRequest) Reset() {
 	*x = ClearRunIndexRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[177]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15600,7 +15783,7 @@ func (x *ClearRunIndexRequest) String() string {
 func (*ClearRunIndexRequest) ProtoMessage() {}
 
 func (x *ClearRunIndexRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[177]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15613,7 +15796,7 @@ func (x *ClearRunIndexRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearRunIndexRequest.ProtoReflect.Descriptor instead.
 func (*ClearRunIndexRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{177}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{179}
 }
 
 func (x *ClearRunIndexRequest) GetWorkspaceIds() []string {
@@ -15632,7 +15815,7 @@ type ClearRunIndexResponse struct {
 
 func (x *ClearRunIndexResponse) Reset() {
 	*x = ClearRunIndexResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[178]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15644,7 +15827,7 @@ func (x *ClearRunIndexResponse) String() string {
 func (*ClearRunIndexResponse) ProtoMessage() {}
 
 func (x *ClearRunIndexResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[178]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15657,7 +15840,7 @@ func (x *ClearRunIndexResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearRunIndexResponse.ProtoReflect.Descriptor instead.
 func (*ClearRunIndexResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{178}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *ClearRunIndexResponse) GetWorkspaces() []*WorkspaceStorage {
@@ -15678,7 +15861,7 @@ type InsertWorkflowConcurrencyRequest struct {
 
 func (x *InsertWorkflowConcurrencyRequest) Reset() {
 	*x = InsertWorkflowConcurrencyRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[179]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15690,7 +15873,7 @@ func (x *InsertWorkflowConcurrencyRequest) String() string {
 func (*InsertWorkflowConcurrencyRequest) ProtoMessage() {}
 
 func (x *InsertWorkflowConcurrencyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[179]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15703,7 +15886,7 @@ func (x *InsertWorkflowConcurrencyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InsertWorkflowConcurrencyRequest.ProtoReflect.Descriptor instead.
 func (*InsertWorkflowConcurrencyRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{179}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *InsertWorkflowConcurrencyRequest) GetRepositoryId() string {
@@ -15734,7 +15917,7 @@ type InsertWorkflowConcurrencyResponse struct {
 
 func (x *InsertWorkflowConcurrencyResponse) Reset() {
 	*x = InsertWorkflowConcurrencyResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[180]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[182]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15746,7 +15929,7 @@ func (x *InsertWorkflowConcurrencyResponse) String() string {
 func (*InsertWorkflowConcurrencyResponse) ProtoMessage() {}
 
 func (x *InsertWorkflowConcurrencyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[180]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[182]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15759,7 +15942,7 @@ func (x *InsertWorkflowConcurrencyResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use InsertWorkflowConcurrencyResponse.ProtoReflect.Descriptor instead.
 func (*InsertWorkflowConcurrencyResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{180}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{182}
 }
 
 func (x *InsertWorkflowConcurrencyResponse) GetContent() string {
@@ -15814,7 +15997,7 @@ type WorkspaceStorage struct {
 
 func (x *WorkspaceStorage) Reset() {
 	*x = WorkspaceStorage{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[181]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[183]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15826,7 +16009,7 @@ func (x *WorkspaceStorage) String() string {
 func (*WorkspaceStorage) ProtoMessage() {}
 
 func (x *WorkspaceStorage) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[181]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[183]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15839,7 +16022,7 @@ func (x *WorkspaceStorage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceStorage.ProtoReflect.Descriptor instead.
 func (*WorkspaceStorage) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{181}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{183}
 }
 
 func (x *WorkspaceStorage) GetWorkspaceId() string {
@@ -15928,7 +16111,7 @@ type GetStorageUsageRequest struct {
 
 func (x *GetStorageUsageRequest) Reset() {
 	*x = GetStorageUsageRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[182]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[184]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15940,7 +16123,7 @@ func (x *GetStorageUsageRequest) String() string {
 func (*GetStorageUsageRequest) ProtoMessage() {}
 
 func (x *GetStorageUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[182]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[184]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15953,7 +16136,7 @@ func (x *GetStorageUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStorageUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetStorageUsageRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{182}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{184}
 }
 
 func (x *GetStorageUsageRequest) GetWorkspaceIds() []string {
@@ -15973,7 +16156,7 @@ type GetStorageUsageResponse struct {
 
 func (x *GetStorageUsageResponse) Reset() {
 	*x = GetStorageUsageResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[183]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[185]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15985,7 +16168,7 @@ func (x *GetStorageUsageResponse) String() string {
 func (*GetStorageUsageResponse) ProtoMessage() {}
 
 func (x *GetStorageUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[183]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[185]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15998,7 +16181,7 @@ func (x *GetStorageUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStorageUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetStorageUsageResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{183}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{185}
 }
 
 func (x *GetStorageUsageResponse) GetWorkspaces() []*WorkspaceStorage {
@@ -16025,7 +16208,7 @@ type ClearWorkspaceCacheRequest struct {
 
 func (x *ClearWorkspaceCacheRequest) Reset() {
 	*x = ClearWorkspaceCacheRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[184]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[186]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16037,7 +16220,7 @@ func (x *ClearWorkspaceCacheRequest) String() string {
 func (*ClearWorkspaceCacheRequest) ProtoMessage() {}
 
 func (x *ClearWorkspaceCacheRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[184]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[186]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16050,7 +16233,7 @@ func (x *ClearWorkspaceCacheRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearWorkspaceCacheRequest.ProtoReflect.Descriptor instead.
 func (*ClearWorkspaceCacheRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{184}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{186}
 }
 
 func (x *ClearWorkspaceCacheRequest) GetWorkspaceIds() []string {
@@ -16069,7 +16252,7 @@ type ClearWorkspaceCacheResponse struct {
 
 func (x *ClearWorkspaceCacheResponse) Reset() {
 	*x = ClearWorkspaceCacheResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[185]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16081,7 +16264,7 @@ func (x *ClearWorkspaceCacheResponse) String() string {
 func (*ClearWorkspaceCacheResponse) ProtoMessage() {}
 
 func (x *ClearWorkspaceCacheResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[185]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16094,7 +16277,7 @@ func (x *ClearWorkspaceCacheResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearWorkspaceCacheResponse.ProtoReflect.Descriptor instead.
 func (*ClearWorkspaceCacheResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{185}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{187}
 }
 
 func (x *ClearWorkspaceCacheResponse) GetWorkspaces() []*WorkspaceStorage {
@@ -16113,7 +16296,7 @@ type DeleteWorkspaceDataRequest struct {
 
 func (x *DeleteWorkspaceDataRequest) Reset() {
 	*x = DeleteWorkspaceDataRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[186]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16125,7 +16308,7 @@ func (x *DeleteWorkspaceDataRequest) String() string {
 func (*DeleteWorkspaceDataRequest) ProtoMessage() {}
 
 func (x *DeleteWorkspaceDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[186]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16138,7 +16321,7 @@ func (x *DeleteWorkspaceDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceDataRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceDataRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{186}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{188}
 }
 
 func (x *DeleteWorkspaceDataRequest) GetWorkspaceId() string {
@@ -16156,7 +16339,7 @@ type DeleteWorkspaceDataResponse struct {
 
 func (x *DeleteWorkspaceDataResponse) Reset() {
 	*x = DeleteWorkspaceDataResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[187]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[189]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16168,7 +16351,7 @@ func (x *DeleteWorkspaceDataResponse) String() string {
 func (*DeleteWorkspaceDataResponse) ProtoMessage() {}
 
 func (x *DeleteWorkspaceDataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[187]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[189]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16181,7 +16364,7 @@ func (x *DeleteWorkspaceDataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceDataResponse.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceDataResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{187}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{189}
 }
 
 type DeleteRecoveryCopiesRequest struct {
@@ -16194,7 +16377,7 @@ type DeleteRecoveryCopiesRequest struct {
 
 func (x *DeleteRecoveryCopiesRequest) Reset() {
 	*x = DeleteRecoveryCopiesRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[188]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[190]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16206,7 +16389,7 @@ func (x *DeleteRecoveryCopiesRequest) String() string {
 func (*DeleteRecoveryCopiesRequest) ProtoMessage() {}
 
 func (x *DeleteRecoveryCopiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[188]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[190]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16219,7 +16402,7 @@ func (x *DeleteRecoveryCopiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecoveryCopiesRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRecoveryCopiesRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{188}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{190}
 }
 
 func (x *DeleteRecoveryCopiesRequest) GetWorkspaceIds() []string {
@@ -16238,7 +16421,7 @@ type DeleteRecoveryCopiesResponse struct {
 
 func (x *DeleteRecoveryCopiesResponse) Reset() {
 	*x = DeleteRecoveryCopiesResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[189]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[191]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16250,7 +16433,7 @@ func (x *DeleteRecoveryCopiesResponse) String() string {
 func (*DeleteRecoveryCopiesResponse) ProtoMessage() {}
 
 func (x *DeleteRecoveryCopiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[189]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[191]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16263,7 +16446,7 @@ func (x *DeleteRecoveryCopiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecoveryCopiesResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRecoveryCopiesResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{189}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{191}
 }
 
 func (x *DeleteRecoveryCopiesResponse) GetWorkspaces() []*WorkspaceStorage {
@@ -16284,7 +16467,7 @@ type SetStoragePreferencesRequest struct {
 
 func (x *SetStoragePreferencesRequest) Reset() {
 	*x = SetStoragePreferencesRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[190]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[192]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16296,7 +16479,7 @@ func (x *SetStoragePreferencesRequest) String() string {
 func (*SetStoragePreferencesRequest) ProtoMessage() {}
 
 func (x *SetStoragePreferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[190]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[192]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16309,7 +16492,7 @@ func (x *SetStoragePreferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetStoragePreferencesRequest.ProtoReflect.Descriptor instead.
 func (*SetStoragePreferencesRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{190}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{192}
 }
 
 func (x *SetStoragePreferencesRequest) GetKeepJobLogs() bool {
@@ -16334,7 +16517,7 @@ type SetStoragePreferencesResponse struct {
 
 func (x *SetStoragePreferencesResponse) Reset() {
 	*x = SetStoragePreferencesResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[191]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[193]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16346,7 +16529,7 @@ func (x *SetStoragePreferencesResponse) String() string {
 func (*SetStoragePreferencesResponse) ProtoMessage() {}
 
 func (x *SetStoragePreferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[191]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[193]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16359,7 +16542,7 @@ func (x *SetStoragePreferencesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetStoragePreferencesResponse.ProtoReflect.Descriptor instead.
 func (*SetStoragePreferencesResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{191}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{193}
 }
 
 type ParseEnvFileRequest struct {
@@ -16372,7 +16555,7 @@ type ParseEnvFileRequest struct {
 
 func (x *ParseEnvFileRequest) Reset() {
 	*x = ParseEnvFileRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[192]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[194]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16384,7 +16567,7 @@ func (x *ParseEnvFileRequest) String() string {
 func (*ParseEnvFileRequest) ProtoMessage() {}
 
 func (x *ParseEnvFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[192]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[194]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16397,7 +16580,7 @@ func (x *ParseEnvFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParseEnvFileRequest.ProtoReflect.Descriptor instead.
 func (*ParseEnvFileRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{192}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{194}
 }
 
 func (x *ParseEnvFileRequest) GetContent() []byte {
@@ -16421,7 +16604,7 @@ type EnvEntry struct {
 
 func (x *EnvEntry) Reset() {
 	*x = EnvEntry{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[193]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[195]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16433,7 +16616,7 @@ func (x *EnvEntry) String() string {
 func (*EnvEntry) ProtoMessage() {}
 
 func (x *EnvEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[193]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[195]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16446,7 +16629,7 @@ func (x *EnvEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnvEntry.ProtoReflect.Descriptor instead.
 func (*EnvEntry) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{193}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{195}
 }
 
 func (x *EnvEntry) GetName() string {
@@ -16487,7 +16670,7 @@ type EnvProblem struct {
 
 func (x *EnvProblem) Reset() {
 	*x = EnvProblem{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[194]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[196]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16499,7 +16682,7 @@ func (x *EnvProblem) String() string {
 func (*EnvProblem) ProtoMessage() {}
 
 func (x *EnvProblem) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[194]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[196]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16512,7 +16695,7 @@ func (x *EnvProblem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnvProblem.ProtoReflect.Descriptor instead.
 func (*EnvProblem) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{194}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{196}
 }
 
 func (x *EnvProblem) GetLine() uint32 {
@@ -16540,7 +16723,7 @@ type ParseEnvFileResponse struct {
 
 func (x *ParseEnvFileResponse) Reset() {
 	*x = ParseEnvFileResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[195]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[197]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16552,7 +16735,7 @@ func (x *ParseEnvFileResponse) String() string {
 func (*ParseEnvFileResponse) ProtoMessage() {}
 
 func (x *ParseEnvFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[195]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[197]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16565,7 +16748,7 @@ func (x *ParseEnvFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParseEnvFileResponse.ProtoReflect.Descriptor instead.
 func (*ParseEnvFileResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{195}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{197}
 }
 
 func (x *ParseEnvFileResponse) GetEntries() []*EnvEntry {
@@ -16591,7 +16774,7 @@ type ListEnvFilesRequest struct {
 
 func (x *ListEnvFilesRequest) Reset() {
 	*x = ListEnvFilesRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[196]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[198]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16603,7 +16786,7 @@ func (x *ListEnvFilesRequest) String() string {
 func (*ListEnvFilesRequest) ProtoMessage() {}
 
 func (x *ListEnvFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[196]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[198]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16616,7 +16799,7 @@ func (x *ListEnvFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnvFilesRequest.ProtoReflect.Descriptor instead.
 func (*ListEnvFilesRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{196}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{198}
 }
 
 func (x *ListEnvFilesRequest) GetRepositoryId() string {
@@ -16638,7 +16821,7 @@ type RepositoryEnvFile struct {
 
 func (x *RepositoryEnvFile) Reset() {
 	*x = RepositoryEnvFile{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[197]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[199]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16650,7 +16833,7 @@ func (x *RepositoryEnvFile) String() string {
 func (*RepositoryEnvFile) ProtoMessage() {}
 
 func (x *RepositoryEnvFile) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[197]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[199]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16663,7 +16846,7 @@ func (x *RepositoryEnvFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepositoryEnvFile.ProtoReflect.Descriptor instead.
 func (*RepositoryEnvFile) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{197}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{199}
 }
 
 func (x *RepositoryEnvFile) GetPath() string {
@@ -16689,7 +16872,7 @@ type ListEnvFilesResponse struct {
 
 func (x *ListEnvFilesResponse) Reset() {
 	*x = ListEnvFilesResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[198]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[200]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16701,7 +16884,7 @@ func (x *ListEnvFilesResponse) String() string {
 func (*ListEnvFilesResponse) ProtoMessage() {}
 
 func (x *ListEnvFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[198]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[200]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16714,7 +16897,7 @@ func (x *ListEnvFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnvFilesResponse.ProtoReflect.Descriptor instead.
 func (*ListEnvFilesResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{198}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{200}
 }
 
 func (x *ListEnvFilesResponse) GetFiles() []*RepositoryEnvFile {
@@ -16733,7 +16916,7 @@ type ListEnvironmentsRequest struct {
 
 func (x *ListEnvironmentsRequest) Reset() {
 	*x = ListEnvironmentsRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[199]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[201]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16745,7 +16928,7 @@ func (x *ListEnvironmentsRequest) String() string {
 func (*ListEnvironmentsRequest) ProtoMessage() {}
 
 func (x *ListEnvironmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[199]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[201]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16758,7 +16941,7 @@ func (x *ListEnvironmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnvironmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListEnvironmentsRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{199}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{201}
 }
 
 func (x *ListEnvironmentsRequest) GetRepositoryId() string {
@@ -16779,7 +16962,7 @@ type ListEnvironmentsResponse struct {
 
 func (x *ListEnvironmentsResponse) Reset() {
 	*x = ListEnvironmentsResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[200]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[202]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16791,7 +16974,7 @@ func (x *ListEnvironmentsResponse) String() string {
 func (*ListEnvironmentsResponse) ProtoMessage() {}
 
 func (x *ListEnvironmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[200]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[202]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16804,7 +16987,7 @@ func (x *ListEnvironmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnvironmentsResponse.ProtoReflect.Descriptor instead.
 func (*ListEnvironmentsResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{200}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{202}
 }
 
 func (x *ListEnvironmentsResponse) GetNames() []string {
@@ -16828,7 +17011,7 @@ type ListDeploymentsRequest struct {
 
 func (x *ListDeploymentsRequest) Reset() {
 	*x = ListDeploymentsRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[201]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[203]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16840,7 +17023,7 @@ func (x *ListDeploymentsRequest) String() string {
 func (*ListDeploymentsRequest) ProtoMessage() {}
 
 func (x *ListDeploymentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[201]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[203]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16853,7 +17036,7 @@ func (x *ListDeploymentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDeploymentsRequest.ProtoReflect.Descriptor instead.
 func (*ListDeploymentsRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{201}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{203}
 }
 
 func (x *ListDeploymentsRequest) GetRepositoryId() string {
@@ -16889,7 +17072,7 @@ type ListDeploymentsResponse struct {
 
 func (x *ListDeploymentsResponse) Reset() {
 	*x = ListDeploymentsResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[202]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[204]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16901,7 +17084,7 @@ func (x *ListDeploymentsResponse) String() string {
 func (*ListDeploymentsResponse) ProtoMessage() {}
 
 func (x *ListDeploymentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[202]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[204]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16914,7 +17097,7 @@ func (x *ListDeploymentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDeploymentsResponse.ProtoReflect.Descriptor instead.
 func (*ListDeploymentsResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{202}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{204}
 }
 
 func (x *ListDeploymentsResponse) GetStatus() *GitHubStatus {
@@ -16949,7 +17132,7 @@ type EnvironmentDeployment struct {
 
 func (x *EnvironmentDeployment) Reset() {
 	*x = EnvironmentDeployment{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[203]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[205]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16961,7 +17144,7 @@ func (x *EnvironmentDeployment) String() string {
 func (*EnvironmentDeployment) ProtoMessage() {}
 
 func (x *EnvironmentDeployment) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[203]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[205]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16974,7 +17157,7 @@ func (x *EnvironmentDeployment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnvironmentDeployment.ProtoReflect.Descriptor instead.
 func (*EnvironmentDeployment) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{203}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{205}
 }
 
 func (x *EnvironmentDeployment) GetName() string {
@@ -17005,7 +17188,7 @@ type ListEnvironmentDeploymentsRequest struct {
 
 func (x *ListEnvironmentDeploymentsRequest) Reset() {
 	*x = ListEnvironmentDeploymentsRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[204]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[206]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17017,7 +17200,7 @@ func (x *ListEnvironmentDeploymentsRequest) String() string {
 func (*ListEnvironmentDeploymentsRequest) ProtoMessage() {}
 
 func (x *ListEnvironmentDeploymentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[204]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[206]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17030,7 +17213,7 @@ func (x *ListEnvironmentDeploymentsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListEnvironmentDeploymentsRequest.ProtoReflect.Descriptor instead.
 func (*ListEnvironmentDeploymentsRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{204}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{206}
 }
 
 func (x *ListEnvironmentDeploymentsRequest) GetRepositoryId() string {
@@ -17080,7 +17263,7 @@ type ListEnvironmentDeploymentsResponse struct {
 
 func (x *ListEnvironmentDeploymentsResponse) Reset() {
 	*x = ListEnvironmentDeploymentsResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[205]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[207]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17092,7 +17275,7 @@ func (x *ListEnvironmentDeploymentsResponse) String() string {
 func (*ListEnvironmentDeploymentsResponse) ProtoMessage() {}
 
 func (x *ListEnvironmentDeploymentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[205]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[207]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17105,7 +17288,7 @@ func (x *ListEnvironmentDeploymentsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListEnvironmentDeploymentsResponse.ProtoReflect.Descriptor instead.
 func (*ListEnvironmentDeploymentsResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{205}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{207}
 }
 
 func (x *ListEnvironmentDeploymentsResponse) GetStatus() *GitHubStatus {
@@ -17154,7 +17337,7 @@ type Deployment struct {
 
 func (x *Deployment) Reset() {
 	*x = Deployment{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[206]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[208]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17166,7 +17349,7 @@ func (x *Deployment) String() string {
 func (*Deployment) ProtoMessage() {}
 
 func (x *Deployment) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[206]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[208]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17179,7 +17362,7 @@ func (x *Deployment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Deployment.ProtoReflect.Descriptor instead.
 func (*Deployment) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{206}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{208}
 }
 
 func (x *Deployment) GetId() int64 {
@@ -17269,7 +17452,7 @@ type AnalyticsCounter struct {
 
 func (x *AnalyticsCounter) Reset() {
 	*x = AnalyticsCounter{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[207]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[209]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17281,7 +17464,7 @@ func (x *AnalyticsCounter) String() string {
 func (*AnalyticsCounter) ProtoMessage() {}
 
 func (x *AnalyticsCounter) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[207]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[209]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17294,7 +17477,7 @@ func (x *AnalyticsCounter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalyticsCounter.ProtoReflect.Descriptor instead.
 func (*AnalyticsCounter) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{207}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{209}
 }
 
 func (x *AnalyticsCounter) GetName() string {
@@ -17333,7 +17516,7 @@ type Analytics struct {
 
 func (x *Analytics) Reset() {
 	*x = Analytics{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[208]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[210]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17345,7 +17528,7 @@ func (x *Analytics) String() string {
 func (*Analytics) ProtoMessage() {}
 
 func (x *Analytics) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[208]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[210]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17358,7 +17541,7 @@ func (x *Analytics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Analytics.ProtoReflect.Descriptor instead.
 func (*Analytics) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{208}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{210}
 }
 
 func (x *Analytics) GetLevel() AnalyticsLevel {
@@ -17418,7 +17601,7 @@ type GetAnalyticsRequest struct {
 
 func (x *GetAnalyticsRequest) Reset() {
 	*x = GetAnalyticsRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[209]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[211]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17430,7 +17613,7 @@ func (x *GetAnalyticsRequest) String() string {
 func (*GetAnalyticsRequest) ProtoMessage() {}
 
 func (x *GetAnalyticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[209]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[211]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17443,7 +17626,7 @@ func (x *GetAnalyticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnalyticsRequest.ProtoReflect.Descriptor instead.
 func (*GetAnalyticsRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{209}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{211}
 }
 
 type SetAnalyticsLevelRequest struct {
@@ -17457,7 +17640,7 @@ type SetAnalyticsLevelRequest struct {
 
 func (x *SetAnalyticsLevelRequest) Reset() {
 	*x = SetAnalyticsLevelRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[210]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[212]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17469,7 +17652,7 @@ func (x *SetAnalyticsLevelRequest) String() string {
 func (*SetAnalyticsLevelRequest) ProtoMessage() {}
 
 func (x *SetAnalyticsLevelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[210]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[212]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17482,7 +17665,7 @@ func (x *SetAnalyticsLevelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAnalyticsLevelRequest.ProtoReflect.Descriptor instead.
 func (*SetAnalyticsLevelRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{210}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{212}
 }
 
 func (x *SetAnalyticsLevelRequest) GetLevel() AnalyticsLevel {
@@ -17508,7 +17691,7 @@ type RecordUsageRequest struct {
 
 func (x *RecordUsageRequest) Reset() {
 	*x = RecordUsageRequest{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[211]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[213]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17520,7 +17703,7 @@ func (x *RecordUsageRequest) String() string {
 func (*RecordUsageRequest) ProtoMessage() {}
 
 func (x *RecordUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[211]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[213]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17533,7 +17716,7 @@ func (x *RecordUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordUsageRequest.ProtoReflect.Descriptor instead.
 func (*RecordUsageRequest) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{211}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{213}
 }
 
 func (x *RecordUsageRequest) GetEvent() UsageEvent {
@@ -17551,7 +17734,7 @@ type RecordUsageResponse struct {
 
 func (x *RecordUsageResponse) Reset() {
 	*x = RecordUsageResponse{}
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[212]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[214]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17563,7 +17746,7 @@ func (x *RecordUsageResponse) String() string {
 func (*RecordUsageResponse) ProtoMessage() {}
 
 func (x *RecordUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[212]
+	mi := &file_runnir_core_v1_runnir_core_proto_msgTypes[214]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17576,7 +17759,7 @@ func (x *RecordUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordUsageResponse.ProtoReflect.Descriptor instead.
 func (*RecordUsageResponse) Descriptor() ([]byte, []int) {
-	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{212}
+	return file_runnir_core_v1_runnir_core_proto_rawDescGZIP(), []int{214}
 }
 
 var File_runnir_core_v1_runnir_core_proto protoreflect.FileDescriptor
@@ -18617,7 +18800,7 @@ const file_runnir_core_v1_runnir_core_proto_rawDesc = "" +
 	"workspaces\x18\x01 \x03(\v2#.runnir.core.v1.WorkspaceSearchHitsR\n" +
 	"workspaces\x12\x1a\n" +
 	"\bproblems\x18\x02 \x03(\tR\bproblems\x12\x14\n" +
-	"\x05words\x18\x03 \x03(\tR\x05words\"\xe9\x04\n" +
+	"\x05words\x18\x03 \x03(\tR\x05words\"\xd1\x06\n" +
 	"\x13WorkspaceSearchHits\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x12\n" +
 	"\x04open\x18\x02 \x01(\bR\x04open\x12\x1e\n" +
@@ -18635,7 +18818,13 @@ const file_runnir_core_v1_runnir_core_proto_rawDesc = "" +
 	"\x11workflows_matched\x18\v \x01(\rR\x10workflowsMatched\x12?\n" +
 	"\n" +
 	"local_runs\x18\f \x03(\v2 .runnir.core.v1.SearchedLocalRunR\tlocalRuns\x12,\n" +
-	"\x12local_runs_matched\x18\r \x01(\rR\x10localRunsMatched\"\x93\x02\n" +
+	"\x12local_runs_matched\x18\r \x01(\rR\x10localRunsMatched\x12/\n" +
+	"\x04jobs\x18\x0e \x03(\v2\x1b.runnir.core.v1.SearchedJobR\x04jobs\x12!\n" +
+	"\fjobs_matched\x18\x0f \x01(\rR\vjobsMatched\x12?\n" +
+	"\n" +
+	"file_lines\x18\x10 \x03(\v2 .runnir.core.v1.SearchedFileLineR\tfileLines\x12,\n" +
+	"\x12file_lines_matched\x18\x11 \x01(\rR\x10fileLinesMatched\x12#\n" +
+	"\rfiles_problem\x18\x12 \x01(\tR\ffilesProblem\"\x93\x02\n" +
 	"\x13SearchedPullRequest\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x03R\x06number\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -18654,7 +18843,17 @@ const file_runnir_core_v1_runnir_core_proto_rawDesc = "" +
 	"\x05state\x18\x05 \x01(\tR\x05state\x12\x18\n" +
 	"\amessage\x18\x06 \x01(\tR\amessage\x129\n" +
 	"\n" +
-	"started_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\";\n" +
+	"started_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\"\x9d\x01\n" +
+	"\vSearchedJob\x12#\n" +
+	"\rworkflow_path\x18\x01 \x01(\tR\fworkflowPath\x12#\n" +
+	"\rworkflow_name\x18\x02 \x01(\tR\fworkflowName\x12\x15\n" +
+	"\x06job_id\x18\x03 \x01(\tR\x05jobId\x12\x19\n" +
+	"\bjob_name\x18\x04 \x01(\tR\ajobName\x12\x12\n" +
+	"\x04line\x18\x05 \x01(\rR\x04line\"_\n" +
+	"\x10SearchedFileLine\x12#\n" +
+	"\rworkflow_path\x18\x01 \x01(\tR\fworkflowPath\x12\x12\n" +
+	"\x04line\x18\x02 \x01(\rR\x04line\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\";\n" +
 	"\x14ClearRunIndexRequest\x12#\n" +
 	"\rworkspace_ids\x18\x01 \x03(\tR\fworkspaceIds\"Y\n" +
 	"\x15ClearRunIndexResponse\x12@\n" +
@@ -19216,7 +19415,7 @@ func file_runnir_core_v1_runnir_core_proto_rawDescGZIP() []byte {
 }
 
 var file_runnir_core_v1_runnir_core_proto_enumTypes = make([]protoimpl.EnumInfo, 40)
-var file_runnir_core_v1_runnir_core_proto_msgTypes = make([]protoimpl.MessageInfo, 220)
+var file_runnir_core_v1_runnir_core_proto_msgTypes = make([]protoimpl.MessageInfo, 222)
 var file_runnir_core_v1_runnir_core_proto_goTypes = []any{
 	(McpTool)(0),                               // 0: runnir.core.v1.McpTool
 	(McpValueState)(0),                         // 1: runnir.core.v1.McpValueState
@@ -19435,50 +19634,52 @@ var file_runnir_core_v1_runnir_core_proto_goTypes = []any{
 	(*WorkspaceSearchHits)(nil),                // 214: runnir.core.v1.WorkspaceSearchHits
 	(*SearchedPullRequest)(nil),                // 215: runnir.core.v1.SearchedPullRequest
 	(*SearchedLocalRun)(nil),                   // 216: runnir.core.v1.SearchedLocalRun
-	(*ClearRunIndexRequest)(nil),               // 217: runnir.core.v1.ClearRunIndexRequest
-	(*ClearRunIndexResponse)(nil),              // 218: runnir.core.v1.ClearRunIndexResponse
-	(*InsertWorkflowConcurrencyRequest)(nil),   // 219: runnir.core.v1.InsertWorkflowConcurrencyRequest
-	(*InsertWorkflowConcurrencyResponse)(nil),  // 220: runnir.core.v1.InsertWorkflowConcurrencyResponse
-	(*WorkspaceStorage)(nil),                   // 221: runnir.core.v1.WorkspaceStorage
-	(*GetStorageUsageRequest)(nil),             // 222: runnir.core.v1.GetStorageUsageRequest
-	(*GetStorageUsageResponse)(nil),            // 223: runnir.core.v1.GetStorageUsageResponse
-	(*ClearWorkspaceCacheRequest)(nil),         // 224: runnir.core.v1.ClearWorkspaceCacheRequest
-	(*ClearWorkspaceCacheResponse)(nil),        // 225: runnir.core.v1.ClearWorkspaceCacheResponse
-	(*DeleteWorkspaceDataRequest)(nil),         // 226: runnir.core.v1.DeleteWorkspaceDataRequest
-	(*DeleteWorkspaceDataResponse)(nil),        // 227: runnir.core.v1.DeleteWorkspaceDataResponse
-	(*DeleteRecoveryCopiesRequest)(nil),        // 228: runnir.core.v1.DeleteRecoveryCopiesRequest
-	(*DeleteRecoveryCopiesResponse)(nil),       // 229: runnir.core.v1.DeleteRecoveryCopiesResponse
-	(*SetStoragePreferencesRequest)(nil),       // 230: runnir.core.v1.SetStoragePreferencesRequest
-	(*SetStoragePreferencesResponse)(nil),      // 231: runnir.core.v1.SetStoragePreferencesResponse
-	(*ParseEnvFileRequest)(nil),                // 232: runnir.core.v1.ParseEnvFileRequest
-	(*EnvEntry)(nil),                           // 233: runnir.core.v1.EnvEntry
-	(*EnvProblem)(nil),                         // 234: runnir.core.v1.EnvProblem
-	(*ParseEnvFileResponse)(nil),               // 235: runnir.core.v1.ParseEnvFileResponse
-	(*ListEnvFilesRequest)(nil),                // 236: runnir.core.v1.ListEnvFilesRequest
-	(*RepositoryEnvFile)(nil),                  // 237: runnir.core.v1.RepositoryEnvFile
-	(*ListEnvFilesResponse)(nil),               // 238: runnir.core.v1.ListEnvFilesResponse
-	(*ListEnvironmentsRequest)(nil),            // 239: runnir.core.v1.ListEnvironmentsRequest
-	(*ListEnvironmentsResponse)(nil),           // 240: runnir.core.v1.ListEnvironmentsResponse
-	(*ListDeploymentsRequest)(nil),             // 241: runnir.core.v1.ListDeploymentsRequest
-	(*ListDeploymentsResponse)(nil),            // 242: runnir.core.v1.ListDeploymentsResponse
-	(*EnvironmentDeployment)(nil),              // 243: runnir.core.v1.EnvironmentDeployment
-	(*ListEnvironmentDeploymentsRequest)(nil),  // 244: runnir.core.v1.ListEnvironmentDeploymentsRequest
-	(*ListEnvironmentDeploymentsResponse)(nil), // 245: runnir.core.v1.ListEnvironmentDeploymentsResponse
-	(*Deployment)(nil),                         // 246: runnir.core.v1.Deployment
-	(*AnalyticsCounter)(nil),                   // 247: runnir.core.v1.AnalyticsCounter
-	(*Analytics)(nil),                          // 248: runnir.core.v1.Analytics
-	(*GetAnalyticsRequest)(nil),                // 249: runnir.core.v1.GetAnalyticsRequest
-	(*SetAnalyticsLevelRequest)(nil),           // 250: runnir.core.v1.SetAnalyticsLevelRequest
-	(*RecordUsageRequest)(nil),                 // 251: runnir.core.v1.RecordUsageRequest
-	(*RecordUsageResponse)(nil),                // 252: runnir.core.v1.RecordUsageResponse
-	nil,                                        // 253: runnir.core.v1.Job.ManualInputsEntry
-	nil,                                        // 254: runnir.core.v1.LaunchPreset.InputsEntry
-	nil,                                        // 255: runnir.core.v1.FlowJob.ManualInputsEntry
-	nil,                                        // 256: runnir.core.v1.PrepareWorkflowDispatchRequest.InputsEntry
-	nil,                                        // 257: runnir.core.v1.DispatchRecord.InputsEntry
-	nil,                                        // 258: runnir.core.v1.ConfirmLocalRunRequest.SecretsEntry
-	nil,                                        // 259: runnir.core.v1.ConfirmLocalRunRequest.VariablesEntry
-	(*timestamppb.Timestamp)(nil),              // 260: google.protobuf.Timestamp
+	(*SearchedJob)(nil),                        // 217: runnir.core.v1.SearchedJob
+	(*SearchedFileLine)(nil),                   // 218: runnir.core.v1.SearchedFileLine
+	(*ClearRunIndexRequest)(nil),               // 219: runnir.core.v1.ClearRunIndexRequest
+	(*ClearRunIndexResponse)(nil),              // 220: runnir.core.v1.ClearRunIndexResponse
+	(*InsertWorkflowConcurrencyRequest)(nil),   // 221: runnir.core.v1.InsertWorkflowConcurrencyRequest
+	(*InsertWorkflowConcurrencyResponse)(nil),  // 222: runnir.core.v1.InsertWorkflowConcurrencyResponse
+	(*WorkspaceStorage)(nil),                   // 223: runnir.core.v1.WorkspaceStorage
+	(*GetStorageUsageRequest)(nil),             // 224: runnir.core.v1.GetStorageUsageRequest
+	(*GetStorageUsageResponse)(nil),            // 225: runnir.core.v1.GetStorageUsageResponse
+	(*ClearWorkspaceCacheRequest)(nil),         // 226: runnir.core.v1.ClearWorkspaceCacheRequest
+	(*ClearWorkspaceCacheResponse)(nil),        // 227: runnir.core.v1.ClearWorkspaceCacheResponse
+	(*DeleteWorkspaceDataRequest)(nil),         // 228: runnir.core.v1.DeleteWorkspaceDataRequest
+	(*DeleteWorkspaceDataResponse)(nil),        // 229: runnir.core.v1.DeleteWorkspaceDataResponse
+	(*DeleteRecoveryCopiesRequest)(nil),        // 230: runnir.core.v1.DeleteRecoveryCopiesRequest
+	(*DeleteRecoveryCopiesResponse)(nil),       // 231: runnir.core.v1.DeleteRecoveryCopiesResponse
+	(*SetStoragePreferencesRequest)(nil),       // 232: runnir.core.v1.SetStoragePreferencesRequest
+	(*SetStoragePreferencesResponse)(nil),      // 233: runnir.core.v1.SetStoragePreferencesResponse
+	(*ParseEnvFileRequest)(nil),                // 234: runnir.core.v1.ParseEnvFileRequest
+	(*EnvEntry)(nil),                           // 235: runnir.core.v1.EnvEntry
+	(*EnvProblem)(nil),                         // 236: runnir.core.v1.EnvProblem
+	(*ParseEnvFileResponse)(nil),               // 237: runnir.core.v1.ParseEnvFileResponse
+	(*ListEnvFilesRequest)(nil),                // 238: runnir.core.v1.ListEnvFilesRequest
+	(*RepositoryEnvFile)(nil),                  // 239: runnir.core.v1.RepositoryEnvFile
+	(*ListEnvFilesResponse)(nil),               // 240: runnir.core.v1.ListEnvFilesResponse
+	(*ListEnvironmentsRequest)(nil),            // 241: runnir.core.v1.ListEnvironmentsRequest
+	(*ListEnvironmentsResponse)(nil),           // 242: runnir.core.v1.ListEnvironmentsResponse
+	(*ListDeploymentsRequest)(nil),             // 243: runnir.core.v1.ListDeploymentsRequest
+	(*ListDeploymentsResponse)(nil),            // 244: runnir.core.v1.ListDeploymentsResponse
+	(*EnvironmentDeployment)(nil),              // 245: runnir.core.v1.EnvironmentDeployment
+	(*ListEnvironmentDeploymentsRequest)(nil),  // 246: runnir.core.v1.ListEnvironmentDeploymentsRequest
+	(*ListEnvironmentDeploymentsResponse)(nil), // 247: runnir.core.v1.ListEnvironmentDeploymentsResponse
+	(*Deployment)(nil),                         // 248: runnir.core.v1.Deployment
+	(*AnalyticsCounter)(nil),                   // 249: runnir.core.v1.AnalyticsCounter
+	(*Analytics)(nil),                          // 250: runnir.core.v1.Analytics
+	(*GetAnalyticsRequest)(nil),                // 251: runnir.core.v1.GetAnalyticsRequest
+	(*SetAnalyticsLevelRequest)(nil),           // 252: runnir.core.v1.SetAnalyticsLevelRequest
+	(*RecordUsageRequest)(nil),                 // 253: runnir.core.v1.RecordUsageRequest
+	(*RecordUsageResponse)(nil),                // 254: runnir.core.v1.RecordUsageResponse
+	nil,                                        // 255: runnir.core.v1.Job.ManualInputsEntry
+	nil,                                        // 256: runnir.core.v1.LaunchPreset.InputsEntry
+	nil,                                        // 257: runnir.core.v1.FlowJob.ManualInputsEntry
+	nil,                                        // 258: runnir.core.v1.PrepareWorkflowDispatchRequest.InputsEntry
+	nil,                                        // 259: runnir.core.v1.DispatchRecord.InputsEntry
+	nil,                                        // 260: runnir.core.v1.ConfirmLocalRunRequest.SecretsEntry
+	nil,                                        // 261: runnir.core.v1.ConfirmLocalRunRequest.VariablesEntry
+	(*timestamppb.Timestamp)(nil),              // 262: google.protobuf.Timestamp
 }
 var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	43,  // 0: runnir.core.v1.McpStoredValue.key:type_name -> runnir.core.v1.McpValueKey
@@ -19487,7 +19688,7 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	0,   // 3: runnir.core.v1.McpRequest.tool:type_name -> runnir.core.v1.McpTool
 	42,  // 4: runnir.core.v1.McpRequest.secrets:type_name -> runnir.core.v1.McpValue
 	42,  // 5: runnir.core.v1.McpRequest.variables:type_name -> runnir.core.v1.McpValue
-	260, // 6: runnir.core.v1.McpRequest.expires_at:type_name -> google.protobuf.Timestamp
+	262, // 6: runnir.core.v1.McpRequest.expires_at:type_name -> google.protobuf.Timestamp
 	43,  // 7: runnir.core.v1.McpRequest.keys:type_name -> runnir.core.v1.McpValueKey
 	48,  // 8: runnir.core.v1.McpWorkspaces.workspaces:type_name -> runnir.core.v1.McpWorkspace
 	48,  // 9: runnir.core.v1.McpOpenedWorkspace.workspace:type_name -> runnir.core.v1.McpWorkspace
@@ -19500,23 +19701,23 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	50,  // 16: runnir.core.v1.AnswerMcpRequestRequest.workspace:type_name -> runnir.core.v1.McpOpenedWorkspace
 	45,  // 17: runnir.core.v1.AnswerMcpRequestRequest.run_values:type_name -> runnir.core.v1.McpRunValues
 	68,  // 18: runnir.core.v1.RepositoryResponse.repository:type_name -> runnir.core.v1.Repository
-	260, // 19: runnir.core.v1.Repository.last_refresh:type_name -> google.protobuf.Timestamp
+	262, // 19: runnir.core.v1.Repository.last_refresh:type_name -> google.protobuf.Timestamp
 	71,  // 20: runnir.core.v1.ListWorkflowsResponse.workflows:type_name -> runnir.core.v1.Workflow
 	72,  // 21: runnir.core.v1.Workflow.jobs:type_name -> runnir.core.v1.Job
 	144, // 22: runnir.core.v1.Workflow.dispatch_inputs:type_name -> runnir.core.v1.DispatchInput
-	253, // 23: runnir.core.v1.Job.manual_inputs:type_name -> runnir.core.v1.Job.ManualInputsEntry
+	255, // 23: runnir.core.v1.Job.manual_inputs:type_name -> runnir.core.v1.Job.ManualInputsEntry
 	75,  // 24: runnir.core.v1.ListLaunchPresetsResponse.presets:type_name -> runnir.core.v1.LaunchPreset
-	254, // 25: runnir.core.v1.LaunchPreset.inputs:type_name -> runnir.core.v1.LaunchPreset.InputsEntry
+	256, // 25: runnir.core.v1.LaunchPreset.inputs:type_name -> runnir.core.v1.LaunchPreset.InputsEntry
 	2,   // 26: runnir.core.v1.ExecutionResponse.state:type_name -> runnir.core.v1.ExecutionState
 	3,   // 27: runnir.core.v1.CoreEvent.type:type_name -> runnir.core.v1.CoreEventType
 	2,   // 28: runnir.core.v1.CoreEvent.execution_state:type_name -> runnir.core.v1.ExecutionState
-	260, // 29: runnir.core.v1.CoreEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	262, // 29: runnir.core.v1.CoreEvent.occurred_at:type_name -> google.protobuf.Timestamp
 	81,  // 30: runnir.core.v1.SetGitHubCredentialRequest.server:type_name -> runnir.core.v1.GithubServer
 	4,   // 31: runnir.core.v1.SetGitHubCredentialResponse.kind:type_name -> runnir.core.v1.GithubCredentialKind
 	81,  // 32: runnir.core.v1.CheckGitHubTokenRequest.server:type_name -> runnir.core.v1.GithubServer
 	91,  // 33: runnir.core.v1.CheckGitHubTokenResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	4,   // 34: runnir.core.v1.CheckGitHubTokenResponse.kind:type_name -> runnir.core.v1.GithubCredentialKind
-	260, // 35: runnir.core.v1.CheckGitHubTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
+	262, // 35: runnir.core.v1.CheckGitHubTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
 	85,  // 36: runnir.core.v1.CheckGitHubTokenResponse.checks:type_name -> runnir.core.v1.GitHubTokenCheck
 	7,   // 37: runnir.core.v1.GitHubTokenCheck.state:type_name -> runnir.core.v1.GithubTokenCheckState
 	5,   // 38: runnir.core.v1.GitHubTokenCheck.access:type_name -> runnir.core.v1.GithubPermissionAccess
@@ -19526,18 +19727,18 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	86,  // 42: runnir.core.v1.GetGitHubTokenSetupResponse.requirements:type_name -> runnir.core.v1.GitHubRequirement
 	6,   // 43: runnir.core.v1.GetGitHubTokenSetupResponse.reason:type_name -> runnir.core.v1.GithubTokenSetupReason
 	8,   // 44: runnir.core.v1.GitHubStatus.access:type_name -> runnir.core.v1.GithubAccess
-	260, // 45: runnir.core.v1.GitHubStatus.retry_after:type_name -> google.protobuf.Timestamp
+	262, // 45: runnir.core.v1.GitHubStatus.retry_after:type_name -> google.protobuf.Timestamp
 	93,  // 46: runnir.core.v1.WorkflowValidation.diagnostics:type_name -> runnir.core.v1.WorkflowDiagnostic
 	94,  // 47: runnir.core.v1.ValidateWorkflowsResponse.workflows:type_name -> runnir.core.v1.WorkflowValidation
 	91,  // 48: runnir.core.v1.GetGitHubRepositoryResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	112, // 49: runnir.core.v1.GetGitHubRepositoryResponse.installation:type_name -> runnir.core.v1.GitHubInstallation
-	260, // 50: runnir.core.v1.ListPullRequestsRequest.closed_since:type_name -> google.protobuf.Timestamp
+	262, // 50: runnir.core.v1.ListPullRequestsRequest.closed_since:type_name -> google.protobuf.Timestamp
 	91,  // 51: runnir.core.v1.ListPullRequestsResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	101, // 52: runnir.core.v1.ListPullRequestsResponse.open:type_name -> runnir.core.v1.PullRequest
 	101, // 53: runnir.core.v1.ListPullRequestsResponse.closed:type_name -> runnir.core.v1.PullRequest
 	112, // 54: runnir.core.v1.ListPullRequestsResponse.pending_installations:type_name -> runnir.core.v1.GitHubInstallation
-	260, // 55: runnir.core.v1.PullRequest.updated_at:type_name -> google.protobuf.Timestamp
-	260, // 56: runnir.core.v1.PullRequest.closed_at:type_name -> google.protobuf.Timestamp
+	262, // 55: runnir.core.v1.PullRequest.updated_at:type_name -> google.protobuf.Timestamp
+	262, // 56: runnir.core.v1.PullRequest.closed_at:type_name -> google.protobuf.Timestamp
 	9,   // 57: runnir.core.v1.PullRequest.ci:type_name -> runnir.core.v1.PullRequestCi
 	103, // 58: runnir.core.v1.ListWatchedRunsRequest.repositories:type_name -> runnir.core.v1.WatchedRepository
 	105, // 59: runnir.core.v1.ListWatchedRunsResponse.repositories:type_name -> runnir.core.v1.WatchedRuns
@@ -19546,26 +19747,26 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	91,  // 62: runnir.core.v1.WatchedRuns.status:type_name -> runnir.core.v1.GitHubStatus
 	118, // 63: runnir.core.v1.WatchedRuns.failed:type_name -> runnir.core.v1.WorkflowRun
 	118, // 64: runnir.core.v1.WatchedRuns.running:type_name -> runnir.core.v1.WorkflowRun
-	260, // 65: runnir.core.v1.WatchedRuns.read_at:type_name -> google.protobuf.Timestamp
-	260, // 66: runnir.core.v1.ServerPause.until:type_name -> google.protobuf.Timestamp
+	262, // 65: runnir.core.v1.WatchedRuns.read_at:type_name -> google.protobuf.Timestamp
+	262, // 66: runnir.core.v1.ServerPause.until:type_name -> google.protobuf.Timestamp
 	109, // 67: runnir.core.v1.GetGitHubOriginsResponse.origins:type_name -> runnir.core.v1.GitHubOrigin
 	91,  // 68: runnir.core.v1.ListGitHubRepositoriesResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	112, // 69: runnir.core.v1.ListGitHubRepositoriesResponse.installations:type_name -> runnir.core.v1.GitHubInstallation
 	113, // 70: runnir.core.v1.ListGitHubRepositoriesResponse.repositories:type_name -> runnir.core.v1.GitHubAccountRepository
 	4,   // 71: runnir.core.v1.ListGitHubRepositoriesResponse.credential_kind:type_name -> runnir.core.v1.GithubCredentialKind
-	260, // 72: runnir.core.v1.GitHubAccountRepository.pushed_at:type_name -> google.protobuf.Timestamp
+	262, // 72: runnir.core.v1.GitHubAccountRepository.pushed_at:type_name -> google.protobuf.Timestamp
 	91,  // 73: runnir.core.v1.ListGitHubWorkflowsResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	115, // 74: runnir.core.v1.ListGitHubWorkflowsResponse.workflows:type_name -> runnir.core.v1.GitHubWorkflow
 	39,  // 75: runnir.core.v1.ListGitHubWorkflowsResponse.other_ci:type_name -> runnir.core.v1.OtherCi
 	91,  // 76: runnir.core.v1.ListWorkflowRunsResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	118, // 77: runnir.core.v1.ListWorkflowRunsResponse.runs:type_name -> runnir.core.v1.WorkflowRun
-	260, // 78: runnir.core.v1.WorkflowRun.created_at:type_name -> google.protobuf.Timestamp
-	260, // 79: runnir.core.v1.WorkflowRun.updated_at:type_name -> google.protobuf.Timestamp
+	262, // 78: runnir.core.v1.WorkflowRun.created_at:type_name -> google.protobuf.Timestamp
+	262, // 79: runnir.core.v1.WorkflowRun.updated_at:type_name -> google.protobuf.Timestamp
 	201, // 80: runnir.core.v1.WorkflowRun.link:type_name -> runnir.core.v1.RunLink
 	11,  // 81: runnir.core.v1.WorkflowRun.status_group:type_name -> runnir.core.v1.RunStatusGroup
 	119, // 82: runnir.core.v1.WorkflowRun.runnir_starts:type_name -> runnir.core.v1.RunnirStart
 	10,  // 83: runnir.core.v1.RunnirStart.kind:type_name -> runnir.core.v1.RunnirStartKind
-	260, // 84: runnir.core.v1.RunnirStart.sent_at:type_name -> google.protobuf.Timestamp
+	262, // 84: runnir.core.v1.RunnirStart.sent_at:type_name -> google.protobuf.Timestamp
 	91,  // 85: runnir.core.v1.GetRunWorkflowResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	72,  // 86: runnir.core.v1.GetRunWorkflowResponse.jobs:type_name -> runnir.core.v1.Job
 	124, // 87: runnir.core.v1.GetRunWorkflowResponse.skips:type_name -> runnir.core.v1.JobSkip
@@ -19574,13 +19775,13 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	12,  // 90: runnir.core.v1.JobSkip.kind:type_name -> runnir.core.v1.SkipKind
 	123, // 91: runnir.core.v1.JobSkip.values:type_name -> runnir.core.v1.ConditionValue
 	13,  // 92: runnir.core.v1.RunWait.kind:type_name -> runnir.core.v1.WaitKind
-	260, // 93: runnir.core.v1.RunWait.queued_since:type_name -> google.protobuf.Timestamp
+	262, // 93: runnir.core.v1.RunWait.queued_since:type_name -> google.protobuf.Timestamp
 	13,  // 94: runnir.core.v1.JobWait.kind:type_name -> runnir.core.v1.WaitKind
 	126, // 95: runnir.core.v1.JobWait.environments:type_name -> runnir.core.v1.WaitEnvironment
-	260, // 96: runnir.core.v1.JobWait.queued_since:type_name -> google.protobuf.Timestamp
+	262, // 96: runnir.core.v1.JobWait.queued_since:type_name -> google.protobuf.Timestamp
 	129, // 97: runnir.core.v1.GetFlowRequest.scenario:type_name -> runnir.core.v1.Scenario
 	14,  // 98: runnir.core.v1.Scenario.kind:type_name -> runnir.core.v1.ScenarioKind
-	255, // 99: runnir.core.v1.FlowJob.manual_inputs:type_name -> runnir.core.v1.FlowJob.ManualInputsEntry
+	257, // 99: runnir.core.v1.FlowJob.manual_inputs:type_name -> runnir.core.v1.FlowJob.ManualInputsEntry
 	135, // 100: runnir.core.v1.FlowJob.permissions:type_name -> runnir.core.v1.JobPermissions
 	17,  // 101: runnir.core.v1.PermissionScope.level:type_name -> runnir.core.v1.PermissionLevel
 	17,  // 102: runnir.core.v1.MissingPermission.asked:type_name -> runnir.core.v1.PermissionLevel
@@ -19601,22 +19802,22 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	137, // 117: runnir.core.v1.GetFlowResponse.skipped:type_name -> runnir.core.v1.SkippedWorkflow
 	91,  // 118: runnir.core.v1.ListRunJobsResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	140, // 119: runnir.core.v1.ListRunJobsResponse.jobs:type_name -> runnir.core.v1.RunJob
-	260, // 120: runnir.core.v1.RunJob.started_at:type_name -> google.protobuf.Timestamp
-	260, // 121: runnir.core.v1.RunJob.completed_at:type_name -> google.protobuf.Timestamp
+	262, // 120: runnir.core.v1.RunJob.started_at:type_name -> google.protobuf.Timestamp
+	262, // 121: runnir.core.v1.RunJob.completed_at:type_name -> google.protobuf.Timestamp
 	141, // 122: runnir.core.v1.RunJob.steps:type_name -> runnir.core.v1.RunStep
-	260, // 123: runnir.core.v1.RunStep.started_at:type_name -> google.protobuf.Timestamp
-	260, // 124: runnir.core.v1.RunStep.completed_at:type_name -> google.protobuf.Timestamp
+	262, // 123: runnir.core.v1.RunStep.started_at:type_name -> google.protobuf.Timestamp
+	262, // 124: runnir.core.v1.RunStep.completed_at:type_name -> google.protobuf.Timestamp
 	91,  // 125: runnir.core.v1.ListGitHubRefsResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	19,  // 126: runnir.core.v1.DispatchInput.type:type_name -> runnir.core.v1.DispatchInputType
 	91,  // 127: runnir.core.v1.DescribeWorkflowDispatchResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	144, // 128: runnir.core.v1.DescribeWorkflowDispatchResponse.inputs:type_name -> runnir.core.v1.DispatchInput
-	256, // 129: runnir.core.v1.PrepareWorkflowDispatchRequest.inputs:type_name -> runnir.core.v1.PrepareWorkflowDispatchRequest.InputsEntry
+	258, // 129: runnir.core.v1.PrepareWorkflowDispatchRequest.inputs:type_name -> runnir.core.v1.PrepareWorkflowDispatchRequest.InputsEntry
 	91,  // 130: runnir.core.v1.PrepareWorkflowDispatchResponse.status:type_name -> runnir.core.v1.GitHubStatus
-	260, // 131: runnir.core.v1.PrepareWorkflowDispatchResponse.expires_at:type_name -> google.protobuf.Timestamp
+	262, // 131: runnir.core.v1.PrepareWorkflowDispatchResponse.expires_at:type_name -> google.protobuf.Timestamp
 	91,  // 132: runnir.core.v1.ConfirmWorkflowDispatchResponse.status:type_name -> runnir.core.v1.GitHubStatus
-	260, // 133: runnir.core.v1.ConfirmWorkflowDispatchResponse.dispatched_at:type_name -> google.protobuf.Timestamp
-	257, // 134: runnir.core.v1.DispatchRecord.inputs:type_name -> runnir.core.v1.DispatchRecord.InputsEntry
-	260, // 135: runnir.core.v1.DispatchRecord.sent_at:type_name -> google.protobuf.Timestamp
+	262, // 133: runnir.core.v1.ConfirmWorkflowDispatchResponse.dispatched_at:type_name -> google.protobuf.Timestamp
+	259, // 134: runnir.core.v1.DispatchRecord.inputs:type_name -> runnir.core.v1.DispatchRecord.InputsEntry
+	262, // 135: runnir.core.v1.DispatchRecord.sent_at:type_name -> google.protobuf.Timestamp
 	151, // 136: runnir.core.v1.ListDispatchHistoryResponse.records:type_name -> runnir.core.v1.DispatchRecord
 	21,  // 137: runnir.core.v1.LogLine.kind:type_name -> runnir.core.v1.LogLineKind
 	91,  // 138: runnir.core.v1.GetJobLogResponse.status:type_name -> runnir.core.v1.GitHubStatus
@@ -19626,17 +19827,17 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	20,  // 142: runnir.core.v1.SaveJobLogResponse.availability:type_name -> runnir.core.v1.JobLogAvailability
 	22,  // 143: runnir.core.v1.PrepareRunActionRequest.action:type_name -> runnir.core.v1.RunAction
 	91,  // 144: runnir.core.v1.PrepareRunActionResponse.status:type_name -> runnir.core.v1.GitHubStatus
-	260, // 145: runnir.core.v1.PrepareRunActionResponse.expires_at:type_name -> google.protobuf.Timestamp
+	262, // 145: runnir.core.v1.PrepareRunActionResponse.expires_at:type_name -> google.protobuf.Timestamp
 	118, // 146: runnir.core.v1.PrepareRunActionResponse.run:type_name -> runnir.core.v1.WorkflowRun
 	140, // 147: runnir.core.v1.PrepareRunActionResponse.job:type_name -> runnir.core.v1.RunJob
 	91,  // 148: runnir.core.v1.ConfirmRunActionResponse.status:type_name -> runnir.core.v1.GitHubStatus
-	260, // 149: runnir.core.v1.ConfirmRunActionResponse.accepted_at:type_name -> google.protobuf.Timestamp
+	262, // 149: runnir.core.v1.ConfirmRunActionResponse.accepted_at:type_name -> google.protobuf.Timestamp
 	23,  // 150: runnir.core.v1.ToolStatus.state:type_name -> runnir.core.v1.ToolState
 	23,  // 151: runnir.core.v1.ContainerEngine.state:type_name -> runnir.core.v1.ToolState
 	167, // 152: runnir.core.v1.ToolReadiness.ions:type_name -> runnir.core.v1.ToolStatus
 	167, // 153: runnir.core.v1.ToolReadiness.docker_cli:type_name -> runnir.core.v1.ToolStatus
 	168, // 154: runnir.core.v1.ToolReadiness.engine:type_name -> runnir.core.v1.ContainerEngine
-	260, // 155: runnir.core.v1.ToolReadiness.checked_at:type_name -> google.protobuf.Timestamp
+	262, // 155: runnir.core.v1.ToolReadiness.checked_at:type_name -> google.protobuf.Timestamp
 	169, // 156: runnir.core.v1.GetToolReadinessResponse.readiness:type_name -> runnir.core.v1.ToolReadiness
 	24,  // 157: runnir.core.v1.LocalRunJob.support:type_name -> runnir.core.v1.LocalJobSupport
 	25,  // 158: runnir.core.v1.LocalRunLane.kind:type_name -> runnir.core.v1.LocalRunLaneKind
@@ -19650,21 +19851,21 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	178, // 166: runnir.core.v1.PrepareLocalRunRequest.limits:type_name -> runnir.core.v1.LocalRunLimits
 	169, // 167: runnir.core.v1.PrepareLocalRunResponse.readiness:type_name -> runnir.core.v1.ToolReadiness
 	175, // 168: runnir.core.v1.PrepareLocalRunResponse.plan:type_name -> runnir.core.v1.LocalRunPlan
-	260, // 169: runnir.core.v1.PrepareLocalRunResponse.expires_at:type_name -> google.protobuf.Timestamp
-	258, // 170: runnir.core.v1.ConfirmLocalRunRequest.secrets:type_name -> runnir.core.v1.ConfirmLocalRunRequest.SecretsEntry
-	259, // 171: runnir.core.v1.ConfirmLocalRunRequest.variables:type_name -> runnir.core.v1.ConfirmLocalRunRequest.VariablesEntry
+	262, // 169: runnir.core.v1.PrepareLocalRunResponse.expires_at:type_name -> google.protobuf.Timestamp
+	260, // 170: runnir.core.v1.ConfirmLocalRunRequest.secrets:type_name -> runnir.core.v1.ConfirmLocalRunRequest.SecretsEntry
+	261, // 171: runnir.core.v1.ConfirmLocalRunRequest.variables:type_name -> runnir.core.v1.ConfirmLocalRunRequest.VariablesEntry
 	77,  // 172: runnir.core.v1.ConfirmLocalRunResponse.execution:type_name -> runnir.core.v1.ExecutionResponse
 	27,  // 173: runnir.core.v1.LocalRunJobStatus.state:type_name -> runnir.core.v1.LocalJobState
-	260, // 174: runnir.core.v1.LocalRunJobStatus.started_at:type_name -> google.protobuf.Timestamp
-	260, // 175: runnir.core.v1.LocalRunJobStatus.finished_at:type_name -> google.protobuf.Timestamp
+	262, // 174: runnir.core.v1.LocalRunJobStatus.started_at:type_name -> google.protobuf.Timestamp
+	262, // 175: runnir.core.v1.LocalRunJobStatus.finished_at:type_name -> google.protobuf.Timestamp
 	2,   // 176: runnir.core.v1.GetLocalRunOutputResponse.state:type_name -> runnir.core.v1.ExecutionState
 	26,  // 177: runnir.core.v1.GetLocalRunOutputResponse.phase:type_name -> runnir.core.v1.LocalRunPhase
 	183, // 178: runnir.core.v1.GetLocalRunOutputResponse.lines:type_name -> runnir.core.v1.LocalRunLine
 	184, // 179: runnir.core.v1.GetLocalRunOutputResponse.discarded_jobs:type_name -> runnir.core.v1.LocalRunLineSource
 	182, // 180: runnir.core.v1.GetLocalRunOutputResponse.jobs:type_name -> runnir.core.v1.LocalRunJobStatus
 	175, // 181: runnir.core.v1.GetLocalRunOutputResponse.plan:type_name -> runnir.core.v1.LocalRunPlan
-	260, // 182: runnir.core.v1.GetLocalRunOutputResponse.started_at:type_name -> google.protobuf.Timestamp
-	260, // 183: runnir.core.v1.GetLocalRunOutputResponse.finished_at:type_name -> google.protobuf.Timestamp
+	262, // 182: runnir.core.v1.GetLocalRunOutputResponse.started_at:type_name -> google.protobuf.Timestamp
+	262, // 183: runnir.core.v1.GetLocalRunOutputResponse.finished_at:type_name -> google.protobuf.Timestamp
 	118, // 184: runnir.core.v1.WorkspaceActivity.runs:type_name -> runnir.core.v1.WorkflowRun
 	115, // 185: runnir.core.v1.WorkspaceActivity.workflows:type_name -> runnir.core.v1.GitHubWorkflow
 	200, // 186: runnir.core.v1.WorkspaceActivity.freshness:type_name -> runnir.core.v1.ActivityFreshness
@@ -19676,199 +19877,201 @@ var file_runnir_core_v1_runnir_core_proto_depIdxs = []int32{
 	39,  // 192: runnir.core.v1.WorkspaceActivity.other_ci:type_name -> runnir.core.v1.OtherCi
 	35,  // 193: runnir.core.v1.StorageNotice.state:type_name -> runnir.core.v1.StorageState
 	29,  // 194: runnir.core.v1.Saving.kind:type_name -> runnir.core.v1.SavingKind
-	260, // 195: runnir.core.v1.Saving.since:type_name -> google.protobuf.Timestamp
+	262, // 195: runnir.core.v1.Saving.since:type_name -> google.protobuf.Timestamp
 	30,  // 196: runnir.core.v1.ActivityFreshness.source:type_name -> runnir.core.v1.ActivitySource
 	91,  // 197: runnir.core.v1.ActivityFreshness.status:type_name -> runnir.core.v1.GitHubStatus
-	260, // 198: runnir.core.v1.ActivityFreshness.checked_at:type_name -> google.protobuf.Timestamp
-	260, // 199: runnir.core.v1.ActivityFreshness.synced_at:type_name -> google.protobuf.Timestamp
-	260, // 200: runnir.core.v1.ActivityFreshness.changed_at:type_name -> google.protobuf.Timestamp
+	262, // 198: runnir.core.v1.ActivityFreshness.checked_at:type_name -> google.protobuf.Timestamp
+	262, // 199: runnir.core.v1.ActivityFreshness.synced_at:type_name -> google.protobuf.Timestamp
+	262, // 200: runnir.core.v1.ActivityFreshness.changed_at:type_name -> google.protobuf.Timestamp
 	8,   // 201: runnir.core.v1.ActivityFreshness.pull_requests_access:type_name -> runnir.core.v1.GithubAccess
 	31,  // 202: runnir.core.v1.RunLink.kind:type_name -> runnir.core.v1.RunLinkKind
 	203, // 203: runnir.core.v1.RunChange.pull_request:type_name -> runnir.core.v1.ChangePullRequest
 	9,   // 204: runnir.core.v1.RunChange.status:type_name -> runnir.core.v1.PullRequestCi
-	260, // 205: runnir.core.v1.RunChange.latest_at:type_name -> google.protobuf.Timestamp
+	262, // 205: runnir.core.v1.RunChange.latest_at:type_name -> google.protobuf.Timestamp
 	204, // 206: runnir.core.v1.RunChange.sections:type_name -> runnir.core.v1.RunChangeSection
-	260, // 207: runnir.core.v1.ChangePullRequest.merged_at:type_name -> google.protobuf.Timestamp
+	262, // 207: runnir.core.v1.ChangePullRequest.merged_at:type_name -> google.protobuf.Timestamp
 	32,  // 208: runnir.core.v1.RunChangeSection.kind:type_name -> runnir.core.v1.RunChangeSectionKind
 	91,  // 209: runnir.core.v1.LoadOlderRunsResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	118, // 210: runnir.core.v1.SearchRunsResponse.indexed_runs:type_name -> runnir.core.v1.WorkflowRun
-	260, // 211: runnir.core.v1.SearchRunsOnGitHubRequest.cursor:type_name -> google.protobuf.Timestamp
+	262, // 211: runnir.core.v1.SearchRunsOnGitHubRequest.cursor:type_name -> google.protobuf.Timestamp
 	91,  // 212: runnir.core.v1.SearchRunsOnGitHubResponse.status:type_name -> runnir.core.v1.GitHubStatus
 	118, // 213: runnir.core.v1.SearchRunsOnGitHubResponse.runs:type_name -> runnir.core.v1.WorkflowRun
-	260, // 214: runnir.core.v1.SearchRunsOnGitHubResponse.next_cursor:type_name -> google.protobuf.Timestamp
-	260, // 215: runnir.core.v1.SearchRunsOnGitHubResponse.looked_back_to:type_name -> google.protobuf.Timestamp
+	262, // 214: runnir.core.v1.SearchRunsOnGitHubResponse.next_cursor:type_name -> google.protobuf.Timestamp
+	262, // 215: runnir.core.v1.SearchRunsOnGitHubResponse.looked_back_to:type_name -> google.protobuf.Timestamp
 	33,  // 216: runnir.core.v1.SearchRunsOnGitHubResponse.stop:type_name -> runnir.core.v1.SearchStop
 	214, // 217: runnir.core.v1.SearchWorkspacesResponse.workspaces:type_name -> runnir.core.v1.WorkspaceSearchHits
-	260, // 218: runnir.core.v1.WorkspaceSearchHits.saved_at:type_name -> google.protobuf.Timestamp
+	262, // 218: runnir.core.v1.WorkspaceSearchHits.saved_at:type_name -> google.protobuf.Timestamp
 	118, // 219: runnir.core.v1.WorkspaceSearchHits.runs:type_name -> runnir.core.v1.WorkflowRun
 	215, // 220: runnir.core.v1.WorkspaceSearchHits.pull_requests:type_name -> runnir.core.v1.SearchedPullRequest
 	115, // 221: runnir.core.v1.WorkspaceSearchHits.workflows:type_name -> runnir.core.v1.GitHubWorkflow
 	216, // 222: runnir.core.v1.WorkspaceSearchHits.local_runs:type_name -> runnir.core.v1.SearchedLocalRun
-	260, // 223: runnir.core.v1.SearchedPullRequest.updated_at:type_name -> google.protobuf.Timestamp
-	260, // 224: runnir.core.v1.SearchedLocalRun.started_at:type_name -> google.protobuf.Timestamp
-	221, // 225: runnir.core.v1.ClearRunIndexResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
-	34,  // 226: runnir.core.v1.InsertWorkflowConcurrencyResponse.refusal:type_name -> runnir.core.v1.ConcurrencyRefusal
-	35,  // 227: runnir.core.v1.WorkspaceStorage.state:type_name -> runnir.core.v1.StorageState
-	221, // 228: runnir.core.v1.GetStorageUsageResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
-	221, // 229: runnir.core.v1.ClearWorkspaceCacheResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
-	221, // 230: runnir.core.v1.DeleteRecoveryCopiesResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
-	233, // 231: runnir.core.v1.ParseEnvFileResponse.entries:type_name -> runnir.core.v1.EnvEntry
-	234, // 232: runnir.core.v1.ParseEnvFileResponse.problems:type_name -> runnir.core.v1.EnvProblem
-	237, // 233: runnir.core.v1.ListEnvFilesResponse.files:type_name -> runnir.core.v1.RepositoryEnvFile
-	91,  // 234: runnir.core.v1.ListDeploymentsResponse.status:type_name -> runnir.core.v1.GitHubStatus
-	243, // 235: runnir.core.v1.ListDeploymentsResponse.environments:type_name -> runnir.core.v1.EnvironmentDeployment
-	246, // 236: runnir.core.v1.EnvironmentDeployment.latest:type_name -> runnir.core.v1.Deployment
-	91,  // 237: runnir.core.v1.ListEnvironmentDeploymentsResponse.status:type_name -> runnir.core.v1.GitHubStatus
-	246, // 238: runnir.core.v1.ListEnvironmentDeploymentsResponse.deployments:type_name -> runnir.core.v1.Deployment
-	260, // 239: runnir.core.v1.Deployment.created_at:type_name -> google.protobuf.Timestamp
-	36,  // 240: runnir.core.v1.Deployment.state:type_name -> runnir.core.v1.DeploymentState
-	260, // 241: runnir.core.v1.Deployment.state_at:type_name -> google.protobuf.Timestamp
-	37,  // 242: runnir.core.v1.Analytics.level:type_name -> runnir.core.v1.AnalyticsLevel
-	247, // 243: runnir.core.v1.Analytics.sealed:type_name -> runnir.core.v1.AnalyticsCounter
-	247, // 244: runnir.core.v1.Analytics.today:type_name -> runnir.core.v1.AnalyticsCounter
-	37,  // 245: runnir.core.v1.SetAnalyticsLevelRequest.level:type_name -> runnir.core.v1.AnalyticsLevel
-	38,  // 246: runnir.core.v1.RecordUsageRequest.event:type_name -> runnir.core.v1.UsageEvent
-	59,  // 247: runnir.core.v1.RunnirCore.HealthCheck:input_type -> runnir.core.v1.HealthCheckRequest
-	61,  // 248: runnir.core.v1.RunnirCore.OpenRepository:input_type -> runnir.core.v1.OpenRepositoryRequest
-	62,  // 249: runnir.core.v1.RunnirCore.GetFolderWorkspaceId:input_type -> runnir.core.v1.GetFolderWorkspaceIdRequest
-	64,  // 250: runnir.core.v1.RunnirCore.CloseRepository:input_type -> runnir.core.v1.CloseRepositoryRequest
-	66,  // 251: runnir.core.v1.RunnirCore.RefreshRepository:input_type -> runnir.core.v1.RefreshRepositoryRequest
-	195, // 252: runnir.core.v1.RunnirCore.GetWorkspaceActivity:input_type -> runnir.core.v1.GetWorkspaceActivityRequest
-	196, // 253: runnir.core.v1.RunnirCore.RefreshWorkspaceActivity:input_type -> runnir.core.v1.RefreshWorkspaceActivityRequest
-	206, // 254: runnir.core.v1.RunnirCore.LoadOlderRuns:input_type -> runnir.core.v1.LoadOlderRunsRequest
-	208, // 255: runnir.core.v1.RunnirCore.SearchRuns:input_type -> runnir.core.v1.SearchRunsRequest
-	210, // 256: runnir.core.v1.RunnirCore.SearchRunsOnGitHub:input_type -> runnir.core.v1.SearchRunsOnGitHubRequest
-	212, // 257: runnir.core.v1.RunnirCore.SearchWorkspaces:input_type -> runnir.core.v1.SearchWorkspacesRequest
-	217, // 258: runnir.core.v1.RunnirCore.ClearRunIndex:input_type -> runnir.core.v1.ClearRunIndexRequest
-	222, // 259: runnir.core.v1.RunnirCore.GetStorageUsage:input_type -> runnir.core.v1.GetStorageUsageRequest
-	224, // 260: runnir.core.v1.RunnirCore.ClearWorkspaceCache:input_type -> runnir.core.v1.ClearWorkspaceCacheRequest
-	226, // 261: runnir.core.v1.RunnirCore.DeleteWorkspaceData:input_type -> runnir.core.v1.DeleteWorkspaceDataRequest
-	228, // 262: runnir.core.v1.RunnirCore.DeleteRecoveryCopies:input_type -> runnir.core.v1.DeleteRecoveryCopiesRequest
-	230, // 263: runnir.core.v1.RunnirCore.SetStoragePreferences:input_type -> runnir.core.v1.SetStoragePreferencesRequest
-	249, // 264: runnir.core.v1.RunnirCore.GetAnalytics:input_type -> runnir.core.v1.GetAnalyticsRequest
-	250, // 265: runnir.core.v1.RunnirCore.SetAnalyticsLevel:input_type -> runnir.core.v1.SetAnalyticsLevelRequest
-	251, // 266: runnir.core.v1.RunnirCore.RecordUsage:input_type -> runnir.core.v1.RecordUsageRequest
-	69,  // 267: runnir.core.v1.RunnirCore.ListWorkflows:input_type -> runnir.core.v1.ListWorkflowsRequest
-	73,  // 268: runnir.core.v1.RunnirCore.ListLaunchPresets:input_type -> runnir.core.v1.ListLaunchPresetsRequest
-	92,  // 269: runnir.core.v1.RunnirCore.ValidateWorkflows:input_type -> runnir.core.v1.ValidateWorkflowsRequest
-	189, // 270: runnir.core.v1.RunnirCore.SaveWorkflowFile:input_type -> runnir.core.v1.SaveWorkflowFileRequest
-	191, // 271: runnir.core.v1.RunnirCore.CreateWorkflowFile:input_type -> runnir.core.v1.CreateWorkflowFileRequest
-	193, // 272: runnir.core.v1.RunnirCore.RenameWorkflowFile:input_type -> runnir.core.v1.RenameWorkflowFileRequest
-	219, // 273: runnir.core.v1.RunnirCore.InsertWorkflowConcurrency:input_type -> runnir.core.v1.InsertWorkflowConcurrencyRequest
-	76,  // 274: runnir.core.v1.RunnirCore.StartWorkflow:input_type -> runnir.core.v1.StartWorkflowRequest
-	78,  // 275: runnir.core.v1.RunnirCore.SubscribeEvents:input_type -> runnir.core.v1.SubscribeEventsRequest
-	80,  // 276: runnir.core.v1.RunnirCore.SetGitHubCredential:input_type -> runnir.core.v1.SetGitHubCredentialRequest
-	89,  // 277: runnir.core.v1.RunnirCore.ClearGitHubCredential:input_type -> runnir.core.v1.ClearGitHubCredentialRequest
-	83,  // 278: runnir.core.v1.RunnirCore.CheckGitHubToken:input_type -> runnir.core.v1.CheckGitHubTokenRequest
-	87,  // 279: runnir.core.v1.RunnirCore.GetGitHubTokenSetup:input_type -> runnir.core.v1.GetGitHubTokenSetupRequest
-	99,  // 280: runnir.core.v1.RunnirCore.ListPullRequests:input_type -> runnir.core.v1.ListPullRequestsRequest
-	102, // 281: runnir.core.v1.RunnirCore.ListWatchedRuns:input_type -> runnir.core.v1.ListWatchedRunsRequest
-	107, // 282: runnir.core.v1.RunnirCore.GetGitHubOrigins:input_type -> runnir.core.v1.GetGitHubOriginsRequest
-	110, // 283: runnir.core.v1.RunnirCore.ListGitHubRepositories:input_type -> runnir.core.v1.ListGitHubRepositoriesRequest
-	98,  // 284: runnir.core.v1.RunnirCore.ListGitHubWorkflows:input_type -> runnir.core.v1.ListGitHubWorkflowsRequest
-	96,  // 285: runnir.core.v1.RunnirCore.GetGitHubRepository:input_type -> runnir.core.v1.GetGitHubRepositoryRequest
-	116, // 286: runnir.core.v1.RunnirCore.ListWorkflowRuns:input_type -> runnir.core.v1.ListWorkflowRunsRequest
-	120, // 287: runnir.core.v1.RunnirCore.ListRunJobs:input_type -> runnir.core.v1.ListRunJobsRequest
-	121, // 288: runnir.core.v1.RunnirCore.GetRunWorkflow:input_type -> runnir.core.v1.GetRunWorkflowRequest
-	128, // 289: runnir.core.v1.RunnirCore.GetFlow:input_type -> runnir.core.v1.GetFlowRequest
-	142, // 290: runnir.core.v1.RunnirCore.ListGitHubRefs:input_type -> runnir.core.v1.ListGitHubRefsRequest
-	145, // 291: runnir.core.v1.RunnirCore.DescribeWorkflowDispatch:input_type -> runnir.core.v1.DescribeWorkflowDispatchRequest
-	147, // 292: runnir.core.v1.RunnirCore.PrepareWorkflowDispatch:input_type -> runnir.core.v1.PrepareWorkflowDispatchRequest
-	149, // 293: runnir.core.v1.RunnirCore.ConfirmWorkflowDispatch:input_type -> runnir.core.v1.ConfirmWorkflowDispatchRequest
-	152, // 294: runnir.core.v1.RunnirCore.ListDispatchHistory:input_type -> runnir.core.v1.ListDispatchHistoryRequest
-	154, // 295: runnir.core.v1.RunnirCore.ClearDispatchHistory:input_type -> runnir.core.v1.ClearDispatchHistoryRequest
-	156, // 296: runnir.core.v1.RunnirCore.LinkDispatchRun:input_type -> runnir.core.v1.LinkDispatchRunRequest
-	158, // 297: runnir.core.v1.RunnirCore.GetJobLog:input_type -> runnir.core.v1.GetJobLogRequest
-	161, // 298: runnir.core.v1.RunnirCore.SaveJobLog:input_type -> runnir.core.v1.SaveJobLogRequest
-	163, // 299: runnir.core.v1.RunnirCore.PrepareRunAction:input_type -> runnir.core.v1.PrepareRunActionRequest
-	165, // 300: runnir.core.v1.RunnirCore.ConfirmRunAction:input_type -> runnir.core.v1.ConfirmRunActionRequest
-	170, // 301: runnir.core.v1.RunnirCore.GetToolReadiness:input_type -> runnir.core.v1.GetToolReadinessRequest
-	177, // 302: runnir.core.v1.RunnirCore.PrepareLocalRun:input_type -> runnir.core.v1.PrepareLocalRunRequest
-	180, // 303: runnir.core.v1.RunnirCore.ConfirmLocalRun:input_type -> runnir.core.v1.ConfirmLocalRunRequest
-	185, // 304: runnir.core.v1.RunnirCore.GetLocalRunOutput:input_type -> runnir.core.v1.GetLocalRunOutputRequest
-	187, // 305: runnir.core.v1.RunnirCore.CancelExecution:input_type -> runnir.core.v1.CancelExecutionRequest
-	232, // 306: runnir.core.v1.RunnirCore.ParseEnvFile:input_type -> runnir.core.v1.ParseEnvFileRequest
-	236, // 307: runnir.core.v1.RunnirCore.ListEnvFiles:input_type -> runnir.core.v1.ListEnvFilesRequest
-	239, // 308: runnir.core.v1.RunnirCore.ListEnvironments:input_type -> runnir.core.v1.ListEnvironmentsRequest
-	241, // 309: runnir.core.v1.RunnirCore.ListDeployments:input_type -> runnir.core.v1.ListDeploymentsRequest
-	244, // 310: runnir.core.v1.RunnirCore.ListEnvironmentDeployments:input_type -> runnir.core.v1.ListEnvironmentDeploymentsRequest
-	46,  // 311: runnir.core.v1.RunnirCore.SubscribeMcpRequests:input_type -> runnir.core.v1.SubscribeMcpRequestsRequest
-	55,  // 312: runnir.core.v1.RunnirCore.AnswerMcpRequest:input_type -> runnir.core.v1.AnswerMcpRequestRequest
-	57,  // 313: runnir.core.v1.RunnirCore.ClaimMcpRequest:input_type -> runnir.core.v1.ClaimMcpRequestRequest
-	40,  // 314: runnir.core.v1.McpBridge.CallTool:input_type -> runnir.core.v1.McpBridgeCallToolRequest
-	60,  // 315: runnir.core.v1.RunnirCore.HealthCheck:output_type -> runnir.core.v1.HealthCheckResponse
-	67,  // 316: runnir.core.v1.RunnirCore.OpenRepository:output_type -> runnir.core.v1.RepositoryResponse
-	63,  // 317: runnir.core.v1.RunnirCore.GetFolderWorkspaceId:output_type -> runnir.core.v1.GetFolderWorkspaceIdResponse
-	65,  // 318: runnir.core.v1.RunnirCore.CloseRepository:output_type -> runnir.core.v1.CloseRepositoryResponse
-	67,  // 319: runnir.core.v1.RunnirCore.RefreshRepository:output_type -> runnir.core.v1.RepositoryResponse
-	197, // 320: runnir.core.v1.RunnirCore.GetWorkspaceActivity:output_type -> runnir.core.v1.WorkspaceActivity
-	197, // 321: runnir.core.v1.RunnirCore.RefreshWorkspaceActivity:output_type -> runnir.core.v1.WorkspaceActivity
-	207, // 322: runnir.core.v1.RunnirCore.LoadOlderRuns:output_type -> runnir.core.v1.LoadOlderRunsResponse
-	209, // 323: runnir.core.v1.RunnirCore.SearchRuns:output_type -> runnir.core.v1.SearchRunsResponse
-	211, // 324: runnir.core.v1.RunnirCore.SearchRunsOnGitHub:output_type -> runnir.core.v1.SearchRunsOnGitHubResponse
-	213, // 325: runnir.core.v1.RunnirCore.SearchWorkspaces:output_type -> runnir.core.v1.SearchWorkspacesResponse
-	218, // 326: runnir.core.v1.RunnirCore.ClearRunIndex:output_type -> runnir.core.v1.ClearRunIndexResponse
-	223, // 327: runnir.core.v1.RunnirCore.GetStorageUsage:output_type -> runnir.core.v1.GetStorageUsageResponse
-	225, // 328: runnir.core.v1.RunnirCore.ClearWorkspaceCache:output_type -> runnir.core.v1.ClearWorkspaceCacheResponse
-	227, // 329: runnir.core.v1.RunnirCore.DeleteWorkspaceData:output_type -> runnir.core.v1.DeleteWorkspaceDataResponse
-	229, // 330: runnir.core.v1.RunnirCore.DeleteRecoveryCopies:output_type -> runnir.core.v1.DeleteRecoveryCopiesResponse
-	231, // 331: runnir.core.v1.RunnirCore.SetStoragePreferences:output_type -> runnir.core.v1.SetStoragePreferencesResponse
-	248, // 332: runnir.core.v1.RunnirCore.GetAnalytics:output_type -> runnir.core.v1.Analytics
-	248, // 333: runnir.core.v1.RunnirCore.SetAnalyticsLevel:output_type -> runnir.core.v1.Analytics
-	252, // 334: runnir.core.v1.RunnirCore.RecordUsage:output_type -> runnir.core.v1.RecordUsageResponse
-	70,  // 335: runnir.core.v1.RunnirCore.ListWorkflows:output_type -> runnir.core.v1.ListWorkflowsResponse
-	74,  // 336: runnir.core.v1.RunnirCore.ListLaunchPresets:output_type -> runnir.core.v1.ListLaunchPresetsResponse
-	95,  // 337: runnir.core.v1.RunnirCore.ValidateWorkflows:output_type -> runnir.core.v1.ValidateWorkflowsResponse
-	190, // 338: runnir.core.v1.RunnirCore.SaveWorkflowFile:output_type -> runnir.core.v1.SaveWorkflowFileResponse
-	192, // 339: runnir.core.v1.RunnirCore.CreateWorkflowFile:output_type -> runnir.core.v1.CreateWorkflowFileResponse
-	194, // 340: runnir.core.v1.RunnirCore.RenameWorkflowFile:output_type -> runnir.core.v1.RenameWorkflowFileResponse
-	220, // 341: runnir.core.v1.RunnirCore.InsertWorkflowConcurrency:output_type -> runnir.core.v1.InsertWorkflowConcurrencyResponse
-	77,  // 342: runnir.core.v1.RunnirCore.StartWorkflow:output_type -> runnir.core.v1.ExecutionResponse
-	79,  // 343: runnir.core.v1.RunnirCore.SubscribeEvents:output_type -> runnir.core.v1.CoreEvent
-	82,  // 344: runnir.core.v1.RunnirCore.SetGitHubCredential:output_type -> runnir.core.v1.SetGitHubCredentialResponse
-	90,  // 345: runnir.core.v1.RunnirCore.ClearGitHubCredential:output_type -> runnir.core.v1.ClearGitHubCredentialResponse
-	84,  // 346: runnir.core.v1.RunnirCore.CheckGitHubToken:output_type -> runnir.core.v1.CheckGitHubTokenResponse
-	88,  // 347: runnir.core.v1.RunnirCore.GetGitHubTokenSetup:output_type -> runnir.core.v1.GetGitHubTokenSetupResponse
-	100, // 348: runnir.core.v1.RunnirCore.ListPullRequests:output_type -> runnir.core.v1.ListPullRequestsResponse
-	104, // 349: runnir.core.v1.RunnirCore.ListWatchedRuns:output_type -> runnir.core.v1.ListWatchedRunsResponse
-	108, // 350: runnir.core.v1.RunnirCore.GetGitHubOrigins:output_type -> runnir.core.v1.GetGitHubOriginsResponse
-	111, // 351: runnir.core.v1.RunnirCore.ListGitHubRepositories:output_type -> runnir.core.v1.ListGitHubRepositoriesResponse
-	114, // 352: runnir.core.v1.RunnirCore.ListGitHubWorkflows:output_type -> runnir.core.v1.ListGitHubWorkflowsResponse
-	97,  // 353: runnir.core.v1.RunnirCore.GetGitHubRepository:output_type -> runnir.core.v1.GetGitHubRepositoryResponse
-	117, // 354: runnir.core.v1.RunnirCore.ListWorkflowRuns:output_type -> runnir.core.v1.ListWorkflowRunsResponse
-	139, // 355: runnir.core.v1.RunnirCore.ListRunJobs:output_type -> runnir.core.v1.ListRunJobsResponse
-	122, // 356: runnir.core.v1.RunnirCore.GetRunWorkflow:output_type -> runnir.core.v1.GetRunWorkflowResponse
-	138, // 357: runnir.core.v1.RunnirCore.GetFlow:output_type -> runnir.core.v1.GetFlowResponse
-	143, // 358: runnir.core.v1.RunnirCore.ListGitHubRefs:output_type -> runnir.core.v1.ListGitHubRefsResponse
-	146, // 359: runnir.core.v1.RunnirCore.DescribeWorkflowDispatch:output_type -> runnir.core.v1.DescribeWorkflowDispatchResponse
-	148, // 360: runnir.core.v1.RunnirCore.PrepareWorkflowDispatch:output_type -> runnir.core.v1.PrepareWorkflowDispatchResponse
-	150, // 361: runnir.core.v1.RunnirCore.ConfirmWorkflowDispatch:output_type -> runnir.core.v1.ConfirmWorkflowDispatchResponse
-	153, // 362: runnir.core.v1.RunnirCore.ListDispatchHistory:output_type -> runnir.core.v1.ListDispatchHistoryResponse
-	155, // 363: runnir.core.v1.RunnirCore.ClearDispatchHistory:output_type -> runnir.core.v1.ClearDispatchHistoryResponse
-	157, // 364: runnir.core.v1.RunnirCore.LinkDispatchRun:output_type -> runnir.core.v1.LinkDispatchRunResponse
-	160, // 365: runnir.core.v1.RunnirCore.GetJobLog:output_type -> runnir.core.v1.GetJobLogResponse
-	162, // 366: runnir.core.v1.RunnirCore.SaveJobLog:output_type -> runnir.core.v1.SaveJobLogResponse
-	164, // 367: runnir.core.v1.RunnirCore.PrepareRunAction:output_type -> runnir.core.v1.PrepareRunActionResponse
-	166, // 368: runnir.core.v1.RunnirCore.ConfirmRunAction:output_type -> runnir.core.v1.ConfirmRunActionResponse
-	171, // 369: runnir.core.v1.RunnirCore.GetToolReadiness:output_type -> runnir.core.v1.GetToolReadinessResponse
-	179, // 370: runnir.core.v1.RunnirCore.PrepareLocalRun:output_type -> runnir.core.v1.PrepareLocalRunResponse
-	181, // 371: runnir.core.v1.RunnirCore.ConfirmLocalRun:output_type -> runnir.core.v1.ConfirmLocalRunResponse
-	186, // 372: runnir.core.v1.RunnirCore.GetLocalRunOutput:output_type -> runnir.core.v1.GetLocalRunOutputResponse
-	188, // 373: runnir.core.v1.RunnirCore.CancelExecution:output_type -> runnir.core.v1.CancelExecutionResponse
-	235, // 374: runnir.core.v1.RunnirCore.ParseEnvFile:output_type -> runnir.core.v1.ParseEnvFileResponse
-	238, // 375: runnir.core.v1.RunnirCore.ListEnvFiles:output_type -> runnir.core.v1.ListEnvFilesResponse
-	240, // 376: runnir.core.v1.RunnirCore.ListEnvironments:output_type -> runnir.core.v1.ListEnvironmentsResponse
-	242, // 377: runnir.core.v1.RunnirCore.ListDeployments:output_type -> runnir.core.v1.ListDeploymentsResponse
-	245, // 378: runnir.core.v1.RunnirCore.ListEnvironmentDeployments:output_type -> runnir.core.v1.ListEnvironmentDeploymentsResponse
-	47,  // 379: runnir.core.v1.RunnirCore.SubscribeMcpRequests:output_type -> runnir.core.v1.McpRequest
-	56,  // 380: runnir.core.v1.RunnirCore.AnswerMcpRequest:output_type -> runnir.core.v1.AnswerMcpRequestResponse
-	58,  // 381: runnir.core.v1.RunnirCore.ClaimMcpRequest:output_type -> runnir.core.v1.ClaimMcpRequestResponse
-	41,  // 382: runnir.core.v1.McpBridge.CallTool:output_type -> runnir.core.v1.McpBridgeCallToolResponse
-	315, // [315:383] is the sub-list for method output_type
-	247, // [247:315] is the sub-list for method input_type
-	247, // [247:247] is the sub-list for extension type_name
-	247, // [247:247] is the sub-list for extension extendee
-	0,   // [0:247] is the sub-list for field type_name
+	217, // 223: runnir.core.v1.WorkspaceSearchHits.jobs:type_name -> runnir.core.v1.SearchedJob
+	218, // 224: runnir.core.v1.WorkspaceSearchHits.file_lines:type_name -> runnir.core.v1.SearchedFileLine
+	262, // 225: runnir.core.v1.SearchedPullRequest.updated_at:type_name -> google.protobuf.Timestamp
+	262, // 226: runnir.core.v1.SearchedLocalRun.started_at:type_name -> google.protobuf.Timestamp
+	223, // 227: runnir.core.v1.ClearRunIndexResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
+	34,  // 228: runnir.core.v1.InsertWorkflowConcurrencyResponse.refusal:type_name -> runnir.core.v1.ConcurrencyRefusal
+	35,  // 229: runnir.core.v1.WorkspaceStorage.state:type_name -> runnir.core.v1.StorageState
+	223, // 230: runnir.core.v1.GetStorageUsageResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
+	223, // 231: runnir.core.v1.ClearWorkspaceCacheResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
+	223, // 232: runnir.core.v1.DeleteRecoveryCopiesResponse.workspaces:type_name -> runnir.core.v1.WorkspaceStorage
+	235, // 233: runnir.core.v1.ParseEnvFileResponse.entries:type_name -> runnir.core.v1.EnvEntry
+	236, // 234: runnir.core.v1.ParseEnvFileResponse.problems:type_name -> runnir.core.v1.EnvProblem
+	239, // 235: runnir.core.v1.ListEnvFilesResponse.files:type_name -> runnir.core.v1.RepositoryEnvFile
+	91,  // 236: runnir.core.v1.ListDeploymentsResponse.status:type_name -> runnir.core.v1.GitHubStatus
+	245, // 237: runnir.core.v1.ListDeploymentsResponse.environments:type_name -> runnir.core.v1.EnvironmentDeployment
+	248, // 238: runnir.core.v1.EnvironmentDeployment.latest:type_name -> runnir.core.v1.Deployment
+	91,  // 239: runnir.core.v1.ListEnvironmentDeploymentsResponse.status:type_name -> runnir.core.v1.GitHubStatus
+	248, // 240: runnir.core.v1.ListEnvironmentDeploymentsResponse.deployments:type_name -> runnir.core.v1.Deployment
+	262, // 241: runnir.core.v1.Deployment.created_at:type_name -> google.protobuf.Timestamp
+	36,  // 242: runnir.core.v1.Deployment.state:type_name -> runnir.core.v1.DeploymentState
+	262, // 243: runnir.core.v1.Deployment.state_at:type_name -> google.protobuf.Timestamp
+	37,  // 244: runnir.core.v1.Analytics.level:type_name -> runnir.core.v1.AnalyticsLevel
+	249, // 245: runnir.core.v1.Analytics.sealed:type_name -> runnir.core.v1.AnalyticsCounter
+	249, // 246: runnir.core.v1.Analytics.today:type_name -> runnir.core.v1.AnalyticsCounter
+	37,  // 247: runnir.core.v1.SetAnalyticsLevelRequest.level:type_name -> runnir.core.v1.AnalyticsLevel
+	38,  // 248: runnir.core.v1.RecordUsageRequest.event:type_name -> runnir.core.v1.UsageEvent
+	59,  // 249: runnir.core.v1.RunnirCore.HealthCheck:input_type -> runnir.core.v1.HealthCheckRequest
+	61,  // 250: runnir.core.v1.RunnirCore.OpenRepository:input_type -> runnir.core.v1.OpenRepositoryRequest
+	62,  // 251: runnir.core.v1.RunnirCore.GetFolderWorkspaceId:input_type -> runnir.core.v1.GetFolderWorkspaceIdRequest
+	64,  // 252: runnir.core.v1.RunnirCore.CloseRepository:input_type -> runnir.core.v1.CloseRepositoryRequest
+	66,  // 253: runnir.core.v1.RunnirCore.RefreshRepository:input_type -> runnir.core.v1.RefreshRepositoryRequest
+	195, // 254: runnir.core.v1.RunnirCore.GetWorkspaceActivity:input_type -> runnir.core.v1.GetWorkspaceActivityRequest
+	196, // 255: runnir.core.v1.RunnirCore.RefreshWorkspaceActivity:input_type -> runnir.core.v1.RefreshWorkspaceActivityRequest
+	206, // 256: runnir.core.v1.RunnirCore.LoadOlderRuns:input_type -> runnir.core.v1.LoadOlderRunsRequest
+	208, // 257: runnir.core.v1.RunnirCore.SearchRuns:input_type -> runnir.core.v1.SearchRunsRequest
+	210, // 258: runnir.core.v1.RunnirCore.SearchRunsOnGitHub:input_type -> runnir.core.v1.SearchRunsOnGitHubRequest
+	212, // 259: runnir.core.v1.RunnirCore.SearchWorkspaces:input_type -> runnir.core.v1.SearchWorkspacesRequest
+	219, // 260: runnir.core.v1.RunnirCore.ClearRunIndex:input_type -> runnir.core.v1.ClearRunIndexRequest
+	224, // 261: runnir.core.v1.RunnirCore.GetStorageUsage:input_type -> runnir.core.v1.GetStorageUsageRequest
+	226, // 262: runnir.core.v1.RunnirCore.ClearWorkspaceCache:input_type -> runnir.core.v1.ClearWorkspaceCacheRequest
+	228, // 263: runnir.core.v1.RunnirCore.DeleteWorkspaceData:input_type -> runnir.core.v1.DeleteWorkspaceDataRequest
+	230, // 264: runnir.core.v1.RunnirCore.DeleteRecoveryCopies:input_type -> runnir.core.v1.DeleteRecoveryCopiesRequest
+	232, // 265: runnir.core.v1.RunnirCore.SetStoragePreferences:input_type -> runnir.core.v1.SetStoragePreferencesRequest
+	251, // 266: runnir.core.v1.RunnirCore.GetAnalytics:input_type -> runnir.core.v1.GetAnalyticsRequest
+	252, // 267: runnir.core.v1.RunnirCore.SetAnalyticsLevel:input_type -> runnir.core.v1.SetAnalyticsLevelRequest
+	253, // 268: runnir.core.v1.RunnirCore.RecordUsage:input_type -> runnir.core.v1.RecordUsageRequest
+	69,  // 269: runnir.core.v1.RunnirCore.ListWorkflows:input_type -> runnir.core.v1.ListWorkflowsRequest
+	73,  // 270: runnir.core.v1.RunnirCore.ListLaunchPresets:input_type -> runnir.core.v1.ListLaunchPresetsRequest
+	92,  // 271: runnir.core.v1.RunnirCore.ValidateWorkflows:input_type -> runnir.core.v1.ValidateWorkflowsRequest
+	189, // 272: runnir.core.v1.RunnirCore.SaveWorkflowFile:input_type -> runnir.core.v1.SaveWorkflowFileRequest
+	191, // 273: runnir.core.v1.RunnirCore.CreateWorkflowFile:input_type -> runnir.core.v1.CreateWorkflowFileRequest
+	193, // 274: runnir.core.v1.RunnirCore.RenameWorkflowFile:input_type -> runnir.core.v1.RenameWorkflowFileRequest
+	221, // 275: runnir.core.v1.RunnirCore.InsertWorkflowConcurrency:input_type -> runnir.core.v1.InsertWorkflowConcurrencyRequest
+	76,  // 276: runnir.core.v1.RunnirCore.StartWorkflow:input_type -> runnir.core.v1.StartWorkflowRequest
+	78,  // 277: runnir.core.v1.RunnirCore.SubscribeEvents:input_type -> runnir.core.v1.SubscribeEventsRequest
+	80,  // 278: runnir.core.v1.RunnirCore.SetGitHubCredential:input_type -> runnir.core.v1.SetGitHubCredentialRequest
+	89,  // 279: runnir.core.v1.RunnirCore.ClearGitHubCredential:input_type -> runnir.core.v1.ClearGitHubCredentialRequest
+	83,  // 280: runnir.core.v1.RunnirCore.CheckGitHubToken:input_type -> runnir.core.v1.CheckGitHubTokenRequest
+	87,  // 281: runnir.core.v1.RunnirCore.GetGitHubTokenSetup:input_type -> runnir.core.v1.GetGitHubTokenSetupRequest
+	99,  // 282: runnir.core.v1.RunnirCore.ListPullRequests:input_type -> runnir.core.v1.ListPullRequestsRequest
+	102, // 283: runnir.core.v1.RunnirCore.ListWatchedRuns:input_type -> runnir.core.v1.ListWatchedRunsRequest
+	107, // 284: runnir.core.v1.RunnirCore.GetGitHubOrigins:input_type -> runnir.core.v1.GetGitHubOriginsRequest
+	110, // 285: runnir.core.v1.RunnirCore.ListGitHubRepositories:input_type -> runnir.core.v1.ListGitHubRepositoriesRequest
+	98,  // 286: runnir.core.v1.RunnirCore.ListGitHubWorkflows:input_type -> runnir.core.v1.ListGitHubWorkflowsRequest
+	96,  // 287: runnir.core.v1.RunnirCore.GetGitHubRepository:input_type -> runnir.core.v1.GetGitHubRepositoryRequest
+	116, // 288: runnir.core.v1.RunnirCore.ListWorkflowRuns:input_type -> runnir.core.v1.ListWorkflowRunsRequest
+	120, // 289: runnir.core.v1.RunnirCore.ListRunJobs:input_type -> runnir.core.v1.ListRunJobsRequest
+	121, // 290: runnir.core.v1.RunnirCore.GetRunWorkflow:input_type -> runnir.core.v1.GetRunWorkflowRequest
+	128, // 291: runnir.core.v1.RunnirCore.GetFlow:input_type -> runnir.core.v1.GetFlowRequest
+	142, // 292: runnir.core.v1.RunnirCore.ListGitHubRefs:input_type -> runnir.core.v1.ListGitHubRefsRequest
+	145, // 293: runnir.core.v1.RunnirCore.DescribeWorkflowDispatch:input_type -> runnir.core.v1.DescribeWorkflowDispatchRequest
+	147, // 294: runnir.core.v1.RunnirCore.PrepareWorkflowDispatch:input_type -> runnir.core.v1.PrepareWorkflowDispatchRequest
+	149, // 295: runnir.core.v1.RunnirCore.ConfirmWorkflowDispatch:input_type -> runnir.core.v1.ConfirmWorkflowDispatchRequest
+	152, // 296: runnir.core.v1.RunnirCore.ListDispatchHistory:input_type -> runnir.core.v1.ListDispatchHistoryRequest
+	154, // 297: runnir.core.v1.RunnirCore.ClearDispatchHistory:input_type -> runnir.core.v1.ClearDispatchHistoryRequest
+	156, // 298: runnir.core.v1.RunnirCore.LinkDispatchRun:input_type -> runnir.core.v1.LinkDispatchRunRequest
+	158, // 299: runnir.core.v1.RunnirCore.GetJobLog:input_type -> runnir.core.v1.GetJobLogRequest
+	161, // 300: runnir.core.v1.RunnirCore.SaveJobLog:input_type -> runnir.core.v1.SaveJobLogRequest
+	163, // 301: runnir.core.v1.RunnirCore.PrepareRunAction:input_type -> runnir.core.v1.PrepareRunActionRequest
+	165, // 302: runnir.core.v1.RunnirCore.ConfirmRunAction:input_type -> runnir.core.v1.ConfirmRunActionRequest
+	170, // 303: runnir.core.v1.RunnirCore.GetToolReadiness:input_type -> runnir.core.v1.GetToolReadinessRequest
+	177, // 304: runnir.core.v1.RunnirCore.PrepareLocalRun:input_type -> runnir.core.v1.PrepareLocalRunRequest
+	180, // 305: runnir.core.v1.RunnirCore.ConfirmLocalRun:input_type -> runnir.core.v1.ConfirmLocalRunRequest
+	185, // 306: runnir.core.v1.RunnirCore.GetLocalRunOutput:input_type -> runnir.core.v1.GetLocalRunOutputRequest
+	187, // 307: runnir.core.v1.RunnirCore.CancelExecution:input_type -> runnir.core.v1.CancelExecutionRequest
+	234, // 308: runnir.core.v1.RunnirCore.ParseEnvFile:input_type -> runnir.core.v1.ParseEnvFileRequest
+	238, // 309: runnir.core.v1.RunnirCore.ListEnvFiles:input_type -> runnir.core.v1.ListEnvFilesRequest
+	241, // 310: runnir.core.v1.RunnirCore.ListEnvironments:input_type -> runnir.core.v1.ListEnvironmentsRequest
+	243, // 311: runnir.core.v1.RunnirCore.ListDeployments:input_type -> runnir.core.v1.ListDeploymentsRequest
+	246, // 312: runnir.core.v1.RunnirCore.ListEnvironmentDeployments:input_type -> runnir.core.v1.ListEnvironmentDeploymentsRequest
+	46,  // 313: runnir.core.v1.RunnirCore.SubscribeMcpRequests:input_type -> runnir.core.v1.SubscribeMcpRequestsRequest
+	55,  // 314: runnir.core.v1.RunnirCore.AnswerMcpRequest:input_type -> runnir.core.v1.AnswerMcpRequestRequest
+	57,  // 315: runnir.core.v1.RunnirCore.ClaimMcpRequest:input_type -> runnir.core.v1.ClaimMcpRequestRequest
+	40,  // 316: runnir.core.v1.McpBridge.CallTool:input_type -> runnir.core.v1.McpBridgeCallToolRequest
+	60,  // 317: runnir.core.v1.RunnirCore.HealthCheck:output_type -> runnir.core.v1.HealthCheckResponse
+	67,  // 318: runnir.core.v1.RunnirCore.OpenRepository:output_type -> runnir.core.v1.RepositoryResponse
+	63,  // 319: runnir.core.v1.RunnirCore.GetFolderWorkspaceId:output_type -> runnir.core.v1.GetFolderWorkspaceIdResponse
+	65,  // 320: runnir.core.v1.RunnirCore.CloseRepository:output_type -> runnir.core.v1.CloseRepositoryResponse
+	67,  // 321: runnir.core.v1.RunnirCore.RefreshRepository:output_type -> runnir.core.v1.RepositoryResponse
+	197, // 322: runnir.core.v1.RunnirCore.GetWorkspaceActivity:output_type -> runnir.core.v1.WorkspaceActivity
+	197, // 323: runnir.core.v1.RunnirCore.RefreshWorkspaceActivity:output_type -> runnir.core.v1.WorkspaceActivity
+	207, // 324: runnir.core.v1.RunnirCore.LoadOlderRuns:output_type -> runnir.core.v1.LoadOlderRunsResponse
+	209, // 325: runnir.core.v1.RunnirCore.SearchRuns:output_type -> runnir.core.v1.SearchRunsResponse
+	211, // 326: runnir.core.v1.RunnirCore.SearchRunsOnGitHub:output_type -> runnir.core.v1.SearchRunsOnGitHubResponse
+	213, // 327: runnir.core.v1.RunnirCore.SearchWorkspaces:output_type -> runnir.core.v1.SearchWorkspacesResponse
+	220, // 328: runnir.core.v1.RunnirCore.ClearRunIndex:output_type -> runnir.core.v1.ClearRunIndexResponse
+	225, // 329: runnir.core.v1.RunnirCore.GetStorageUsage:output_type -> runnir.core.v1.GetStorageUsageResponse
+	227, // 330: runnir.core.v1.RunnirCore.ClearWorkspaceCache:output_type -> runnir.core.v1.ClearWorkspaceCacheResponse
+	229, // 331: runnir.core.v1.RunnirCore.DeleteWorkspaceData:output_type -> runnir.core.v1.DeleteWorkspaceDataResponse
+	231, // 332: runnir.core.v1.RunnirCore.DeleteRecoveryCopies:output_type -> runnir.core.v1.DeleteRecoveryCopiesResponse
+	233, // 333: runnir.core.v1.RunnirCore.SetStoragePreferences:output_type -> runnir.core.v1.SetStoragePreferencesResponse
+	250, // 334: runnir.core.v1.RunnirCore.GetAnalytics:output_type -> runnir.core.v1.Analytics
+	250, // 335: runnir.core.v1.RunnirCore.SetAnalyticsLevel:output_type -> runnir.core.v1.Analytics
+	254, // 336: runnir.core.v1.RunnirCore.RecordUsage:output_type -> runnir.core.v1.RecordUsageResponse
+	70,  // 337: runnir.core.v1.RunnirCore.ListWorkflows:output_type -> runnir.core.v1.ListWorkflowsResponse
+	74,  // 338: runnir.core.v1.RunnirCore.ListLaunchPresets:output_type -> runnir.core.v1.ListLaunchPresetsResponse
+	95,  // 339: runnir.core.v1.RunnirCore.ValidateWorkflows:output_type -> runnir.core.v1.ValidateWorkflowsResponse
+	190, // 340: runnir.core.v1.RunnirCore.SaveWorkflowFile:output_type -> runnir.core.v1.SaveWorkflowFileResponse
+	192, // 341: runnir.core.v1.RunnirCore.CreateWorkflowFile:output_type -> runnir.core.v1.CreateWorkflowFileResponse
+	194, // 342: runnir.core.v1.RunnirCore.RenameWorkflowFile:output_type -> runnir.core.v1.RenameWorkflowFileResponse
+	222, // 343: runnir.core.v1.RunnirCore.InsertWorkflowConcurrency:output_type -> runnir.core.v1.InsertWorkflowConcurrencyResponse
+	77,  // 344: runnir.core.v1.RunnirCore.StartWorkflow:output_type -> runnir.core.v1.ExecutionResponse
+	79,  // 345: runnir.core.v1.RunnirCore.SubscribeEvents:output_type -> runnir.core.v1.CoreEvent
+	82,  // 346: runnir.core.v1.RunnirCore.SetGitHubCredential:output_type -> runnir.core.v1.SetGitHubCredentialResponse
+	90,  // 347: runnir.core.v1.RunnirCore.ClearGitHubCredential:output_type -> runnir.core.v1.ClearGitHubCredentialResponse
+	84,  // 348: runnir.core.v1.RunnirCore.CheckGitHubToken:output_type -> runnir.core.v1.CheckGitHubTokenResponse
+	88,  // 349: runnir.core.v1.RunnirCore.GetGitHubTokenSetup:output_type -> runnir.core.v1.GetGitHubTokenSetupResponse
+	100, // 350: runnir.core.v1.RunnirCore.ListPullRequests:output_type -> runnir.core.v1.ListPullRequestsResponse
+	104, // 351: runnir.core.v1.RunnirCore.ListWatchedRuns:output_type -> runnir.core.v1.ListWatchedRunsResponse
+	108, // 352: runnir.core.v1.RunnirCore.GetGitHubOrigins:output_type -> runnir.core.v1.GetGitHubOriginsResponse
+	111, // 353: runnir.core.v1.RunnirCore.ListGitHubRepositories:output_type -> runnir.core.v1.ListGitHubRepositoriesResponse
+	114, // 354: runnir.core.v1.RunnirCore.ListGitHubWorkflows:output_type -> runnir.core.v1.ListGitHubWorkflowsResponse
+	97,  // 355: runnir.core.v1.RunnirCore.GetGitHubRepository:output_type -> runnir.core.v1.GetGitHubRepositoryResponse
+	117, // 356: runnir.core.v1.RunnirCore.ListWorkflowRuns:output_type -> runnir.core.v1.ListWorkflowRunsResponse
+	139, // 357: runnir.core.v1.RunnirCore.ListRunJobs:output_type -> runnir.core.v1.ListRunJobsResponse
+	122, // 358: runnir.core.v1.RunnirCore.GetRunWorkflow:output_type -> runnir.core.v1.GetRunWorkflowResponse
+	138, // 359: runnir.core.v1.RunnirCore.GetFlow:output_type -> runnir.core.v1.GetFlowResponse
+	143, // 360: runnir.core.v1.RunnirCore.ListGitHubRefs:output_type -> runnir.core.v1.ListGitHubRefsResponse
+	146, // 361: runnir.core.v1.RunnirCore.DescribeWorkflowDispatch:output_type -> runnir.core.v1.DescribeWorkflowDispatchResponse
+	148, // 362: runnir.core.v1.RunnirCore.PrepareWorkflowDispatch:output_type -> runnir.core.v1.PrepareWorkflowDispatchResponse
+	150, // 363: runnir.core.v1.RunnirCore.ConfirmWorkflowDispatch:output_type -> runnir.core.v1.ConfirmWorkflowDispatchResponse
+	153, // 364: runnir.core.v1.RunnirCore.ListDispatchHistory:output_type -> runnir.core.v1.ListDispatchHistoryResponse
+	155, // 365: runnir.core.v1.RunnirCore.ClearDispatchHistory:output_type -> runnir.core.v1.ClearDispatchHistoryResponse
+	157, // 366: runnir.core.v1.RunnirCore.LinkDispatchRun:output_type -> runnir.core.v1.LinkDispatchRunResponse
+	160, // 367: runnir.core.v1.RunnirCore.GetJobLog:output_type -> runnir.core.v1.GetJobLogResponse
+	162, // 368: runnir.core.v1.RunnirCore.SaveJobLog:output_type -> runnir.core.v1.SaveJobLogResponse
+	164, // 369: runnir.core.v1.RunnirCore.PrepareRunAction:output_type -> runnir.core.v1.PrepareRunActionResponse
+	166, // 370: runnir.core.v1.RunnirCore.ConfirmRunAction:output_type -> runnir.core.v1.ConfirmRunActionResponse
+	171, // 371: runnir.core.v1.RunnirCore.GetToolReadiness:output_type -> runnir.core.v1.GetToolReadinessResponse
+	179, // 372: runnir.core.v1.RunnirCore.PrepareLocalRun:output_type -> runnir.core.v1.PrepareLocalRunResponse
+	181, // 373: runnir.core.v1.RunnirCore.ConfirmLocalRun:output_type -> runnir.core.v1.ConfirmLocalRunResponse
+	186, // 374: runnir.core.v1.RunnirCore.GetLocalRunOutput:output_type -> runnir.core.v1.GetLocalRunOutputResponse
+	188, // 375: runnir.core.v1.RunnirCore.CancelExecution:output_type -> runnir.core.v1.CancelExecutionResponse
+	237, // 376: runnir.core.v1.RunnirCore.ParseEnvFile:output_type -> runnir.core.v1.ParseEnvFileResponse
+	240, // 377: runnir.core.v1.RunnirCore.ListEnvFiles:output_type -> runnir.core.v1.ListEnvFilesResponse
+	242, // 378: runnir.core.v1.RunnirCore.ListEnvironments:output_type -> runnir.core.v1.ListEnvironmentsResponse
+	244, // 379: runnir.core.v1.RunnirCore.ListDeployments:output_type -> runnir.core.v1.ListDeploymentsResponse
+	247, // 380: runnir.core.v1.RunnirCore.ListEnvironmentDeployments:output_type -> runnir.core.v1.ListEnvironmentDeploymentsResponse
+	47,  // 381: runnir.core.v1.RunnirCore.SubscribeMcpRequests:output_type -> runnir.core.v1.McpRequest
+	56,  // 382: runnir.core.v1.RunnirCore.AnswerMcpRequest:output_type -> runnir.core.v1.AnswerMcpRequestResponse
+	58,  // 383: runnir.core.v1.RunnirCore.ClaimMcpRequest:output_type -> runnir.core.v1.ClaimMcpRequestResponse
+	41,  // 384: runnir.core.v1.McpBridge.CallTool:output_type -> runnir.core.v1.McpBridgeCallToolResponse
+	317, // [317:385] is the sub-list for method output_type
+	249, // [249:317] is the sub-list for method input_type
+	249, // [249:249] is the sub-list for extension type_name
+	249, // [249:249] is the sub-list for extension extendee
+	0,   // [0:249] is the sub-list for field type_name
 }
 
 func init() { file_runnir_core_v1_runnir_core_proto_init() }
@@ -19891,7 +20094,7 @@ func file_runnir_core_v1_runnir_core_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_runnir_core_v1_runnir_core_proto_rawDesc), len(file_runnir_core_v1_runnir_core_proto_rawDesc)),
 			NumEnums:      40,
-			NumMessages:   220,
+			NumMessages:   222,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

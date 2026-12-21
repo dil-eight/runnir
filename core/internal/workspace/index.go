@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -112,6 +113,39 @@ func (i *Index) Lookup(folder string) (string, bool, error) {
 	}
 	id, ok := file.Folders[resolved]
 	return id, ok, nil
+}
+
+// FolderOf is a folder the index gives the id, for the global search to read
+// a closed workspace's files. When several do (a folder that moved), the
+// first that still exists, in name order.
+func (i *Index) FolderOf(id string) (string, bool, error) {
+	if i.dataDir == "" {
+		return "", false, nil
+	}
+	normalized, ok := store.NormalizeWorkspaceID(id)
+	if !ok {
+		return "", false, nil
+	}
+	file, err := i.read()
+	if err != nil {
+		return "", false, err
+	}
+	var folders []string
+	for folder, owner := range file.Folders {
+		if owner == normalized {
+			folders = append(folders, folder)
+		}
+	}
+	sort.Strings(folders)
+	for _, folder := range folders {
+		if info, err := os.Stat(folder); err == nil && info.IsDir() {
+			return folder, true, nil
+		}
+	}
+	if len(folders) > 0 {
+		return folders[0], true, nil
+	}
+	return "", false, nil
 }
 
 // Assign is the folder's id; a folder without one gets a new UUID.

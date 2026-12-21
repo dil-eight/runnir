@@ -2380,6 +2380,14 @@ message WorkspaceSearchHits {
   uint32 workflows_matched = 11;
   repeated SearchedLocalRun local_runs = 12;
   uint32 local_runs_matched = 13;
+  // Jobs of the workflow files in the workspace's folder, by id or name.
+  repeated SearchedJob jobs = 14;
+  uint32 jobs_matched = 15;
+  // Lines of those files.
+  repeated SearchedFileLine file_lines = 16;
+  uint32 file_lines_matched = 17;
+  // Why the folder's files could not be searched; the other hits stay.
+  string files_problem = 18;
 }
 
 // A pull request as the activity cache saved it.
@@ -2407,6 +2415,24 @@ message SearchedLocalRun {
   string state = 5;
   string message = 6;
   google.protobuf.Timestamp started_at = 7;
+}
+
+// A job of a workflow file the global search found.
+message SearchedJob {
+  string workflow_path = 1;
+  string workflow_name = 2;
+  string job_id = 3;
+  string job_name = 4;
+  // Where the job's key is in the file, from 1; 0 when unknown.
+  uint32 line = 5;
+}
+
+// A line of a workflow file the global search found.
+message SearchedFileLine {
+  string workflow_path = 1;
+  uint32 line = 2;
+  // The line without its indent, cut to 200 characters around the match.
+  string text = 3;
 }
 
 message ClearRunIndexRequest {
