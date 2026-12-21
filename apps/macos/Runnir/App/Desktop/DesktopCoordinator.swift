@@ -783,7 +783,7 @@ final class DesktopCoordinator {
             showSettings(in: windowID, section: section)
         case .pullRequest(let url):
             if let url { NSWorkspace.shared.open(url) }
-        case .run, .runsList, .workflow, .localRuns:
+        case .run, .runsList, .workflow, .localRuns, .localRun, .fileLine:
             guard let workspaceID, snapshot.workspaces.contains(where: { $0.id == workspaceID }) else { return }
             if let own = windows[windowID], own.record.workspaceID == workspaceID {
                 own.navigate(to: destination)

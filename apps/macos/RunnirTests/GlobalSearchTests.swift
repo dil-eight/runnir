@@ -165,4 +165,46 @@ struct GlobalSearchTests {
         state.go(to: .localRuns)
         #expect(state.selectedSection == .workspace && state.workspaceTab == .localRun)
     }
+
+    @Test func jobsAndLinesAreWorkflowResults() {
+        let hits = CoreWorkspaceHits(workspaceID: current, isOpen: true,
+                                     jobs: [CoreSearchedJob(workflowPath: ".github/workflows/ci.yml", workflowName: "CI", jobID: "lint", jobName: "Lint", line: 4)],
+                                     jobsMatched: 1,
+                                     fileLines: [CoreSearchedFileLine(workflowPath: ".github/workflows/ci.yml", line: 7, text: "- run: make lint")],
+                                     fileLinesMatched: 1)
+        let rows = GlobalSearchModel.results(from: hits, workspaceName: "mobile-app", query: "lint", now: Date())
+        let job = rows.first { $0.kind == .job }
+        let line = rows.first { $0.kind == .fileLine }
+        #expect(job?.title == "Lint" && job?.detail == "CI · ci.yml" && job?.destination == .workflow(path: ".github/workflows/ci.yml"))
+        #expect(line?.title == "- run: make lint" && line?.detail == ".github/workflows/ci.yml:7"
+                && line?.destination == .fileLine(path: ".github/workflows/ci.yml", line: 7))
+        #expect(GlobalSearchModel.Tab.workflows.includes(.job) && GlobalSearchModel.Tab.workflows.includes(.fileLine))
+    }
+
+    @Test func aLocalRunResultLeadsToThatRun() {
+        let hits = CoreWorkspaceHits(workspaceID: current, isOpen: true,
+                                     localRuns: [CoreSearchedLocalRun(executionID: "exec_9", scenario: "Push to main", workflowPaths: [], state: "failed",
+                                                                      message: "", startedAt: nil)], localRunsMatched: 1)
+        let rows = GlobalSearchModel.results(from: hits, workspaceName: "mobile-app", query: "push", now: Date())
+        #expect(rows.first?.destination == .localRun(executionID: "exec_9"))
+    }
+
+    @Test func aFileLineAndALocalRunTakeTheWindowThere() {
+        let state = AppState()
+        state.go(to: .fileLine(path: ".github/workflows/ci.yml", line: 7))
+        #expect(state.selectedSection == .workspace && state.workspaceTab == .editor)
+        #expect(state.editorLineRequest?.path == ".github/workflows/ci.yml" && state.editorLineRequest?.line == 7)
+        state.go(to: .localRun(executionID: "exec_9"))
+        #expect(state.workspaceTab == .localRun && state.localRunToShow == "exec_9")
+    }
+
+    @Test func aWorkspaceWhoseFilesCannotBeReadSaysSo() async {
+        let (model, provider) = await rig()
+        provider.core.workspaceSearchResult = CoreWorkspaceSearch(workspaces: [
+            CoreWorkspaceHits(workspaceID: current, isOpen: true, filesProblem: "Its workflow files could not be read; names are searched only."),
+        ])
+        model.update(query: "lint")
+        _ = await eventually { model.status == .done }
+        #expect(model.unreadable.contains { $0.name == "mobile-app" && $0.reason.contains("workflow files") })
+    }
 }

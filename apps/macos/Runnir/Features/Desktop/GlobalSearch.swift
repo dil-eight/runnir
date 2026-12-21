@@ -134,6 +134,10 @@ enum SearchDestination: Equatable, Sendable {
     case workflow(path: String)
     /// The local run of the Workspace section.
     case localRuns
+    /// One local run in the Workspace section's Local run tab.
+    case localRun(executionID: String)
+    /// A workflow file in the Workspace editor, at a line.
+    case fileLine(path: String, line: Int)
     /// A pull request, on GitHub.
     case pullRequest(URL?)
     /// Settings, at a section.
@@ -142,13 +146,15 @@ enum SearchDestination: Equatable, Sendable {
 
 struct SearchResult: Identifiable, Equatable, Sendable {
     enum Kind: Int, CaseIterable, Sendable {
-        case run, pullRequest, workflow, localRun, setting
+        case run, pullRequest, workflow, job, fileLine, localRun, setting
 
         var title: String {
             switch self {
             case .run: "Runs"
             case .pullRequest: "Pull requests"
             case .workflow: "Workflows"
+            case .job: "Jobs"
+            case .fileLine: "In files"
             case .localRun: "Local runs"
             case .setting: "Settings"
             }
@@ -159,6 +165,8 @@ struct SearchResult: Identifiable, Equatable, Sendable {
             case .run: "play.circle"
             case .pullRequest: "arrow.triangle.pull"
             case .workflow: "point.3.connected.trianglepath.dotted"
+            case .job: "square.stack.3d.up"
+            case .fileLine: "text.magnifyingglass"
             case .localRun: "terminal"
             case .setting: "gearshape"
             }
@@ -205,7 +213,7 @@ final class GlobalSearchModel {
             case .all: true
             case .runs: kind == .run
             case .pullRequests: kind == .pullRequest
-            case .workflows: kind == .workflow || kind == .localRun
+            case .workflows: [.workflow, .job, .fileLine, .localRun].contains(kind)
             case .settings: kind == .setting
             }
         }
@@ -335,6 +343,7 @@ final class GlobalSearchModel {
                 unreadable.append((name, problem))
                 continue
             }
+            if let filesProblem = hits.filesProblem { unreadable.append((name, filesProblem)) }
             rows += Self.results(from: hits, workspaceName: name, query: query, now: now())
         }
         // Kinds stay together; within a kind the workspace order holds.
@@ -370,6 +379,20 @@ final class GlobalSearchModel {
                                      workspaceID: id, workspaceName: workspaceName, age: age, outcome: nil,
                                      destination: .workflow(path: workflow.path)))
         }
+        for job in hits.jobs {
+            let file = job.workflowPath.split(separator: "/").last.map(String.init) ?? job.workflowPath
+            rows.append(SearchResult(id: "job-\(id)-\(job.workflowPath)-\(job.jobID)", kind: .job,
+                                     title: job.jobName.isEmpty ? job.jobID : job.jobName,
+                                     detail: [job.workflowName.isEmpty ? nil : job.workflowName, file].compactMap { $0 }.joined(separator: " · "),
+                                     workspaceID: id, workspaceName: workspaceName, age: nil, outcome: nil,
+                                     destination: .workflow(path: job.workflowPath)))
+        }
+        for line in hits.fileLines {
+            rows.append(SearchResult(id: "line-\(id)-\(line.workflowPath)-\(line.line)", kind: .fileLine, title: line.text,
+                                     detail: "\(line.workflowPath):\(line.line)",
+                                     workspaceID: id, workspaceName: workspaceName, age: nil, outcome: nil,
+                                     destination: .fileLine(path: line.workflowPath, line: line.line)))
+        }
         for run in hits.localRuns {
             let files = run.workflowPaths.map { $0.split(separator: "/").last.map(String.init) ?? $0 }
             let when = run.startedAt.map { $0.formatted(.relative(presentation: .numeric, unitsStyle: .narrow)) }
@@ -378,7 +401,7 @@ final class GlobalSearchModel {
                                      detail: [run.scenario.isEmpty ? nil : run.scenario, run.state.capitalized, run.message.isEmpty ? nil : run.message, when]
                                         .compactMap { $0 }.joined(separator: " · "),
                                      workspaceID: id, workspaceName: workspaceName, age: age, outcome: Self.outcome(ofLocal: run.state),
-                                     destination: .localRuns))
+                                     destination: .localRun(executionID: run.executionID)))
         }
         return rows
     }

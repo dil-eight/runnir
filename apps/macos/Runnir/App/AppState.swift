@@ -14,6 +14,13 @@ struct RunsListRequest: Equatable, Sendable {
     var unlessSaved: Int64?
 }
 
+/// A line of a workflow file the global search asks the editor to show.
+struct EditorLineRequest: Equatable, Sendable {
+    let id = UUID()
+    let path: String
+    let line: Int
+}
+
 @MainActor
 @Observable
 final class AppState {
@@ -34,6 +41,10 @@ final class AppState {
     var overviewWorkflowPath: String?
     /// Set by the global search, taken by the Runs list.
     var runsRequest: RunsListRequest?
+    /// Set by the global search, taken by the Workspace editor.
+    var editorLineRequest: EditorLineRequest?
+    /// Set by the global search, taken by the Local run tab.
+    var localRunToShow: String?
     /// The workflow files of this window and the one in its editor.
     let files: WorkspaceFilesModel
     /// The Secrets and Variables section: names, saved values and edits.
@@ -56,6 +67,14 @@ final class AppState {
         case .localRuns:
             selectedSection = .workspace
             workspaceTab = .localRun
+        case .localRun(let executionID):
+            selectedSection = .workspace
+            workspaceTab = .localRun
+            localRunToShow = executionID
+        case .fileLine(let path, let line):
+            selectedSection = .workspace
+            workspaceTab = .editor
+            editorLineRequest = EditorLineRequest(path: path, line: line)
         case .pullRequest, .setting:
             break
         }
