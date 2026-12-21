@@ -794,8 +794,9 @@ struct DesktopWorkspaceView: View {
         }
         .task(id: state.editorLineRequest?.id) {
             // A line found by the global search: its file, then the line.
+            // Consumed once done, as clearing it first would cancel this task.
             guard let request = state.editorLineRequest else { return }
-            state.editorLineRequest = nil
+            defer { if state.editorLineRequest?.id == request.id { state.editorLineRequest = nil } }
             // Also for the file already open, which may still be loading:
             // the line is revealed once its text is in the editor.
             guard await openAndLoad(LocalWorkflowFile(relativePath: request.path)) else { return }
@@ -1387,9 +1388,11 @@ struct DesktopWorkspaceView: View {
             }
             .task(id: state.localRunToShow) {
                 // A local run found by the global search.
+                // Consumed once read: clearing it first would change this
+                // task's id and cancel the read.
                 guard let id = state.localRunToShow else { return }
-                state.localRunToShow = nil
                 await state.localRunHistory.choose(id, current: localRun, hub: desktop.core, workspaceID: workspace.id)
+                if state.localRunToShow == id { state.localRunToShow = nil }
             }
         case .workflows:
             if let session, let hub = desktop.core {
