@@ -780,6 +780,19 @@ internal enum Runnir_Core_V1_RunnirCore: Sendable {
                 type: .unary
             )
         }
+        /// Namespace for "ListLocalRuns" metadata.
+        internal enum ListLocalRuns: Sendable {
+            /// Request type for "ListLocalRuns".
+            internal typealias Input = Runnir_Core_V1_ListLocalRunsRequest
+            /// Response type for "ListLocalRuns".
+            internal typealias Output = Runnir_Core_V1_ListLocalRunsResponse
+            /// Descriptor for "ListLocalRuns".
+            internal static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "runnir.core.v1.RunnirCore"),
+                method: "ListLocalRuns",
+                type: .unary
+            )
+        }
         /// Namespace for "CancelExecution" metadata.
         internal enum CancelExecution: Sendable {
             /// Request type for "CancelExecution".
@@ -957,6 +970,7 @@ internal enum Runnir_Core_V1_RunnirCore: Sendable {
             PrepareLocalRun.descriptor,
             ConfirmLocalRun.descriptor,
             GetLocalRunOutput.descriptor,
+            ListLocalRuns.descriptor,
             CancelExecution.descriptor,
             ParseEnvFile.descriptor,
             ListEnvFiles.descriptor,
@@ -2074,6 +2088,25 @@ extension Runnir_Core_V1_RunnirCore {
             request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_GetLocalRunOutputRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_GetLocalRunOutputResponse>
+
+        /// Handle the "ListLocalRuns" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > A workspace's local runs, newest first: the saved history and the runs
+        /// > the Core holds, with whether it still holds each one's output.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `Runnir_Core_V1_ListLocalRunsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `Runnir_Core_V1_ListLocalRunsResponse` messages.
+        func listLocalRuns(
+            request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListLocalRunsResponse>
 
         /// Handle the "CancelExecution" method.
         ///
@@ -3350,6 +3383,25 @@ extension Runnir_Core_V1_RunnirCore {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_GetLocalRunOutputResponse>
 
+        /// Handle the "ListLocalRuns" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > A workspace's local runs, newest first: the saved history and the runs
+        /// > the Core holds, with whether it still holds each one's output.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListLocalRunsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `Runnir_Core_V1_ListLocalRunsResponse` message.
+        func listLocalRuns(
+            request: GRPCCore.ServerRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListLocalRunsResponse>
+
         /// Handle the "CancelExecution" method.
         ///
         /// > Source IDL Documentation:
@@ -4624,6 +4676,25 @@ extension Runnir_Core_V1_RunnirCore {
             context: GRPCCore.ServerContext
         ) async throws -> Runnir_Core_V1_GetLocalRunOutputResponse
 
+        /// Handle the "ListLocalRuns" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > A workspace's local runs, newest first: the saved history and the runs
+        /// > the Core holds, with whether it still holds each one's output.
+        ///
+        /// - Parameters:
+        ///   - request: A `Runnir_Core_V1_ListLocalRunsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `Runnir_Core_V1_ListLocalRunsResponse` to respond with.
+        func listLocalRuns(
+            request: Runnir_Core_V1_ListLocalRunsRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> Runnir_Core_V1_ListLocalRunsResponse
+
         /// Handle the "CancelExecution" method.
         ///
         /// > Source IDL Documentation:
@@ -5453,6 +5524,17 @@ extension Runnir_Core_V1_RunnirCore.StreamingServiceProtocol {
             }
         )
         router.registerHandler(
+            forMethod: Runnir_Core_V1_RunnirCore.Method.ListLocalRuns.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListLocalRunsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListLocalRunsResponse>(),
+            handler: { request, context in
+                try await self.listLocalRuns(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
             forMethod: Runnir_Core_V1_RunnirCore.Method.CancelExecution.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_CancelExecutionRequest>(),
             serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_CancelExecutionResponse>(),
@@ -6189,6 +6271,17 @@ extension Runnir_Core_V1_RunnirCore.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_GetLocalRunOutputResponse> {
         let response = try await self.getLocalRunOutput(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    internal func listLocalRuns(
+        request: GRPCCore.StreamingServerRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<Runnir_Core_V1_ListLocalRunsResponse> {
+        let response = try await self.listLocalRuns(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -7049,6 +7142,19 @@ extension Runnir_Core_V1_RunnirCore.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_GetLocalRunOutputResponse> {
         return GRPCCore.ServerResponse<Runnir_Core_V1_GetLocalRunOutputResponse>(
             message: try await self.getLocalRunOutput(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    internal func listLocalRuns(
+        request: GRPCCore.ServerRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<Runnir_Core_V1_ListLocalRunsResponse> {
+        return GRPCCore.ServerResponse<Runnir_Core_V1_ListLocalRunsResponse>(
+            message: try await self.listLocalRuns(
                 request: request.message,
                 context: context
             ),
@@ -8558,6 +8664,30 @@ extension Runnir_Core_V1_RunnirCore {
             deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_GetLocalRunOutputResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_GetLocalRunOutputResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "ListLocalRuns" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > A workspace's local runs, newest first: the saved history and the runs
+        /// > the Core holds, with whether it still holds each one's output.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListLocalRunsRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_ListLocalRunsRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_ListLocalRunsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func listLocalRuns<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_ListLocalRunsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListLocalRunsResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListLocalRunsResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "CancelExecution" method.
@@ -10814,6 +10944,41 @@ extension Runnir_Core_V1_RunnirCore {
             )
         }
 
+        /// Call the "ListLocalRuns" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > A workspace's local runs, newest first: the saved history and the runs
+        /// > the Core holds, with whether it still holds each one's output.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Runnir_Core_V1_ListLocalRunsRequest` message.
+        ///   - serializer: A serializer for `Runnir_Core_V1_ListLocalRunsRequest` messages.
+        ///   - deserializer: A deserializer for `Runnir_Core_V1_ListLocalRunsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        internal func listLocalRuns<Result>(
+            request: GRPCCore.ClientRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+            serializer: some GRPCCore.MessageSerializer<Runnir_Core_V1_ListLocalRunsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Runnir_Core_V1_ListLocalRunsResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListLocalRunsResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Runnir_Core_V1_RunnirCore.Method.ListLocalRuns.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
         /// Call the "CancelExecution" method.
         ///
         /// > Source IDL Documentation:
@@ -12858,6 +13023,36 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_GetLocalRunOutputRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_GetLocalRunOutputResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "ListLocalRuns" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > A workspace's local runs, newest first: the saved history and the runs
+    /// > the Core holds, with whether it still holds each one's output.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Runnir_Core_V1_ListLocalRunsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func listLocalRuns<Result>(
+        request: GRPCCore.ClientRequest<Runnir_Core_V1_ListLocalRunsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListLocalRunsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.listLocalRuns(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Runnir_Core_V1_ListLocalRunsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Runnir_Core_V1_ListLocalRunsResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -15092,6 +15287,40 @@ extension Runnir_Core_V1_RunnirCore.ClientProtocol {
             metadata: metadata
         )
         return try await self.getLocalRunOutput(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "ListLocalRuns" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > A workspace's local runs, newest first: the saved history and the runs
+    /// > the Core holds, with whether it still holds each one's output.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    internal func listLocalRuns<Result>(
+        _ message: Runnir_Core_V1_ListLocalRunsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Runnir_Core_V1_ListLocalRunsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Runnir_Core_V1_ListLocalRunsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.listLocalRuns(
             request: request,
             options: options,
             onResponse: handleResponse

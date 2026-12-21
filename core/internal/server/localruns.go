@@ -515,6 +515,30 @@ func (s *service) GetLocalRunOutput(_ context.Context, request *corev1.GetLocalR
 	return out, nil
 }
 
+const defaultListedLocalRuns, maxListedLocalRuns = 50, 200
+
+func (s *service) ListLocalRuns(ctx context.Context, request *corev1.ListLocalRunsRequest) (*corev1.ListLocalRunsResponse, error) {
+	if _, err := s.repositories.Get(request.GetRepositoryId()); err != nil {
+		return nil, rpcError(err)
+	}
+	limit := int(request.GetLimit())
+	if limit <= 0 {
+		limit = defaultListedLocalRuns
+	}
+	runs, err := s.localRunSummaries(ctx, request.GetRepositoryId(), min(limit, maxListedLocalRuns))
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.ListLocalRunsResponse{}
+	for _, r := range runs {
+		out.Runs = append(out.Runs, &corev1.ListedLocalRun{
+			ExecutionId: r.ExecutionID, Scenario: r.Scenario, WorkflowPaths: r.Workflows, State: r.State, Message: r.Message,
+			StartedAt: timestamp(r.StartedAt), FinishedAt: timestamp(r.FinishedAt), OutputKept: r.OutputKept,
+		})
+	}
+	return out, nil
+}
+
 func (s *service) CancelExecution(_ context.Context, request *corev1.CancelExecutionRequest) (*corev1.CancelExecutionResponse, error) {
 	err := s.executions.Cancel(request.GetExecutionId())
 	if errors.Is(err, execution.ErrNotFound) {

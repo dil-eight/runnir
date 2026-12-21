@@ -214,6 +214,9 @@ service RunnirCore {
   // A local run's state, job states and the output lines after a sequence
   // number. The Core keeps the last 5,000 lines of each of the last 20 runs.
   rpc GetLocalRunOutput(GetLocalRunOutputRequest) returns (GetLocalRunOutputResponse);
+  // A workspace's local runs, newest first: the saved history and the runs
+  // the Core holds, with whether it still holds each one's output.
+  rpc ListLocalRuns(ListLocalRunsRequest) returns (ListLocalRunsResponse);
   // Stops a queued or running execution; a local run's containers are
   // removed afterwards.
   rpc CancelExecution(CancelExecutionRequest) returns (CancelExecutionResponse);
@@ -2002,6 +2005,31 @@ message LocalRunLineSource {
   string workflow_id = 1;
   // Empty for ions's own messages of the workflow.
   string job_id = 2;
+}
+
+message ListLocalRunsRequest {
+  string repository_id = 1;
+  // 0: 50; at most 200.
+  uint32 limit = 2;
+}
+
+message ListLocalRunsResponse {
+  repeated ListedLocalRun runs = 1;
+}
+
+message ListedLocalRun {
+  string execution_id = 1;
+  // The scenario's title: "Pull request → main".
+  string scenario = 2;
+  repeated string workflow_paths = 3;
+  // "queued", "running", "succeeded", "failed", "cancelled" or "interrupted".
+  string state = 4;
+  string message = 5;
+  google.protobuf.Timestamp started_at = 6;
+  google.protobuf.Timestamp finished_at = 7;
+  // GetLocalRunOutput still answers for it: the Core keeps the output of
+  // the last 20 runs until it restarts.
+  bool output_kept = 8;
 }
 
 message GetLocalRunOutputRequest {
