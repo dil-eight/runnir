@@ -223,7 +223,9 @@ private struct SettingsAnchor: ViewModifier {
     func body(content: Content) -> some View {
         content
             .id(id)
-            .listRowBackground(focus == id ? RunnirTheme.selected : nil)
+            // A grouped Form draws its own row background, so the mark is
+            // drawn under the row's content instead.
+            .background(RoundedRectangle(cornerRadius: 6).fill(RunnirTheme.primary.opacity(focus == id ? 0.18 : 0)).padding(-6))
             .animation(.easeOut(duration: 0.4), value: focus == id)
     }
 }
