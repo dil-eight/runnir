@@ -134,8 +134,9 @@ func (s *service) SearchWorkspaces(ctx context.Context, request *corev1.SearchWo
 	return out, nil
 }
 
-// searchFolders searches the workflow files in each workspace's folder, as
-// the folder index names it, by the plain words of q. A folder that cannot
+// searchFolders searches the workflow files in each workspace's folder by
+// the plain words of q: an open workspace's attached repository, a closed
+// one's folder as the folder index names it. A folder that cannot
 // be read gives a problem; a query without words reads nothing.
 func (s *service) searchFolders(ctx context.Context, found []workspace.WorkspaceHits, q runsearch.Query, perKind int) ([]workflowsearch.Hits, []string) {
 	files := make([]workflowsearch.Hits, len(found))
@@ -148,7 +149,7 @@ func (s *service) searchFolders(ctx context.Context, found []workspace.Workspace
 	}
 	perKind = min(perKind, workspace.MaxKindLimit)
 	parallel.Each(len(found), 4, func(i int) {
-		folder, ok, err := s.folders.FolderOf(found[i].WorkspaceID)
+		folder, ok, err := s.folderOf(found[i].WorkspaceID)
 		if err == nil && ok {
 			files[i], err = workflowsearch.Search(ctx, folder, q, perKind)
 		}
@@ -157,4 +158,15 @@ func (s *service) searchFolders(ctx context.Context, found []workspace.Workspace
 		}
 	})
 	return files, problems
+}
+
+// folderOf is the folder searched for a workspace: the root of the repository
+// it is attached to while open, else the folder index's.
+func (s *service) folderOf(workspaceID string) (string, bool, error) {
+	if repositoryID, ok := s.workspaces.RepositoryOf(workspaceID); ok {
+		if info, err := s.repositories.Get(repositoryID); err == nil {
+			return info.Path, true, nil
+		}
+	}
+	return s.folders.FolderOf(workspaceID)
 }
