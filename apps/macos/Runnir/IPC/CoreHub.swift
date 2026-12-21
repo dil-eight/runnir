@@ -1249,7 +1249,8 @@ final class CoreHub {
     /// The workspace's local runs, newest first; nil when the Core cannot answer.
     func listLocalRuns(workspaceID: UUID) async -> [CoreListedLocalRun]? {
         guard let (service, coreID) = await serviceAndCoreID(workspaceID) else { return nil }
-        return try? await service.listLocalRuns(repositoryID: coreID, limit: 50)
+        // As many as the global search reaches, so a run it finds is listed.
+        return try? await service.listLocalRuns(repositoryID: coreID, limit: 200)
     }
 
     func localRunOutput(executionID: String, after: UInt64) async throws -> CoreLocalRunOutput {
