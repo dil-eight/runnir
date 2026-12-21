@@ -35,6 +35,7 @@ final class LocalRunHistoryModel {
         viewed = nil
         guard let id, id != current?.executionID else {
             chosenID = nil
+            isLoading = false
             return
         }
         chosenID = id

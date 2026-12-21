@@ -257,4 +257,27 @@ struct GlobalSearchTests {
         #expect(history.viewed?.executionID == "exec_1" && history.viewed?.isFinished == true)
         #expect(history.viewed?.onFinish == nil, "a past run does not notify again")
     }
+
+    @Test func aRunOlderThanTheNewestFiftyIsListedForTheSearch() async {
+        let (_, provider, hub) = await rig()
+        provider.core.listedLocalRuns = (0..<150).map {
+            CoreListedLocalRun(executionID: "run_\($0)", scenario: "Push to main", workflowPaths: [], state: "succeeded",
+                               message: "", startedAt: Date(), finishedAt: Date(), outputKept: false)
+        }
+        let history = LocalRunHistoryModel()
+        await history.choose("run_149", current: nil, hub: hub, workspaceID: current)
+        #expect(history.summary?.executionID == "run_149")
+    }
+
+    @Test func goingBackToTheCurrentRunWhileAPastOneLoadsStopsTheSpinner() async {
+        let (_, provider, hub) = await rig()
+        provider.core.listedLocalRuns = [CoreListedLocalRun(executionID: "old", scenario: "", workflowPaths: [], state: "failed",
+                                                            message: "", startedAt: Date(), finishedAt: Date(), outputKept: true)]
+        let history = LocalRunHistoryModel()
+        let past = Task { await history.choose("old", current: nil, hub: hub, workspaceID: current) }
+        await Task.yield()
+        await history.choose(nil, current: nil, hub: hub, workspaceID: current)
+        await past.value
+        #expect(history.chosenID == nil && !history.isLoading && history.viewed == nil)
+    }
 }
