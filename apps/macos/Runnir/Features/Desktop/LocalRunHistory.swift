@@ -15,6 +15,8 @@ final class LocalRunHistoryModel {
     private(set) var viewed: LocalRunModel?
     private(set) var isLoading = false
     @ObservationIgnored private var generation = 0
+    /// The current run's id when the list was last refreshed; nil before.
+    @ObservationIgnored private var seenCurrent: String??
 
     /// The chosen run when its output is gone: shown as a summary.
     var summary: CoreListedLocalRun? {
@@ -25,6 +27,23 @@ final class LocalRunHistoryModel {
     func load(hub: CoreHub?, workspaceID: UUID) async {
         guard let listed = await hub?.listLocalRuns(workspaceID: workspaceID) else { return }
         runs = listed
+    }
+
+    /// Reloads the list when the current run changes or the Core opens the
+    /// repository. A run started since the last refresh is shown; with no
+    /// current run the newest is; a run chosen before the list could be read
+    /// is read again.
+    func refresh(current: LocalRunModel?, hub: CoreHub?, workspaceID: UUID) async {
+        let started = seenCurrent != nil && current != nil && seenCurrent! != current?.executionID
+        seenCurrent = .some(current?.executionID)
+        await load(hub: hub, workspaceID: workspaceID)
+        if let current, started, !current.isFinished, chosenID != nil, chosenID != current.executionID {
+            await choose(nil, current: current, hub: hub, workspaceID: workspaceID)
+        } else if current == nil, chosenID == nil, let newest = runs.first {
+            await choose(newest.executionID, current: nil, hub: hub, workspaceID: workspaceID)
+        } else if let chosenID, viewed == nil, !isLoading, runs.contains(where: { $0.executionID == chosenID && $0.outputKept }) {
+            await choose(chosenID, current: current, hub: hub, workspaceID: workspaceID)
+        }
     }
 
     /// Shows a run: the current run's id, or nil, goes back to it.
