@@ -1155,9 +1155,23 @@ struct DesktopWorkspaceView: View {
         return "Review what a push, a pull request or another scenario starts, then run it with ions (beta)"
     }
 
+    /// The Local run tab's icon: the current run's state, else the newest listed run's.
+    private var localRunTabState: CoreLocalJobState? {
+        if let run = localRun {
+            return run.isFinished ? (run.state == .succeeded ? .succeeded : run.state == .cancelled ? .cancelled : .failed) : .running
+        }
+        switch state.localRunHistory.runs.first?.state {
+        case nil: return nil
+        case "succeeded": return .succeeded
+        case "cancelled": return .cancelled
+        case "running", "queued": return .running
+        default: return .failed
+        }
+    }
+
     /// Editor and Local run tabs of the Workspace section.
     @ViewBuilder private var workspaceTabs: some View {
-        if let run = localRun {
+        if let tabState = localRunTabState {
             HStack(spacing: 4) {
                 Button("Editor") {
                     state.workspaceTab = .editor
@@ -1168,12 +1182,22 @@ struct DesktopWorkspaceView: View {
                     desktop.core?.recordUsage(.screenLocalRunHistory)
                 } label: {
                     HStack(spacing: 6) {
-                        LocalJobIcon(state: run.isFinished ? (run.state == .succeeded ? .succeeded : run.state == .cancelled ? .cancelled : .failed) : .running)
+                        LocalJobIcon(state: tabState)
                             .font(.system(size: 11))
                         Text("Local run")
                         BetaBadge()
                     }
                 }.buttonStyle(WorkflowTabStyle(selected: state.workspaceTab == .localRun))
+                if state.workspaceTab == .localRun, let newest = state.localRunHistory.runs.first {
+                    DropdownPicker("Local run",
+                                   selection: Binding(get: { state.localRunHistory.chosenID ?? localRun?.executionID ?? newest.executionID },
+                                                      set: { id in
+                                                          Task { await state.localRunHistory.choose(id, current: localRun, hub: desktop.core, workspaceID: workspace.id) }
+                                                      }),
+                                   options: state.localRunHistory.runs.map { .init(value: $0.executionID, title: LocalRunHistoryModel.title($0)) })
+                        .frame(maxWidth: 360)
+                        .padding(.leading, 8)
+                }
                 Spacer()
             }.padding(.horizontal, 16).frame(height: 36)
             DesignDivider()
@@ -1328,7 +1352,13 @@ struct DesktopWorkspaceView: View {
         case .workspace:
             VStack(spacing: 0) {
                 workspaceTabs
-                if state.workspaceTab == .localRun, let run = localRun {
+                if state.workspaceTab == .localRun, let viewed = state.localRunHistory.viewed {
+                    LocalRunView(run: viewed)
+                } else if state.workspaceTab == .localRun, let summary = state.localRunHistory.summary {
+                    LocalRunSummaryView(run: summary)
+                } else if state.workspaceTab == .localRun, state.localRunHistory.isLoading {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if state.workspaceTab == .localRun, let run = localRun {
                     LocalRunView(run: run)
                 } else {
                     LocalWorkflowBrowser(model: files, canValidate: canValidate, validate: validateByHand,
@@ -1340,6 +1370,22 @@ struct DesktopWorkspaceView: View {
                             if canValidate, files.validation == nil, files.validationError == nil { validateWorkflows() }
                         }
                 }
+            }
+            .task(id: "\(workspace.id)/\(localRun?.executionID ?? "")") {
+                // The list follows the current run; a run started here is shown.
+                let history = state.localRunHistory
+                await history.load(hub: desktop.core, workspaceID: workspace.id)
+                if let run = localRun, history.chosenID != nil, history.chosenID != run.executionID, !run.isFinished {
+                    await history.choose(nil, current: run, hub: desktop.core, workspaceID: workspace.id)
+                } else if localRun == nil, history.chosenID == nil, let newest = history.runs.first {
+                    await history.choose(newest.executionID, current: nil, hub: desktop.core, workspaceID: workspace.id)
+                }
+            }
+            .task(id: state.localRunToShow) {
+                // A local run found by the global search.
+                guard let id = state.localRunToShow else { return }
+                state.localRunToShow = nil
+                await state.localRunHistory.choose(id, current: localRun, hub: desktop.core, workspaceID: workspace.id)
             }
         case .workflows:
             if let session, let hub = desktop.core {

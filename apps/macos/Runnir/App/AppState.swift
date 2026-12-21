@@ -49,6 +49,8 @@ final class AppState {
     let files: WorkspaceFilesModel
     /// The Secrets and Variables section: names, saved values and edits.
     let values: WorkspaceValuesModel
+    /// The Local run tab's list and the past run chosen in it.
+    let localRunHistory = LocalRunHistoryModel()
 
     /// Shows where a search result leads. Settings and pull requests open
     /// elsewhere and are not handled here.
