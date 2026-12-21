@@ -207,19 +207,20 @@ struct NotificationSettingsSection: View {
                     Text("Pull request checks")
                     Text("When the checks of a pull request you opened finish.").font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
-            }.handPointer()
+            }.handPointer().settingsAnchor("notify-checks")
             Toggle(isOn: $localRuns) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Local runs")
                     Text("When a run with act on this Mac finishes or fails.").font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground)
                 }
-            }.handPointer()
+            }.handPointer().settingsAnchor("notify-local")
             Picker("Notify about", selection: $failuresOnly) {
                 Text("Failures and successes").tag(false)
                 Text("Failures only").tag(true)
             }
             .pickerStyle(.segmented).pointerStyle(.link)
             .disabled(!pullRequestChecks && !localRuns)
+            .settingsAnchor("notify-failures")
             if deniedBySystem {
                 HStack(alignment: .top) {
                     Label("macOS has notifications from Runnir turned off.", systemImage: "bell.slash")
@@ -232,6 +233,8 @@ struct NotificationSettingsSection: View {
             }
             Text("Notifications are sent by this Mac only — nothing goes through a server. macOS asks once whether Runnir may show them.")
                 .font(.system(size: 11)).foregroundStyle(RunnirTheme.secondaryForeground).fixedSize(horizontal: false, vertical: true)
+                // The permission row shows only while macOS refuses; this one always does.
+                .settingsAnchor("notify-system")
         }
         .task {
             let settings = await UNUserNotificationCenter.current().notificationSettings()

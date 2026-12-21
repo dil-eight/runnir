@@ -39,6 +39,8 @@ enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
 struct SettingsPresentation: Equatable, Sendable {
     let windowID: UUID
     var section: SettingsSection
+    /// The item the global search asked for, scrolled to and marked.
+    var item: String?
 }
 
 extension EnvironmentValues {
@@ -55,6 +57,8 @@ struct SettingsOverlay: View {
     let windowID: UUID
     /// A license shown in Runnir's panel over Settings (About › View License).
     @State private var license: SettingsLicenseText?
+    /// The item marked after the global search opened Settings at it.
+    @State private var focus: String?
 
     var body: some View {
         ZStack {
@@ -143,6 +147,24 @@ struct SettingsOverlay: View {
     }
 
     @ViewBuilder private var content: some View {
+        ScrollViewReader { proxy in
+            form
+                .environment(\.settingsFocus, focus)
+                .task(id: desktop.settings.map { "\($0.section.rawValue)/\($0.item ?? "")" }) {
+                    // An item from the global search: scroll to it, mark it a moment.
+                    guard let item = desktop.settings?.item else { focus = nil; return }
+                    try? await Task.sleep(for: .milliseconds(50))
+                    withAnimation { proxy.scrollTo(item, anchor: .top) }
+                    focus = item
+                    try? await Task.sleep(for: .milliseconds(1500))
+                    guard !Task.isCancelled else { return }
+                    focus = nil
+                }
+        }
+        .id(section)
+    }
+
+    @ViewBuilder private var form: some View {
         Form {
             switch section {
             case .account:
@@ -153,23 +175,24 @@ struct SettingsOverlay: View {
                         Text("GitHub sign-in is not available.").foregroundStyle(RunnirTheme.secondaryForeground)
                     }
                 }
-                if let servers = desktop.enterpriseServers { EnterpriseServersSection(servers: servers, hub: desktop.core) }
-                if let launch = desktop.launchAtLogin { LaunchAtLoginSettingsSection(launch: launch) }
+                .settingsAnchor("account")
+                if let servers = desktop.enterpriseServers { EnterpriseServersSection(servers: servers, hub: desktop.core).settingsAnchor("enterprise") }
+                if let launch = desktop.launchAtLogin { LaunchAtLoginSettingsSection(launch: launch).settingsAnchor("launch-at-login") }
             case .runs:
-                ManualRunSettingsSection()
+                ManualRunSettingsSection().settingsAnchor("touch-id")
                 RunWaitSettingsSection()
             case .notifications:
                 NotificationSettingsSection()
             case .pullRequests:
-                PullRequestShortcutSettingsSection(center: desktop.shortcuts)
+                PullRequestShortcutSettingsSection(center: desktop.shortcuts).settingsAnchor("pr-shortcut")
             case .tools:
-                ToolsSettingsSection(model: ToolsSettingsModel(hub: desktop.core))
+                ToolsSettingsSection(model: ToolsSettingsModel(hub: desktop.core)).settingsAnchor("tools")
             case .mcp:
-                McpSettingsSection(hub: desktop.core)
+                McpSettingsSection(hub: desktop.core).settingsAnchor("mcp")
             case .storage:
                 StorageSettingsSection(model: StorageSettingsModel(hub: desktop.core, workspaces: { desktop.snapshot.workspaces }))
             case .privacy:
-                PrivacySettingsSection(hub: desktop.core)
+                PrivacySettingsSection(hub: desktop.core).settingsAnchor("analytics")
             case .about:
                 AboutSettingsSection(coreVersion: desktop.core?.status.coreVersion, updates: desktop.updates)
             }
@@ -177,7 +200,31 @@ struct SettingsOverlay: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .padding(.horizontal, 12)
-        .id(section)
+    }
+}
+
+extension EnvironmentValues {
+    /// The settings item to show marked, while it is.
+    @Entry var settingsFocus: String? = nil
+}
+
+extension View {
+    /// Where the global search scrolls Settings for an item (B43); marked
+    /// while it is the item asked for.
+    func settingsAnchor(_ id: String) -> some View {
+        modifier(SettingsAnchor(id: id))
+    }
+}
+
+private struct SettingsAnchor: ViewModifier {
+    let id: String
+    @Environment(\.settingsFocus) private var focus
+
+    func body(content: Content) -> some View {
+        content
+            .id(id)
+            .listRowBackground(focus == id ? RunnirTheme.selected : nil)
+            .animation(.easeOut(duration: 0.4), value: focus == id)
     }
 }
 

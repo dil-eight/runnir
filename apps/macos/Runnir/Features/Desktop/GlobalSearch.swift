@@ -140,8 +140,8 @@ enum SearchDestination: Equatable, Sendable {
     case fileLine(path: String, line: Int)
     /// A pull request, on GitHub.
     case pullRequest(URL?)
-    /// Settings, at a section.
-    case setting(SettingsSection)
+    /// Settings, at a section and, when known, an item of it.
+    case setting(SettingsSection, item: String?)
 }
 
 struct SearchResult: Identifiable, Equatable, Sendable {
@@ -418,6 +418,6 @@ final class GlobalSearchModel {
 
     private static func result(_ item: SettingsItem) -> SearchResult {
         SearchResult(id: "setting-\(item.id)", kind: .setting, title: item.title, detail: item.detail, workspaceID: nil,
-                     workspaceName: nil, age: nil, outcome: nil, destination: .setting(item.section))
+                     workspaceName: nil, age: nil, outcome: nil, destination: .setting(item.section, item: item.id))
     }
 }
