@@ -148,6 +148,17 @@ func (m *Runtimes) ForRepository(repositoryID string) (*Runtime, bool) {
 	return rt, ok
 }
 
+// RepositoryOf is the repository context an open workspace is attached to.
+func (m *Runtimes) RepositoryOf(workspaceID string) (string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	rt, ok := m.byWorkspace[workspaceID]
+	if !ok {
+		return "", false
+	}
+	return rt.RepositoryID(), true
+}
+
 // Detach closes the runtime bound to a repository context that closed:
 // queued history is written, the loop stops, the store is closed.
 func (m *Runtimes) Detach(repositoryID string) {

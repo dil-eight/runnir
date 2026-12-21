@@ -274,3 +274,41 @@ func TestSearchWorkspacesFindsJobsAndLinesOfTheFolder(t *testing.T) {
 		t.Fatalf("a qualifier-only query = %v", none.Workspaces[0])
 	}
 }
+
+func TestSearchWorkspacesReadsAnOpenWorkspaceFromItsAttachedFolder(t *testing.T) {
+	data := t.TempDir()
+	path := socketPath(t)
+	stop := startWith(t, path, Options{DataDir: data})
+	t.Cleanup(func() { _ = stop() })
+	client := connect(t, path)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	t.Cleanup(cancel)
+
+	parent := t.TempDir()
+	write := func(dir, job string) string {
+		root := filepath.Join(parent, dir)
+		if err := os.MkdirAll(filepath.Join(root, ".github", "workflows"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		body := "name: CI\non: push\njobs:\n  " + job + ":\n    runs-on: ubuntu-latest\n"
+		if err := os.WriteFile(filepath.Join(root, ".github", "workflows", "ci.yml"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return root
+	}
+	// The earlier folder sorts first and still exists after the relink.
+	old, current := write("a-old", "lint-old"), write("b-new", "lint-new")
+	const id = "7ce88ff0-5c16-43b3-8f20-8e33e852b019"
+	for _, root := range []string{old, current} {
+		if _, err := client.OpenRepository(ctx, &corev1.OpenRepositoryRequest{Path: root, WorkspaceId: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	found, err := client.SearchWorkspaces(ctx, &corev1.SearchWorkspacesRequest{Query: "lint", WorkspaceIds: []string{id}})
+	if err != nil || len(found.Workspaces) != 1 {
+		t.Fatalf("found = %v, %v", found, err)
+	}
+	if jobs := found.Workspaces[0].Jobs; len(jobs) != 1 || jobs[0].JobId != "lint-new" {
+		t.Fatalf("jobs = %v, want the attached folder's", jobs)
+	}
+}
