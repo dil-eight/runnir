@@ -216,7 +216,7 @@ struct GlobalSearchLayer: View {
     }
 
     private func place(of result: SearchResult) -> String? {
-        if case .setting(let section) = result.destination { return "Settings \u{203A} \(section.title)" }
+        if case .setting(let section, _) = result.destination { return "Settings \u{203A} \(section.title)" }
         return result.workspaceName
     }
 

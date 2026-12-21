@@ -104,7 +104,7 @@ struct GlobalSearchTests {
         model.update(query: "notifications")
         #expect(model.results.contains { $0.kind == .setting }, "no wait for the Core")
         #expect(await eventually { model.status == .done })
-        #expect(model.results.contains { $0.kind == .setting && $0.destination == .setting(.notifications) })
+        #expect(model.results.contains { guard case .setting(.notifications, _) = $0.destination else { return false }; return $0.kind == .setting })
     }
 
     @Test func thisWorkspaceAsksTheCoreForOnlyItself() async {
@@ -206,5 +206,22 @@ struct GlobalSearchTests {
         model.update(query: "lint")
         _ = await eventually { model.status == .done }
         #expect(model.unreadable.contains { $0.name == "mobile-app" && $0.reason.contains("workflow files") })
+    }
+
+    @Test func aSettingResultNamesItsItem() async {
+        let (model, _) = await rig()
+        model.update(query: "touch id")
+        #expect(model.results.contains { $0.destination == .setting(.runs, item: "touch-id") })
+    }
+
+    @Test func everySettingHasAnAnchor() throws {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Runnir")
+        let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+            .compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" && !$0.path.contains("/Generated/") }
+        let text = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
+        let missing = SettingsIndex.items.map(\.id).filter { !text.contains(".settingsAnchor(\"\($0)\")") }
+        #expect(missing.isEmpty, "Settings items without .settingsAnchor in their section: \(missing.joined(separator: ", "))")
     }
 }

@@ -92,8 +92,8 @@ struct AboutSettingsSection: View {
     @State private var openComponent: String?
 
     var body: some View {
-        Section { header }
-        if let updates { UpdateSettingsSection(center: updates) }
+        Section { header }.settingsAnchor("about")
+        if let updates { UpdateSettingsSection(center: updates).settingsAnchor("updates") }
         Section {
             if let catalog {
                 searchField
@@ -126,6 +126,7 @@ struct AboutSettingsSection: View {
                 if let catalog { Text(catalog.count == 1 ? "1 component" : "\(catalog.count) components").textCase(nil) }
             }
         }
+        .settingsAnchor("licenses")
     }
 
     private static var appName: String {

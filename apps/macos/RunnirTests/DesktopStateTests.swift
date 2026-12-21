@@ -716,8 +716,8 @@ struct DesktopCoordinatorTests {
         #expect(factory.windows.count == 1 && window.destinations.last == .run(id: 7, number: 12))
 
         // Settings open over the window and a pull request is no window's business.
-        coordinator.open(.setting(.storage), workspaceID: nil, from: window.record.id)
-        #expect(coordinator.settings == SettingsPresentation(windowID: window.record.id, section: .storage))
+        coordinator.open(.setting(.storage, item: "clear-cache"), workspaceID: nil, from: window.record.id)
+        #expect(coordinator.settings == SettingsPresentation(windowID: window.record.id, section: .storage, item: "clear-cache"))
         coordinator.open(.pullRequest(nil), workspaceID: workspaceID, from: window.record.id)
         #expect(window.destinations.count == 2)
 

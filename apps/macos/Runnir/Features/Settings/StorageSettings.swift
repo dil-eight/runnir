@@ -124,6 +124,7 @@ struct StorageSettingsSection: View {
             Toggle("Keep job logs on this Mac", isOn: Binding(
                 get: { model.keepJobLogs },
                 set: { keep in if keep { Task { await model.setKeepJobLogs(true) } } else { confirm(.stopKeepingLogs) } })).handPointer()
+                .settingsAnchor("job-logs")
             Text("Logs of finished jobs open offline and are not downloaded again. They can contain output your workflows print; they stay in Runnir's folder on this Mac, up to 100 MB per workspace.")
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
         }
@@ -160,6 +161,7 @@ struct StorageSettingsSection: View {
                 Spacer()
                 Button("Clear All Caches…") { confirm(.clearAll) }.disabled(model.rows.allSatisfy { $0.storage == nil })
             }
+            .settingsAnchor("clear-cache")
         }
         .task { await model.load() }
         Section("Search Index") {
@@ -172,6 +174,7 @@ struct StorageSettingsSection: View {
                 Spacer()
                 Button("Clear Search Index\u{2026}") { confirm(.clearIndex) }.disabled(model.indexedRuns == 0)
             }
+            .settingsAnchor("search-index")
             Text("The index keeps what Runnir has read of a repository's runs, so a search still finds runs that GitHub deleted or that fell out of the saved runs. Clearing the cache keeps it.")
                 .font(.system(size: 12)).foregroundStyle(RunnirTheme.secondaryForeground)
         }

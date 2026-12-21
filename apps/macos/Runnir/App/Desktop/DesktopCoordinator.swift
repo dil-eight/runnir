@@ -78,11 +78,11 @@ final class DesktopCoordinator {
     static let managerWindowID = UUID()
 
     /// Shows Settings over a window, at a section or the one shown last.
-    func showSettings(in windowID: UUID, section: SettingsSection? = nil) {
+    func showSettings(in windowID: UUID, section: SettingsSection? = nil, item: String? = nil) {
         let section = section ?? settings?.section ?? lastSettingsSection
         lastSettingsSection = section
         if settings?.section != section || settings?.windowID != windowID { core?.recordUsage(section.usageEvent) }
-        settings = SettingsPresentation(windowID: windowID, section: section)
+        settings = SettingsPresentation(windowID: windowID, section: section, item: item)
     }
 
     func showSettingsSection(_ section: SettingsSection) {
@@ -779,8 +779,8 @@ final class DesktopCoordinator {
     /// opened or brought forward for it.
     func open(_ destination: SearchDestination, workspaceID: UUID?, from windowID: UUID) {
         switch destination {
-        case .setting(let section):
-            showSettings(in: windowID, section: section)
+        case .setting(let section, let item):
+            showSettings(in: windowID, section: section, item: item)
         case .pullRequest(let url):
             if let url { NSWorkspace.shared.open(url) }
         case .run, .runsList, .workflow, .localRuns, .localRun, .fileLine:
