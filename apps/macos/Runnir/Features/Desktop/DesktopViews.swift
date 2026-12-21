@@ -1374,13 +1374,7 @@ struct DesktopWorkspaceView: View {
             .task(id: "\(workspace.id)/\(session?.coreID ?? "")/\(localRun?.executionID ?? "")") {
                 // The list follows the current run, once the Core has the
                 // repository open; a run started here is shown.
-                let history = state.localRunHistory
-                await history.load(hub: desktop.core, workspaceID: workspace.id)
-                if let run = localRun, history.chosenID != nil, history.chosenID != run.executionID, !run.isFinished {
-                    await history.choose(nil, current: run, hub: desktop.core, workspaceID: workspace.id)
-                } else if localRun == nil, history.chosenID == nil, let newest = history.runs.first {
-                    await history.choose(newest.executionID, current: nil, hub: desktop.core, workspaceID: workspace.id)
-                }
+                await state.localRunHistory.refresh(current: localRun, hub: desktop.core, workspaceID: workspace.id)
             }
             .task(id: state.localRunToShow) {
                 // A local run found by the global search.

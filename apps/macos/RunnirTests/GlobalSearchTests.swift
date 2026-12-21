@@ -269,6 +269,37 @@ struct GlobalSearchTests {
         #expect(history.summary?.executionID == "run_149")
     }
 
+    @Test func aRunChosenBeforeTheRepositoryOpenedIsReadOnceItIs() async {
+        let (_, provider, hub) = await rig()
+        provider.core.listedLocalRuns = [CoreListedLocalRun(executionID: "exec_1", scenario: "", workflowPaths: [], state: "failed",
+                                                            message: "", startedAt: Date(), finishedAt: Date(), outputKept: true)]
+        provider.core.localOutputs = [CoreLocalRunOutput(
+            executionID: "exec_1", repositoryID: "repo", state: .failed, phase: .finished, lines: [], discarded: false, lastSequence: 0, jobs: [],
+            plan: .oneLane(".github/workflows/ci.yml", jobs: []), startedAt: Date(), finishedAt: Date(), exitCode: 1, message: nil, cleanupProblem: nil)]
+        let history = LocalRunHistoryModel()
+        // The search chose it while the Core had not opened the repository.
+        await history.choose("exec_1", current: nil, hub: nil, workspaceID: current)
+        #expect(history.chosenID == "exec_1" && history.viewed == nil)
+        await history.refresh(current: nil, hub: hub, workspaceID: current)
+        #expect(history.viewed?.executionID == "exec_1")
+    }
+
+    @Test func onlyARunStartedSinceTheLastRefreshReplacesTheChosenOne() async {
+        let (_, provider, hub) = await rig()
+        provider.core.listedLocalRuns = [CoreListedLocalRun(executionID: "old", scenario: "", workflowPaths: [], state: "failed",
+                                                            message: "", startedAt: Date(), finishedAt: Date(), outputKept: false)]
+        let plan = CoreLocalRunPlan.oneLane(".github/workflows/ci.yml", jobs: [])
+        let running = LocalRunModel(executionID: "running", workspaceID: current, plan: plan)
+        let history = LocalRunHistoryModel()
+        await history.refresh(current: running, hub: hub, workspaceID: current)
+        await history.choose("old", current: running, hub: hub, workspaceID: current)
+        await history.refresh(current: running, hub: hub, workspaceID: current)
+        #expect(history.chosenID == "old", "a run already running when the tab opened keeps the choice")
+        let next = LocalRunModel(executionID: "next", workspaceID: current, plan: plan)
+        await history.refresh(current: next, hub: hub, workspaceID: current)
+        #expect(history.chosenID == nil, "a new run is shown")
+    }
+
     @Test func goingBackToTheCurrentRunWhileAPastOneLoadsStopsTheSpinner() async {
         let (_, provider, hub) = await rig()
         provider.core.listedLocalRuns = [CoreListedLocalRun(executionID: "old", scenario: "", workflowPaths: [], state: "failed",
