@@ -49,7 +49,8 @@ The list is kept on this Mac, app-wide, and survives a restart; the latest 100 e
 
 - Built: the field in the strip (⌘K), the layer with the scope control, kind tabs with counts and results grouped by kind (runs, pull requests, workflows by name and path, local runs, settings), the window's workspace first, "saved N days ago" for a closed workspace, a note for a workspace that could not be read, a row "Show all N runs" and a footer link that open the Runs list with the query typed in (the deep search on GitHub starts there, from its button).
 - Where a result leads: a run → the Runs list with it selected (a run the saved list does not hold is found by searching its number); a workflow → the Overview with it selected; a local run → the Workspace section's local run; a pull request → GitHub in the browser, as the window has no pull request screen; a setting → Settings at its section.
-- Not built: workflow file *contents* and jobs (they need the folder grant and a scan of the files, which the Core does not do for a closed workspace); opening a setting at its item (the list knows the section only); opening one particular local run (the history is not shown anywhere in the app yet).
+- Since built ([spec](2026-12-20-global-search-rest-design.md)): workflow file contents and jobs, read by the Core from each workspace's folder as the folder index names it (the app has no App Sandbox, so no folder grant is needed); opening a setting at its item; opening one particular local run, from a list of the workspace's runs in the Local run tab.
+- Not built: a Workspace Manager state for a folder that needs access.
 
 ## Not decided
 

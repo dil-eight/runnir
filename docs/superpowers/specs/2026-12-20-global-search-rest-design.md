@@ -75,7 +75,7 @@ A new RPC `ListLocalRuns(ListLocalRunsRequest{repository_id, limit}) returns (Li
 - Its header gains a `DropdownPicker` of the runs: scenario, state and "started 2 h ago". It lists what `ListLocalRuns` gave when the tab opened and adds a run when one starts. The newest is chosen by default.
 - Choosing a run with `output_kept` loads `GetLocalRunOutput` and shows it as the tab shows the latest run now, live if it is still running.
 - Choosing one without it shows its summary (scenario, workflows, state, start and finish, message) and the note "Runnir keeps the output of the last 20 local runs until Runnir Core restarts."
-- `SearchDestination.localRuns` becomes `.localRun(executionID:)`: a local run result opens the tab with that run chosen.
+- A local run result leads to `.localRun(executionID:)` and opens the tab with that run chosen; `.localRuns` stays for the MCP, which shows the current run. A chosen past run is read apart from the workspace's current run: it never replaces it, and never notifies again.
 
 ## Out of scope
 
