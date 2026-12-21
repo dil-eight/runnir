@@ -159,15 +159,20 @@ func (c mcpCore) WorkflowSource(repositoryID, path string) ([]byte, error) {
 	return scanner.ReadWorkflowFile(info.Path, path)
 }
 
-// LocalRuns merges the workspace's history with the runs the Core holds:
-// the history knows every run, the Core who started the recent ones.
 func (c mcpCore) LocalRuns(ctx context.Context, repositoryID string, limit int) ([]mcptools.LocalRunSummary, error) {
+	return c.localRunSummaries(ctx, repositoryID, limit)
+}
+
+// localRunSummaries merges the workspace's history with the runs the Core
+// holds: the history knows every run, the Core who started the recent ones
+// and their output.
+func (s *service) localRunSummaries(ctx context.Context, repositoryID string, limit int) ([]mcptools.LocalRunSummary, error) {
 	held := map[string]localrun.Snapshot{}
-	for _, snap := range c.localOutputs.Recent(repositoryID) {
+	for _, snap := range s.localOutputs.Recent(repositoryID) {
 		held[snap.ExecutionID] = snap
 	}
 	var out []mcptools.LocalRunSummary
-	if rt, ok := c.workspaces.ForRepository(repositoryID); ok {
+	if rt, ok := s.workspaces.ForRepository(repositoryID); ok {
 		history, err := rt.Store().LocalRuns(ctx, limit)
 		if err != nil {
 			return nil, status.Error(codes.Internal, "the workspace's local runs could not be read")
@@ -176,7 +181,7 @@ func (c mcpCore) LocalRuns(ctx context.Context, repositoryID string, limit int) 
 			summary := mcptools.LocalRunSummary{ExecutionID: h.ExecutionID, Scenario: h.Scenario, Workflows: h.Workflows,
 				State: h.State, Message: h.Message, StartedAt: h.StartedAt, FinishedAt: h.FinishedAt}
 			if snap, ok := held[h.ExecutionID]; ok {
-				summary.StartedBy = snap.StartedBy
+				summary.StartedBy, summary.OutputKept = snap.StartedBy, true
 				delete(held, h.ExecutionID)
 			}
 			out = append(out, summary)
@@ -189,7 +194,7 @@ func (c mcpCore) LocalRuns(ctx context.Context, repositoryID string, limit int) 
 		}
 		out = append(out, mcptools.LocalRunSummary{ExecutionID: snap.ExecutionID, Scenario: snap.Plan.Scenario.Title(), Workflows: workflows,
 			State: strings.ToLower(strings.TrimPrefix(snap.State.String(), "EXECUTION_STATE_")), Message: snap.Message,
-			StartedAt: snap.StartedAt, FinishedAt: snap.FinishedAt, StartedBy: snap.StartedBy})
+			StartedAt: snap.StartedAt, FinishedAt: snap.FinishedAt, StartedBy: snap.StartedBy, OutputKept: true})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].StartedAt.After(out[j].StartedAt) })
 	if len(out) > limit {

@@ -61,6 +61,8 @@ type LocalRunSummary struct {
 	FinishedAt  time.Time
 	// StartedBy is the MCP client that started it, while the Core holds it.
 	StartedBy string
+	// OutputKept: the Core still holds the run's output.
+	OutputKept bool
 }
 
 // App is what the tools ask the app (mcpbridge.Broker), or what stands in

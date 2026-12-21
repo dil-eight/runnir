@@ -83,6 +83,7 @@ const (
 	RunnirCore_PrepareLocalRun_FullMethodName            = "/runnir.core.v1.RunnirCore/PrepareLocalRun"
 	RunnirCore_ConfirmLocalRun_FullMethodName            = "/runnir.core.v1.RunnirCore/ConfirmLocalRun"
 	RunnirCore_GetLocalRunOutput_FullMethodName          = "/runnir.core.v1.RunnirCore/GetLocalRunOutput"
+	RunnirCore_ListLocalRuns_FullMethodName              = "/runnir.core.v1.RunnirCore/ListLocalRuns"
 	RunnirCore_CancelExecution_FullMethodName            = "/runnir.core.v1.RunnirCore/CancelExecution"
 	RunnirCore_ParseEnvFile_FullMethodName               = "/runnir.core.v1.RunnirCore/ParseEnvFile"
 	RunnirCore_ListEnvFiles_FullMethodName               = "/runnir.core.v1.RunnirCore/ListEnvFiles"
@@ -286,6 +287,9 @@ type RunnirCoreClient interface {
 	// A local run's state, job states and the output lines after a sequence
 	// number. The Core keeps the last 5,000 lines of each of the last 20 runs.
 	GetLocalRunOutput(ctx context.Context, in *GetLocalRunOutputRequest, opts ...grpc.CallOption) (*GetLocalRunOutputResponse, error)
+	// A workspace's local runs, newest first: the saved history and the runs
+	// the Core holds, with whether it still holds each one's output.
+	ListLocalRuns(ctx context.Context, in *ListLocalRunsRequest, opts ...grpc.CallOption) (*ListLocalRunsResponse, error)
 	// Stops a queued or running execution; a local run's containers are
 	// removed afterwards.
 	CancelExecution(ctx context.Context, in *CancelExecutionRequest, opts ...grpc.CallOption) (*CancelExecutionResponse, error)
@@ -924,6 +928,16 @@ func (c *runnirCoreClient) GetLocalRunOutput(ctx context.Context, in *GetLocalRu
 	return out, nil
 }
 
+func (c *runnirCoreClient) ListLocalRuns(ctx context.Context, in *ListLocalRunsRequest, opts ...grpc.CallOption) (*ListLocalRunsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListLocalRunsResponse)
+	err := c.cc.Invoke(ctx, RunnirCore_ListLocalRuns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *runnirCoreClient) CancelExecution(ctx context.Context, in *CancelExecutionRequest, opts ...grpc.CallOption) (*CancelExecutionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CancelExecutionResponse)
@@ -1215,6 +1229,9 @@ type RunnirCoreServer interface {
 	// A local run's state, job states and the output lines after a sequence
 	// number. The Core keeps the last 5,000 lines of each of the last 20 runs.
 	GetLocalRunOutput(context.Context, *GetLocalRunOutputRequest) (*GetLocalRunOutputResponse, error)
+	// A workspace's local runs, newest first: the saved history and the runs
+	// the Core holds, with whether it still holds each one's output.
+	ListLocalRuns(context.Context, *ListLocalRunsRequest) (*ListLocalRunsResponse, error)
 	// Stops a queued or running execution; a local run's containers are
 	// removed afterwards.
 	CancelExecution(context.Context, *CancelExecutionRequest) (*CancelExecutionResponse, error)
@@ -1437,6 +1454,9 @@ func (UnimplementedRunnirCoreServer) ConfirmLocalRun(context.Context, *ConfirmLo
 }
 func (UnimplementedRunnirCoreServer) GetLocalRunOutput(context.Context, *GetLocalRunOutputRequest) (*GetLocalRunOutputResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLocalRunOutput not implemented")
+}
+func (UnimplementedRunnirCoreServer) ListLocalRuns(context.Context, *ListLocalRunsRequest) (*ListLocalRunsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListLocalRuns not implemented")
 }
 func (UnimplementedRunnirCoreServer) CancelExecution(context.Context, *CancelExecutionRequest) (*CancelExecutionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelExecution not implemented")
@@ -2523,6 +2543,24 @@ func _RunnirCore_GetLocalRunOutput_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RunnirCore_ListLocalRuns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListLocalRunsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunnirCoreServer).ListLocalRuns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunnirCore_ListLocalRuns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunnirCoreServer).ListLocalRuns(ctx, req.(*ListLocalRunsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _RunnirCore_CancelExecution_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CancelExecutionRequest)
 	if err := dec(in); err != nil {
@@ -2912,6 +2950,10 @@ var RunnirCore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetLocalRunOutput",
 			Handler:    _RunnirCore_GetLocalRunOutput_Handler,
+		},
+		{
+			MethodName: "ListLocalRuns",
+			Handler:    _RunnirCore_ListLocalRuns_Handler,
 		},
 		{
 			MethodName: "CancelExecution",
