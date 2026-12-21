@@ -1371,8 +1371,9 @@ struct DesktopWorkspaceView: View {
                         }
                 }
             }
-            .task(id: "\(workspace.id)/\(localRun?.executionID ?? "")") {
-                // The list follows the current run; a run started here is shown.
+            .task(id: "\(workspace.id)/\(session?.coreID ?? "")/\(localRun?.executionID ?? "")") {
+                // The list follows the current run, once the Core has the
+                // repository open; a run started here is shown.
                 let history = state.localRunHistory
                 await history.load(hub: desktop.core, workspaceID: workspace.id)
                 if let run = localRun, history.chosenID != nil, history.chosenID != run.executionID, !run.isFinished {
