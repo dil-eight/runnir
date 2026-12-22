@@ -483,6 +483,10 @@ func Args(spec *Spec, lane Lane, executionID, scratch, cache string) []string {
 		// namespaces, folders of this Mac).
 		"--no-docker-socket",
 		"--strict-containers",
+		// An image the engine has is used as it is, as act's --pull=false
+		// did: its registry is not asked about it before every job, which
+		// takes most of the time of a short job.
+		"--pull=missing",
 		// No job runs on this Mac itself but those the plan put there,
 		// the lane's macOS jobs; the others run only in containers.
 		"--no-host",
