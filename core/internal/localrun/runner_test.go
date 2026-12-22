@@ -186,7 +186,7 @@ func TestSuccessfulRunRecordsOutputAndJobs(t *testing.T) {
 	}
 	for _, want := range []string{
 		"--dir=" + spec.RepositoryPath, "--event=push", "--always", "--events=json", "--cache=" + spec.CacheDir,
-		"--container-label=com.runnir.execution=exec_test", "--no-docker-socket", "--strict-containers", "--no-host",
+		"--container-label=com.runnir.execution=exec_test", "--no-docker-socket", "--strict-containers", "--pull=missing", "--no-host",
 		"--container-cpus=2", "--container-memory=1073741824",
 		"--platform=ubuntu-latest=catthehacker/ubuntu:act-latest",
 	} {

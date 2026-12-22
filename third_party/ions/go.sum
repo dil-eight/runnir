@@ -1,10 +1,4 @@
-github.com/dil-eight/ions v0.0.0-20261217020056-ef3c42babe25 h1:HB697+ZODAxqtx+5APiWVbFyFW3fhM6L1Jfus0DAA98=
-github.com/dil-eight/ions v0.0.0-20261217020056-ef3c42babe25/go.mod h1:/xDUjgHMEjCqV5HB0x769+p9a+TVG4L5/Ys2hWGXeaU=
-github.com/dil-eight/ions v0.0.0-20261217021429-3b36ed3a8fc6 h1:+T4ckpdzDfXFSgihhCcVQOHVUB2iMUxv2A2gj7BsPSo=
-github.com/dil-eight/ions v0.0.0-20261217021429-3b36ed3a8fc6/go.mod h1:/xDUjgHMEjCqV5HB0x769+p9a+TVG4L5/Ys2hWGXeaU=
-github.com/dil-eight/ions v0.0.0-20261217021946-038134fd7a62 h1:4DYCrE5VBD3TaUHHB3Rd2AfNA5Kj0d/6KXEGpbZY4ag=
-github.com/dil-eight/ions v0.0.0-20261217021946-038134fd7a62/go.mod h1:/xDUjgHMEjCqV5HB0x769+p9a+TVG4L5/Ys2hWGXeaU=
-github.com/dil-eight/ions v0.0.0-20261217023033-72afc54de959 h1:e7aubEsJ0av6XWWcudxriCFQjFvDqGf1VjkheVMFP8M=
-github.com/dil-eight/ions v0.0.0-20261217023033-72afc54de959/go.mod h1:/xDUjgHMEjCqV5HB0x769+p9a+TVG4L5/Ys2hWGXeaU=
+github.com/dil-eight/ions v0.0.0-20261222020610-9df64f40c9fd h1:ZT+R6ufDW9+YhbK0ANh8zI18jJDgcctUrL1pH2w1uDI=
+github.com/dil-eight/ions v0.0.0-20261222020610-9df64f40c9fd/go.mod h1:/xDUjgHMEjCqV5HB0x769+p9a+TVG4L5/Ys2hWGXeaU=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=
 go.yaml.in/yaml/v3 v3.0.6/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=
