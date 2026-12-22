@@ -36,8 +36,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-github.com/dil-eight/ions v0.0.0-20261222070824-9b82b6cdbaa7 (Apache-2.0)
-  Source: https://proxy.golang.org/github.com/dil-eight/ions/@v/v0.0.0-20261222070824-9b82b6cdbaa7.zip
+github.com/dil-eight/ions v0.0.0-20261222104900-9a1287cf857b (Apache-2.0)
+  Source: https://proxy.golang.org/github.com/dil-eight/ions/@v/v0.0.0-20261222104900-9a1287cf857b.zip
 --------------------------------------------------------------------------------
                                  Apache License
                            Version 2.0, January 2004
