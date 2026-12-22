@@ -121,6 +121,9 @@ func docker(dir string) {
 	case len(os.Args) > 1 && os.Args[1] == "ps":
 		data, _ := os.ReadFile(filepath.Join(dir, "containers"))
 		fmt.Print(string(data))
+	case len(os.Args) > 2 && os.Args[1] == "volume" && os.Args[2] == "ls":
+		data, _ := os.ReadFile(filepath.Join(dir, "volumes"))
+		fmt.Print(string(data))
 	case len(os.Args) > 1 && os.Args[1] == "rm":
 		if _, err := os.Stat(filepath.Join(dir, "rm-fails")); err == nil {
 			os.Exit(1)

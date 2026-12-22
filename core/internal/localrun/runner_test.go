@@ -234,8 +234,9 @@ func TestSuccessfulRunRecordsOutputAndJobs(t *testing.T) {
 	}
 
 	docker := invocations(t, dir, "docker")
-	if len(docker) != 2 || strings.Join(docker[0].Args, " ") != "ps --all --quiet --filter label=com.runnir.execution=exec_test" ||
-		strings.Join(docker[1].Args, " ") != "network prune --force --filter label=com.runnir.execution=exec_test" {
+	if len(docker) != 3 || strings.Join(docker[0].Args, " ") != "ps --all --quiet --filter label=com.runnir.execution=exec_test" ||
+		strings.Join(docker[1].Args, " ") != "network prune --force --filter label=com.runnir.execution=exec_test" ||
+		strings.Join(docker[2].Args, " ") != "volume ls --quiet --filter label=com.runnir.execution=exec_test" {
 		t.Fatalf("docker calls = %+v", docker)
 	}
 }
@@ -310,6 +311,10 @@ func TestCancelStopsIonsAndRemovesContainers(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "containers"), []byte("abc123\ndef456\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// The volumes ions made for the named volumes of a job go too.
+	if err := os.WriteFile(filepath.Join(dir, "volumes"), []byte("ions_0a1b_data\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	runner, outputs, job := startRun(t, testSpec(t, ionsPath, dockerPath))
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -325,7 +330,8 @@ func TestCancelStopsIonsAndRemovesContainers(t *testing.T) {
 		t.Fatal("Run did not return after cancel")
 	}
 	docker := invocations(t, dir, "docker")
-	if len(docker) != 3 || strings.Join(docker[1].Args, " ") != "rm --force --volumes abc123 def456" || docker[2].Args[0] != "network" {
+	if len(docker) != 5 || strings.Join(docker[1].Args, " ") != "rm --force --volumes abc123 def456" || docker[2].Args[0] != "network" ||
+		strings.Join(docker[4].Args, " ") != "volume rm --force ions_0a1b_data" {
 		t.Fatalf("docker calls = %+v", docker)
 	}
 	if snap, _ := outputs.Since(job.ExecutionID, 0); snap.CleanupProblem != "" {

@@ -46,7 +46,10 @@ jobs:
   wait:
     needs: hello
     runs-on: ubuntu-latest
-    container: alpine:3.20
+    container:
+      image: alpine:3.20
+      volumes:
+        - e2e-data:/data
     steps:
       - shell: sh
         run: echo waiting; sleep 300
@@ -189,17 +192,23 @@ func TestE2ECancelStopsTheRunAndCleansUp(t *testing.T) {
 	assertNoContainers(t, spec)
 }
 
-// assertNoContainers fails when a run left containers behind.
+// assertNoContainers fails when a run left containers behind, or the
+// volumes ions made for the named volumes of its jobs.
 func assertNoContainers(t *testing.T, spec *Spec) {
 	t.Helper()
-	cmd := exec.Command(spec.DockerPath, "ps", "--all", "--format", "{{.Names}}", "--filter", "label="+Label)
-	cmd.Env = []string{"HOME=" + spec.UserHome, "DOCKER_HOST=" + dockerHost(spec.DockerHost)}
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("docker ps: %v", err)
-	}
-	if names := strings.TrimSpace(string(out)); names != "" {
-		t.Fatalf("containers left behind: %s", names)
+	for _, list := range [][]string{
+		{"ps", "--all", "--format", "{{.Names}}", "--filter", "label=" + Label},
+		{"volume", "ls", "--format", "{{.Name}}", "--filter", "label=" + Label},
+	} {
+		cmd := exec.Command(spec.DockerPath, list...)
+		cmd.Env = []string{"HOME=" + spec.UserHome, "DOCKER_HOST=" + dockerHost(spec.DockerHost)}
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("docker %s: %v", list[0], err)
+		}
+		if names := strings.TrimSpace(string(out)); names != "" {
+			t.Fatalf("left behind (docker %s): %s", strings.Join(list[:2], " "), names)
+		}
 	}
 }
 
