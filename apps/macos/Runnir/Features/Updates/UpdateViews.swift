@@ -36,8 +36,11 @@ struct UpdateStatus: View {
                 EmptyView()
             case let .available(release):
                 head("arrow.down.circle", RunnirTheme.primary, "Update available")
-                HStack(spacing: 6) {
+                // One under the other: the sidebar is too narrow for both on
+                // a line, and a long version would cut the link short.
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Runnir \(release.version)").foregroundStyle(RunnirTheme.secondaryForeground)
+                        .fixedSize(horizontal: false, vertical: true)
                     link("What's New", release.page)
                 }
                 .font(.system(size: 11.5))
