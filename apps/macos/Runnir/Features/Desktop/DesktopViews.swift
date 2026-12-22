@@ -1381,9 +1381,10 @@ struct DesktopWorkspaceView: View {
                         }
                 }
             }
-            .task(id: "\(workspace.id)/\(session?.coreID ?? "")/\(localRun?.executionID ?? "")") {
+            .task(id: "\(workspace.id)/\(session?.coreID ?? "")/\(localRun?.executionID ?? "")/\(localRun?.isFinished == true)/\(state.localRunHistory.viewed?.isFinished == true)") {
                 // The list follows the current run, once the Core has the
-                // repository open; a run started here is shown.
+                // repository open; a run started here is shown, and a run
+                // that ends reads as ended in the picker.
                 await state.localRunHistory.refresh(current: localRun, hub: desktop.core, workspaceID: workspace.id)
             }
             .task(id: state.localRunToShow) {
