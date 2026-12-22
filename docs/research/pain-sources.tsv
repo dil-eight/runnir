@@ -17,7 +17,7 @@ P11	2026-10-13	github-discussion	https://github.com/orgs/community/discussions/2
 P06	2026-10-20	github-discussion	https://github.com/orgs/community/discussions/210766	2	open	2026-10-25	Workflow starts zero jobs on a branch its push filter excludes, although it passes actionlint
 P09	2026-12-17	github-discussion	https://github.com/orgs/community/discussions/215796	2	open	2026-12-17	Run listed as queued while cancel and force-cancel return HTTP 409 saying it was never queued
 P09	2026-12-16	github-discussion	https://github.com/orgs/community/discussions/215741	2	open	2026-12-17	Old runs stay queued with zero jobs and block recovery of a self-hosted runner; force-cancel returns 409
-P09	2026-12-16	github-discussion	https://github.com/orgs/community/discussions/215744	1	open	2026-12-17	Runs stay queued with no jobs created and cannot be cancelled
+P09	2026-12-16	github-discussion	https://github.com/orgs/community/discussions/215744	2	open	2026-12-17	Runs stay queued with no jobs created and cannot be cancelled
 P09	2026-12-15	github-discussion	https://github.com/orgs/community/discussions/215614	3	open	2026-12-17	Two runs queued for three months after a startup failure; no way to clear them
 P09	2026-12-15	github-discussion	https://github.com/orgs/community/discussions/215664	2	open	2026-12-17	Workflows never finish because runs always stay in the queue
 P09	2026-12-14	github-discussion	https://github.com/orgs/community/discussions/215512	2	open	2026-12-17	Run stuck queued after a repository transfer; cancel, force-cancel and delete all fail
@@ -27,10 +27,10 @@ P09	2026-12-13	github-discussion	https://github.com/orgs/community/discussions/2
 P09	2026-12-11	github-discussion	https://github.com/orgs/community/discussions/215323	1	closed	2026-12-17	Run stuck waiting at an environment gate with no pending deployment, cannot be cancelled and blocks its concurrency group
 P09	2026-12-10	github-discussion	https://github.com/orgs/community/discussions/215260	3	answered	2026-12-17	Pages deployment stuck queued waiting for a runner; re-run does not help
 P09	2026-12-10	github-discussion	https://github.com/orgs/community/discussions/215292	3	open	2026-12-17	Run exists with zero jobs and retry is refused; asks how to tell policy, runner or GitHub-side causes apart
-P09	2026-12-10	github-discussion	https://github.com/orgs/community/discussions/215276	3	open	2026-12-17	Most recent runs across workflows stay queued with no jobs assigned
+P09	2026-12-10	github-discussion	https://github.com/orgs/community/discussions/215276	4	open	2026-12-17	Most recent runs across workflows stay queued with no jobs assigned
 P09	2026-12-09	github-discussion	https://github.com/orgs/community/discussions/215182	3	open	2026-12-17	Show hosted runner availability per label so a queued job can be told apart from a workflow problem
 P09	2026-12-07	github-discussion	https://github.com/orgs/community/discussions/214980	3	open	2026-12-17	All workflows stuck queued during the December 7 Actions incident
-P09	2026-12-05	github-discussion	https://github.com/orgs/community/discussions/214826	7	open	2026-12-17	Four dispatch runs queued with zero jobs for hours; cancel and force-cancel rejected
+P09	2026-12-05	github-discussion	https://github.com/orgs/community/discussions/214826	8	open	2026-12-17	Four dispatch runs queued with zero jobs for hours; cancel and force-cancel rejected
 P09	2026-12-03	github-discussion	https://github.com/orgs/community/discussions/214649	4	open	2026-12-17	Run queued with zero jobs after the December 2 incident; cancellation fails
 P09	2026-12-02	github-discussion	https://github.com/orgs/community/discussions/214549	4	open	2026-12-17	Run queued for over 13 hours with no jobs and cannot be cancelled
 P09	2026-11-11	github-discussion	https://github.com/orgs/community/discussions/212776	1	open	2026-12-17	Pull request runs stay queued with no jobs after a service recovery; cancel fails
@@ -38,4 +38,17 @@ P01	2026-12-10	github-discussion	https://github.com/orgs/community/discussions/2
 P01	2026-11-02	github-discussion	https://github.com/orgs/community/discussions/211882	2	open	2026-12-17	Dispatch through the API rejects a defined workflow input with HTTP 422
 P11	2026-12-08	github-discussion	https://github.com/orgs/community/discussions/215064	5	open	2026-12-17	Composite action steps in job logs show raw start and end markers instead of collapsible sections
 P09	2026-11-20	github-issue	https://github.com/actions/runner/issues/4877	0	open	2026-12-17	Job record stays queued with no steps while an ephemeral runner finished it, so dependent jobs are silently skipped
-P09	2026-11-02	github-issue	https://github.com/actions/runner/issues/4833	8	open	2026-12-17	Hosted macOS jobs never acquire a runner and are cancelled after 15 minutes
+P09	2026-11-02	github-issue	https://github.com/actions/runner/issues/4833	9	open	2026-12-17	Hosted macOS jobs never acquire a runner and are cancelled after 15 minutes
+P01	2026-09-19	github-issue	https://github.com/cli/cli/issues/14477	2	closed	2026-12-18	Dispatching a workflow from the GitHub CLI silently drops boolean inputs, while the same dispatch through the REST API works
+P09	2026-12-18	github-discussion	https://github.com/orgs/community/discussions/215914	2	open	2026-12-18	Dispatched run stays queued with zero jobs; cancel and force-cancel both return HTTP 409
+P09	2026-12-18	github-discussion	https://github.com/orgs/community/discussions/215896	2	answered	2026-12-18	Jobs across several workflows stay queued with no runner assigned; the cause turned out to be the account's concurrent job limit
+P06	2026-12-18	github-discussion	https://github.com/orgs/community/discussions/215898	2	answered	2026-12-18	A new workflow never runs on push to main and the Actions tab shows no run and no error explaining why
+P11	2026-07-07	github-discussion	https://github.com/orgs/community/discussions/201205	3	closed	2026-12-18	The job log viewer corrupts a multi-byte character next to colored output, so the log shows replacement characters
+P11	2026-12-20	github-discussion	https://github.com/orgs/community/discussions/216026	1	closed	2026-12-20	Case-sensitive search in the run log viewer, so a few uppercase failure lines are not buried among lowercase matches
+P11	2026-12-20	github-discussion	https://github.com/orgs/community/discussions/216027	1	closed	2026-12-20	Regex and line-anchor search in the run log viewer instead of downloading logs to grep them
+P09	2026-12-19	github-discussion	https://github.com/orgs/community/discussions/215949	5	open	2026-12-20	Production dispatch run stays queued with no jobs for hours and neither cancel nor force-cancel can clear it
+P09	2026-12-21	github-discussion	https://github.com/orgs/community/discussions/216086	2	open	2026-12-21	Several runs stay queued, the web UI cannot cancel them and force-cancel returns HTTP 409
+P09	2026-12-21	github-discussion	https://github.com/orgs/community/discussions/216103	2	answered	2026-12-21	Run queued for hours with no jobs or runner; cancel and force-cancel both fail
+P09	2026-12-21	github-discussion	https://github.com/orgs/community/discussions/216122	1	open	2026-12-21	Two Pages deployment runs stuck queued for two weeks that can be neither cancelled nor re-run
+P09	2026-12-21	github-discussion	https://github.com/orgs/community/discussions/216112	1	open	2026-12-21	Hosted runner jobs wait up to 20 minutes in the queue while the organization is far below its concurrency limit; asks why
+P09	2026-12-20	github-discussion	https://github.com/orgs/community/discussions/216077	3	open	2026-12-21	Production deployment run queued with zero jobs; cancel and force-cancel return HTTP 409, so they cannot safely dispatch again
