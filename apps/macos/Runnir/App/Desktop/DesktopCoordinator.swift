@@ -768,7 +768,19 @@ final class DesktopCoordinator {
         inbox.markRead(entry.id)
         if let url = entry.url {
             NSWorkspace.shared.open(url)
-        } else if let id = entry.workspaceID, let workspace = snapshot.workspaces.first(where: { $0.id == id }) {
+        } else if let workspaceID = entry.workspaceID {
+            showLocalRunNotification(entry.id, workspaceID: workspaceID)
+        }
+    }
+
+    /// A local run notification, opened from the bell or from macOS: Runnir
+    /// comes forward with the run in its workspace's Local run tab.
+    func showLocalRunNotification(_ id: String, workspaceID: UUID) {
+        guard let workspace = snapshot.workspaces.first(where: { $0.id == workspaceID }) else { return }
+        NSApp.activate()
+        if let executionID = RunNotification.localRunID(of: id) {
+            showRun(.localRun(executionID: executionID), workspaceID: workspaceID)
+        } else {
             openOrFocus(workspace)
         }
     }
@@ -1331,9 +1343,7 @@ final class DesktopAppDelegate: NSObject, NSApplicationDelegate {
         desktop.shortcuts.applySettings()
         // Notifications from this Mac when pull request checks or local runs finish.
         let notifier = RunNotifier.live(inbox: desktop.inbox)
-        notifier.showWorkspace = { [desktop] id in
-            if let workspace = desktop.snapshot.workspaces.first(where: { $0.id == id }) { desktop.openOrFocus(workspace) }
-        }
+        notifier.showWorkspace = { [desktop] id, workspaceID in desktop.showLocalRunNotification(id, workspaceID: workspaceID) }
         notifier.delivered = { [coreHub] in coreHub.recordUsage(.asyncNotificationsDelivered) }
         runNotifier = notifier
         desktop.pullRequests.onChecksFinished = { [notifier] pr in notifier.notify(.checksFinished(pr)) }

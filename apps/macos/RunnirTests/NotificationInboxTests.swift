@@ -12,6 +12,12 @@ import Testing
         NotificationInbox(store: nil, now: now)
     }
 
+    @Test func aLocalRunNotificationNamesItsRunAndAPullRequestOneNone() {
+        #expect(RunNotification.localRunID(of: "local:exec-42") == "exec-42")
+        #expect(RunNotification.localRunID(of: "local:") == nil)
+        #expect(RunNotification.localRunID(of: "pr:7:failed") == nil)
+    }
+
     @Test func aSentNotificationIsUnreadAndCounted() {
         let inbox = inbox()
         #expect(inbox.unreadCount == 0)

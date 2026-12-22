@@ -16,6 +16,14 @@ struct RunNotification: Equatable, Sendable {
     /// Shown when the notification is clicked: the workspace of a local run.
     var workspaceID: UUID?
 
+    /// The local run a notification is about, read from its id: a click
+    /// shows that run in its workspace's Local run tab.
+    static func localRunID(of notificationID: String) -> String? {
+        guard notificationID.hasPrefix("local:") else { return nil }
+        let id = String(notificationID.dropFirst("local:".count))
+        return id.isEmpty ? nil : id
+    }
+
     /// The checks of an open pull request finished: all passed, or one failed.
     static func checksFinished(_ pr: CorePullRequest) -> RunNotification? {
         let name = "\(pr.repository) #\(pr.number)"
@@ -90,7 +98,8 @@ final class RunNotifier: NSObject, UNUserNotificationCenterDelegate {
     /// Hands a notification to macOS; replaced in tests.
     var deliver: (RunNotification) -> Void
     var open: (URL) -> Void = { NSWorkspace.shared.open($0) }
-    var showWorkspace: (UUID) -> Void = { _ in }
+    /// Shows a local run notification's target: its id and workspace.
+    var showWorkspace: (String, UUID) -> Void = { _, _ in }
     /// macOS took a notification to show; for usage analytics.
     var delivered: @MainActor () -> Void = {}
     /// The bell's list: every notification Runnir sends is recorded in it.
@@ -188,7 +197,7 @@ final class RunNotifier: NSObject, UNUserNotificationCenterDelegate {
         Task { @MainActor in
             self.inbox?.markRead(id)
             guard !dismissed else { return }
-            if let url { self.open(url) } else if let workspace { self.showWorkspace(workspace) }
+            if let url { self.open(url) } else if let workspace { self.showWorkspace(id, workspace) }
         }
     }
 }
