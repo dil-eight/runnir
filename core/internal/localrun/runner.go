@@ -608,8 +608,9 @@ func dockerHost(endpoint string) string {
 	return endpoint
 }
 
-// cleanup removes the run's containers and networks that ions left behind,
-// for example after it was killed. It returns a problem for the user, or "".
+// cleanup removes the run's containers, networks and volumes that ions left
+// behind, for example after it was killed. It returns a problem for the
+// user, or "".
 func (r *Runner) cleanup(spec *Spec, executionID string) string {
 	if spec.DockerPath == "" {
 		return ""
@@ -626,10 +627,21 @@ func (r *Runner) cleanup(spec *Spec, executionID string) string {
 	}
 	ids := strings.Fields(string(out))
 	defer func() {
-		// The networks go once their containers are gone.
+		// The networks and the volumes go once their containers are gone.
+		// The volumes are those ions makes for the named volumes of a job,
+		// as its own; they are removed by name, since volume prune keeps
+		// named volumes in Docker 23 and later without --all, which older
+		// ones do not know.
 		prune := exec.CommandContext(ctx, spec.DockerPath, "network", "prune", "--force", "--filter", "label="+Label+"="+executionID)
 		prune.Env = env
 		_ = prune.Run()
+		volumes := exec.CommandContext(ctx, spec.DockerPath, "volume", "ls", "--quiet", "--filter", "label="+Label+"="+executionID)
+		volumes.Env = env
+		if out, err := volumes.Output(); err == nil && len(strings.Fields(string(out))) > 0 {
+			rm := exec.CommandContext(ctx, spec.DockerPath, append([]string{"volume", "rm", "--force"}, strings.Fields(string(out))...)...)
+			rm.Env = env
+			_ = rm.Run()
+		}
 	}()
 	if len(ids) == 0 {
 		return ""

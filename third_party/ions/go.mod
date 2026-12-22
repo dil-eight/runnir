@@ -9,6 +9,6 @@ go 1.27.5
 tool github.com/dil-eight/ions/cmd/ions
 
 require (
-	github.com/dil-eight/ions v0.0.0-20261222020610-9df64f40c9fd // indirect
+	github.com/dil-eight/ions v0.0.0-20261222070824-9b82b6cdbaa7 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 )
